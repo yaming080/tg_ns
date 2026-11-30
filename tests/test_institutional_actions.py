@@ -2,7 +2,7 @@
 import contextlib
 import io
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
@@ -18,8 +18,11 @@ from tests.test_team_full_pipeline import verdict
 
 
 def story(title, **kwargs):
+    # These are new candidate stories. A fixed publication date makes them
+    # start failing production's freshness check 72 hours after that date.
+    published = max(datetime.now(timezone.utc), ENABLED_AT + timedelta(seconds=1))
     return dict(title=title, url='https://example.com/future-announcement',
-                pub=(ENABLED_AT+timedelta(hours=1)).isoformat(), **kwargs)
+                pub=published.isoformat(), **kwargs)
 
 
 class InstitutionalActions(unittest.TestCase):
