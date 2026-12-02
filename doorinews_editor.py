@@ -82,7 +82,7 @@ FIXED_FOOTER_TAGS = (
 MAX_INLINE_TAGS = 10
 MAX_ARTICLE_TAGS = 12
 MAX_TOTAL_TAGS = 28
-FOOTER_ONLY_BODY_LABELS = frozenset()  # Nov25: tag first Bitcoin mention, keep fixed footer.
+FOOTER_ONLY_BODY_LABELS = frozenset()
 TARGET_SUMMARY_CHARS = 180
 HARD_SUMMARY_CHARS = 320
 
@@ -2848,14 +2848,15 @@ def fix_hashtag_particles(
         return f"#{token}"
 
     text = re.sub(r"#([A-Za-z0-9가-힣_]+)", separate, text)
-    # A middle dot may separate compact news terms, but it must not touch a
-    # hashtag.  Keep ordinary dots and decimal points unchanged.
+    # Space list separators next to a tag without changing plain compounds
+    # such as 지갑·블록체인 or joining separate lines.
     text = re.sub(
-        r"(#[A-Za-z0-9가-힣_]+)\s*·\s*(?=#)",
-        r"\1 · ",
+        r"(#[A-Za-z0-9가-힣_]+)[ \t]*([·•])[ \t]*(?=[#A-Za-z0-9가-힣_])",
+        r"\1 \2 ",
         text,
     )
-    text = re.sub(r"·\s*(?=#)", "· ", text)
+    text = re.sub(r"(?<=\S)[ \t]*([·•])[ \t]*(?=#[A-Za-z0-9가-힣_])", r" \1 ", text)
+    text = re.sub(r"(?m)^([ \t]*•)[ \t]*(?=#[A-Za-z0-9가-힣_])", r"\1 ", text)
     text = re.sub(r"(#[A-Za-z0-9가-힣_]+)\s+([,，])", r"\1\2", text)
     text = re.sub(r"[ \t]+", " ", text)
     return text.strip()
@@ -2906,9 +2907,10 @@ def _build_footer_tags(story: dict, selected: list[EntitySpec]) -> list[str]:
                 and tag.casefold() not in {x.casefold() for x in article_tags}
                 and tag not in FIXED_FOOTER_TAGS):
             article_tags.append(tag)
-    # Reserve the fixed suffix first, regardless of inline overlap or tag budget.
-    budget = max(0, MAX_TOTAL_TAGS - len(selected) - len(FIXED_FOOTER_TAGS))
-    return article_tags[:min(MAX_ARTICLE_TAGS, budget)] + list(FIXED_FOOTER_TAGS)
+    # Keep the default footer order while using each exact tag only once.
+    fixed = [tag for tag in FIXED_FOOTER_TAGS if tag.casefold() not in inline]
+    budget = max(0, MAX_TOTAL_TAGS - len(selected) - len(fixed))
+    return article_tags[:min(MAX_ARTICLE_TAGS, budget)] + fixed
 
 
 def _validated_body_entities(summary, rows):

@@ -53,7 +53,7 @@ class RuntimeBodyTagsTests(unittest.TestCase):
         self.assertEqual(tagged.count('#비트코인'), 1)
         footer = e._build_footer_tags(story, selected)
         self.assertIn('#AnchorageDigital', footer)
-        self.assertEqual(footer[-6:], list(e.FIXED_FOOTER_TAGS))
+        self.assertEqual(footer[1:], [tag for tag in e.FIXED_FOOTER_TAGS if tag != '#비트코인'])
         self.assertEqual(footer.count('#BTC'), 1)
 
     def test_full_subject_aliases_and_repetition(self):

@@ -102,7 +102,7 @@ class LunaFeedbackTests(unittest.TestCase):
         tagged, selected = e._inject_inline_tags('폴리곤이 비트코인과 BTC 결제를 지원함', story())
         self.assertNotIn('#BTC', tagged); self.assertEqual(tagged.count('#비트코인'), 1)
         footer = e._build_footer_tags(story(), selected)
-        self.assertEqual(footer.count('#BTC'), 1); self.assertEqual(footer.count('#비트코인'), 1)
+        self.assertEqual(footer.count('#BTC'), 1); self.assertNotIn('#비트코인', footer)
 
     def test_repair_reused_after_serialized_state_and_source_change_rechecks(self):
         s = story('HashKey, BitGo add ETH and SOL staking for institutions',

@@ -732,11 +732,11 @@ class DoorinewsEditorTests(unittest.TestCase):
         self.assertTrue(blocked)
         self.assertIn("위믹스", reason)
 
-    def test_middle_dot_is_spaced_only_at_hashtag_boundaries(self):
-        text = "KRW·#비트코인·#USDT와 #SEC·#CFTC, 수수료는 0.14%임"
+    def test_list_separators_are_spaced_at_hashtag_boundaries(self):
+        text = "KRW·#비트코인·#USDT와 #SEC•CFTC, 지갑·블록체인 수수료는 0.14%임\n•#카르다노·미드나이트· #비트코인"
         self.assertEqual(
             editor.fix_hashtag_particles(text),
-            "KRW· #비트코인 · #USDT 와 #SEC · #CFTC, 수수료는 0.14%임",
+            "KRW · #비트코인 · #USDT 와 #SEC • CFTC, 지갑·블록체인 수수료는 0.14%임\n• #카르다노 · 미드나이트 · #비트코인",
         )
 
     def test_new_company_tags_use_first_korean_mention_only(self):
