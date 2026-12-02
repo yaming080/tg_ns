@@ -64,6 +64,31 @@ class TaxReportingAndTermsTests(unittest.TestCase):
         self.assertIn('#스페인', caption)
         self.assertIn('#BTC #비트코인 #dooridoori #도리도리 #doorinati #도리나티', caption)
 
+    def test_korean_crypto_tax_bill_has_policy_tags_in_rendered_caption(self):
+        summary = ('국회 본회의가 암호화폐 소득 과세 시행을 2027년 1월 1일에서 2029년 1월 1일로 '
+                   '2년 미루는 소득세법 개정안을 통과시킴\n\n'
+                   '과세 기간에 발생한 결손금은 다음 과세 기간부터 3년간 이월해 소득액 계산에 공제할 수 있음')
+        item = story("'가상자산 과세 2년 유예' 소득세법, 국회 본회의 통과",
+                     url='https://bloomingbit.io/feed/news/125717')
+        with patch.object(e, '_rewrite_summary', return_value=summary):
+            caption = e.build_message(item)
+        body, footer = caption.split('🌐', 1)[0], caption.split('\n\n')[-1]
+        self.assertIn('#국회 본회의가 #암호화폐 소득 #과세 시행', body)
+        self.assertIn('#소득세법 개정안', body)
+        self.assertEqual(body.count('#과세'), 1)
+        self.assertIn('과세 기간에 발생한 결손금', body)
+        self.assertNotIn('#비트코인', body)
+        self.assertEqual(footer, ' '.join(e.FIXED_FOOTER_TAGS))
+
+    def test_policy_tags_respect_korean_word_boundaries_and_context(self):
+        tagged, _ = e._inject_inline_tags('국회가 암호화폐 비과세와 과세표준을 다룬 소득세법을 검토함', {})
+        self.assertIn('#국회 가 #암호화폐 비과세와 과세표준', tagged)
+        self.assertIn('#소득세법 을', tagged)
+        self.assertNotIn('#과세', tagged)
+        tagged, _ = e._inject_inline_tags('코인베이스가 암호화폐 거래 서비스를 확대함', {})
+        self.assertIn('#코인베이스 가 암호화폐 거래', tagged)
+        self.assertNotIn('#암호화폐', tagged)
+
     def test_compressed_summary_is_reviewed_with_definition_and_conditions(self):
         with patch.object(e, '_RUNTIME', {}), patch.object(e, '_call_openai',
                 side_effect=[SUMMARY + ' 관련 배경 설명' * 30, SUMMARY, verdict()]) as ai:
