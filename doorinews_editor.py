@@ -82,7 +82,7 @@ FIXED_FOOTER_TAGS = (
 MAX_INLINE_TAGS = 10
 MAX_ARTICLE_TAGS = 12
 MAX_TOTAL_TAGS = 28
-FOOTER_ONLY_BODY_LABELS = frozenset()
+FOOTER_ONLY_BODY_LABELS = frozenset({'비트코인', 'btc', 'bitcoin'})
 TARGET_SUMMARY_CHARS = 180
 HARD_SUMMARY_CHARS = 320
 
@@ -2865,8 +2865,7 @@ def fix_hashtag_particles(
 def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec]]:
     selected = []
     tagged = _normalize_clarity_text(summary, clarity_context=_is_clarity_story(story))
-    # Normalize model-provided Bitcoin tags before tagging the first mention;
-    # including when the model supplied a hashtag despite the plain-text prompt.
+    # Bitcoin is plain text in the body, even if a model emitted a hashtag.
     for surface in ("비트코인", "BTC", "Bitcoin"):
         tagged = re.sub(_hashed_surface_pattern(surface), lambda m: m.group(0)[1:], tagged, flags=re.I)
     for spec in _candidate_specs(tagged, story):
@@ -2907,10 +2906,9 @@ def _build_footer_tags(story: dict, selected: list[EntitySpec]) -> list[str]:
                 and tag.casefold() not in {x.casefold() for x in article_tags}
                 and tag not in FIXED_FOOTER_TAGS):
             article_tags.append(tag)
-    # Keep the default footer order while using each exact tag only once.
-    fixed = [tag for tag in FIXED_FOOTER_TAGS if tag.casefold() not in inline]
-    budget = max(0, MAX_TOTAL_TAGS - len(selected) - len(fixed))
-    return article_tags[:min(MAX_ARTICLE_TAGS, budget)] + fixed
+    # Reserve the fixed suffix first, regardless of inline overlap or tag budget.
+    budget = max(0, MAX_TOTAL_TAGS - len(selected) - len(FIXED_FOOTER_TAGS))
+    return article_tags[:min(MAX_ARTICLE_TAGS, budget)] + list(FIXED_FOOTER_TAGS)
 
 
 def _validated_body_entities(summary, rows):

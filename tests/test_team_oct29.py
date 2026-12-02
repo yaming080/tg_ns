@@ -1,6 +1,5 @@
 """User feedback regressions. Fake responses only: no API or Telegram calls."""
 import json
-import re
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -49,9 +48,7 @@ class TeamFeedbackTests(unittest.TestCase):
                     self.assertIn(tag,body)
                 self.assertLessEqual(len(selected),editor.MAX_INLINE_TAGS)
                 footer=editor._build_footer_tags({'title':c['title']},selected)
-                body_tags = set(re.findall(r'#[A-Za-z0-9가-힣_]+', body))
-                self.assertTrue(body_tags.isdisjoint(footer))
-                self.assertTrue(set(editor.FIXED_FOOTER_TAGS) <= body_tags.union(footer))
+                self.assertEqual(footer[-6:],list(editor.FIXED_FOOTER_TAGS))
 
     def test_long_product_name_is_not_split_into_parent_company(self):
         body,_=editor._inject_inline_tags('에테나 페이가 출시하고 코인베이스 프라임이 지원함',{'title':'EthenaPay Coinbase Prime'})

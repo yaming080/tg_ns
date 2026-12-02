@@ -55,15 +55,12 @@ class ChannelPreferences(unittest.TestCase):
                       'Dcent patches vulnerability behind ongoing XRP theft'):
             self.assertFalse(quantity_followup_reason({'title':title}))
 
-    def test_fixed_tags_preserve_order_and_skip_inline_overlap(self):
+    def test_fixed_tags_survive_inline_overlap_and_budget(self):
         selected = [e.EntitySpec('asset','비트코인',('Bitcoin',),'#BTC')]
         selected += [e.EntitySpec('person',f'사람{i}',(f'Person{i}',),f'#Person{i}') for i in range(20)]
         footer = e._build_footer_tags({}, selected)
-        fixed = ['#BTC', '#dooridoori', '#도리도리', '#doorinati', '#도리나티']
-        self.assertEqual(footer[-5:], fixed)
-        self.assertNotIn('#비트코인', footer)
+        self.assertEqual(footer[-6:], list(e.FIXED_FOOTER_TAGS))
         self.assertEqual(len(footer), len(set(footer)))
-        self.assertEqual(e._build_footer_tags({}, []), list(e.FIXED_FOOTER_TAGS))
 
     def test_person_law_and_country_bilingual_tags(self):
         story = {'title':'Michael Barr announces GENIUS Act stablecoin regulation in United States'}

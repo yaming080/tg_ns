@@ -58,8 +58,10 @@ class ETFListingMilestones(unittest.TestCase):
                 selector.assert_not_called()
             else:
                 self.assertEqual(result['status'], 'ready', result)
-                for text in ('#할로겐캐피털', '#비트코인', '#ETF', '#부르사말레이시아', '12월 2일', '상장될 예정'):
-                    self.assertIn(text, result['caption'])
+                body = result['caption'].split('🌐', 1)[0]
+                for text in ('#할로겐캐피털', ' 비트코인 #ETF', '#부르사말레이시아', '12월 2일', '상장될 예정'):
+                    self.assertIn(text, body)
+                self.assertEqual(result['caption'].count('#비트코인'), 1)
                 selector.assert_called_once()
 
     def test_team_link_and_old_queue_are_blocked_before_paid_review(self):

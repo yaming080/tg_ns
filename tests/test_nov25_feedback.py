@@ -80,8 +80,10 @@ class Nov25Feedback(unittest.TestCase):
             self.assertIn(tag, tagged)
         self.assertNotIn('s#USDe', tagged)
         tagged,selected=editor._inject_inline_tags('유니크레디트가 원금보장 ETP를 통해 비트코인 투자를 지원함', story('UniCredit opens Bitcoin certificate'))
-        for tag in ('#유니크레딧', '#원금보장', '#ETP', '#비트코인'):
+        for tag in ('#유니크레딧', '#원금보장', '#ETP'):
             self.assertIn(tag, tagged)
+        self.assertIn(' 비트코인 투자', tagged)
+        self.assertNotIn('#비트코인', tagged)
         self.assertIn('#UniCredit', editor._build_footer_tags({},selected))
 
     def test_subject_image_wins_over_generic_rss_but_not_publisher_logo(self):
