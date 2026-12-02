@@ -44,13 +44,14 @@ class RuntimeBodyTagsTests(unittest.TestCase):
         runtime.start()
         self.addCleanup(runtime.stop)
 
-    def test_legacy_btc_alias_tags_first_mention_only(self):
+    def test_legacy_btc_aliases_remain_plain_text_in_body(self):
         story = {'title': 'Anchorage Digital launches Bitcoin custody', 'desc': 'BTC custody service'}
         body = '앵커리지 디지털이 BTC와 비트코인 수탁 서비스를 출시했다고 밝힘'
         tagged, selected = e._inject_inline_tags(body, story)
         self.assertIn('#앵커리지디지털 이', tagged)
-        self.assertIn('#비트코인 와 비트코인', tagged)
-        self.assertEqual(tagged.count('#비트코인'), 1)
+        self.assertIn(' BTC와 비트코인', tagged)
+        self.assertNotIn('#비트코인', tagged)
+        self.assertNotIn('#BTC', tagged)
         footer = e._build_footer_tags(story, selected)
         self.assertIn('#AnchorageDigital', footer)
         self.assertEqual(footer[-6:], list(e.FIXED_FOOTER_TAGS))
@@ -73,8 +74,11 @@ class RuntimeBodyTagsTests(unittest.TestCase):
         self.assertTrue(caption)
         body = caption.split('🌐')[0]
         self.assertIn('#앵커리지디지털 이', body)
+        self.assertRegex(body, r'\bBTC\b')
         self.assertNotIn('#BTC', body)
+        self.assertNotIn('#비트코인', body)
         self.assertEqual(caption.count('#BTC'), 1)
+        self.assertEqual(caption.count('#비트코인'), 1)
         self.assertTrue(caption.endswith(' '.join(e.FIXED_FOOTER_TAGS)))
 
     def test_bitcoin_named_organization_is_not_suppressed(self):

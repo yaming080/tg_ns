@@ -82,7 +82,7 @@ FIXED_FOOTER_TAGS = (
 MAX_INLINE_TAGS = 10
 MAX_ARTICLE_TAGS = 12
 MAX_TOTAL_TAGS = 28
-FOOTER_ONLY_BODY_LABELS = frozenset()  # Nov25: tag first Bitcoin mention, keep fixed footer.
+FOOTER_ONLY_BODY_LABELS = frozenset({'비트코인', 'btc', 'bitcoin'})
 TARGET_SUMMARY_CHARS = 180
 HARD_SUMMARY_CHARS = 320
 
@@ -2848,14 +2848,15 @@ def fix_hashtag_particles(
         return f"#{token}"
 
     text = re.sub(r"#([A-Za-z0-9가-힣_]+)", separate, text)
-    # A middle dot may separate compact news terms, but it must not touch a
-    # hashtag.  Keep ordinary dots and decimal points unchanged.
+    # Space list separators next to a tag without changing plain compounds
+    # such as 지갑·블록체인 or joining separate lines.
     text = re.sub(
-        r"(#[A-Za-z0-9가-힣_]+)\s*·\s*(?=#)",
-        r"\1 · ",
+        r"(#[A-Za-z0-9가-힣_]+)[ \t]*([·•])[ \t]*(?=[#A-Za-z0-9가-힣_])",
+        r"\1 \2 ",
         text,
     )
-    text = re.sub(r"·\s*(?=#)", "· ", text)
+    text = re.sub(r"(?<=\S)[ \t]*([·•])[ \t]*(?=#[A-Za-z0-9가-힣_])", r" \1 ", text)
+    text = re.sub(r"(?m)^([ \t]*•)[ \t]*(?=#[A-Za-z0-9가-힣_])", r"\1 ", text)
     text = re.sub(r"(#[A-Za-z0-9가-힣_]+)\s+([,，])", r"\1\2", text)
     text = re.sub(r"[ \t]+", " ", text)
     return text.strip()
@@ -2864,8 +2865,7 @@ def fix_hashtag_particles(
 def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec]]:
     selected = []
     tagged = _normalize_clarity_text(summary, clarity_context=_is_clarity_story(story))
-    # Normalize model-provided Bitcoin tags before tagging the first mention;
-    # including when the model supplied a hashtag despite the plain-text prompt.
+    # Bitcoin is plain text in the body, even if a model emitted a hashtag.
     for surface in ("비트코인", "BTC", "Bitcoin"):
         tagged = re.sub(_hashed_surface_pattern(surface), lambda m: m.group(0)[1:], tagged, flags=re.I)
     for spec in _candidate_specs(tagged, story):
