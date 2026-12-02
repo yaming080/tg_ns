@@ -428,6 +428,15 @@ ENTITY_SPECS = (
     EntitySpec("topic", "X", ("X account", "X post", "X platform", "엑스 계정", "엑스 게시물"), "#X", 40),
 )
 
+# These words help readers scan a caption, but are too broad to identify
+# the same event across articles.
+CAPTION_POLICY_SPECS = (
+    EntitySpec("org", "국회", ("국회",), priority=20),
+    EntitySpec("topic", "소득세법", ("소득세법", "소득세 법"), priority=25),
+    EntitySpec("topic", "과세", ("과세",), priority=40),
+    EntitySpec("topic", "암호화폐", ("암호화폐",), priority=45),
+)
+
 
 EXCLUDED_MARKET_CONTENT_PATTERNS = (
     # Derivatives positioning and open-interest cards.
@@ -2729,7 +2738,12 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     reviewed_names = tuple(EntitySpec(row['kind'], row['name'].replace(' ', ''),
                                      (row['name'],), '', 14)
                            for row in _validated_body_entities(summary, story.get('_review_body_entities')))
-    for spec in ENTITY_SPECS + reviewed_names + tuple(_dynamic_specs(raw)):
+    # In tax coverage, 암호화폐 identifies what is subject to the rule.
+    # Outside that context it would compete with specific names for tag space.
+    tax_context = re.search(r"과세|납세|세금|세법|조세|부가세|소득세", summary)
+    for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + reviewed_names + tuple(_dynamic_specs(raw)):
+        if spec.label == "암호화폐" and not tax_context:
+            continue
         if spec.label.casefold() in FOOTER_ONLY_BODY_LABELS:
             continue
         if spec.label in seen:
@@ -2831,7 +2845,7 @@ def fix_hashtag_particles(
     text: str,
     extra_known_tags: Iterable[str] = (),
 ) -> str:
-    known_tags = {spec.label for spec in ENTITY_SPECS}
+    known_tags = {spec.label for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS}
     known_tags.update(str(tag).lstrip("#") for tag in extra_known_tags if tag)
     particles = sorted(PARTICLES, key=len, reverse=True)
 
