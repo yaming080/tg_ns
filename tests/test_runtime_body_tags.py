@@ -75,7 +75,9 @@ class RuntimeBodyTagsTests(unittest.TestCase):
         self.assertIn('#앵커리지디지털 이', body)
         self.assertNotIn('#BTC', body)
         self.assertEqual(caption.count('#BTC'), 1)
-        self.assertTrue(caption.endswith(' '.join(e.FIXED_FOOTER_TAGS)))
+        self.assertIn('#비트코인', body)
+        self.assertEqual(caption.count('#비트코인'), 1)
+        self.assertTrue(caption.endswith('#BTC #dooridoori #도리도리 #doorinati #도리나티'))
 
     def test_bitcoin_named_organization_is_not_suppressed(self):
         text = '비트코인정책연구소가 BTC 규제 자료를 발표했다고 밝힘'

@@ -74,7 +74,12 @@ class SubjectTagsAndImages(unittest.TestCase):
                 self.assertIn(tag, tagged)
                 footer = editor._build_footer_tags(candidate, selected)
                 self.assertIn(footer_tag, footer)
-                self.assertEqual(footer[-6:], list(editor.FIXED_FOOTER_TAGS))
+                suffix = list(editor.FIXED_FOOTER_TAGS)
+                if 'Bitcoin' in title:
+                    self.assertIn('#비트코인 ', tagged)
+                    self.assertNotIn('#비트코인', footer)
+                    suffix.remove('#비트코인')
+                self.assertEqual(footer[-len(suffix):], suffix)
                 if 'Phantom' in title:
                     self.assertIn('#월렛', tagged)
                 if 'Silicon' in title:
