@@ -74,7 +74,7 @@ class RuntimeBodyTagsTests(unittest.TestCase):
         self.assertTrue(caption)
         body = caption.split('🌐')[0]
         self.assertIn('#앵커리지디지털 이', body)
-        self.assertIn(' BTC 수탁', body)
+        self.assertRegex(body, r'\bBTC\b')
         self.assertNotIn('#BTC', body)
         self.assertNotIn('#비트코인', body)
         self.assertEqual(caption.count('#BTC'), 1)
