@@ -1750,34 +1750,6 @@
   },
   "ai_review": {
     "entries": {
-      "498708aa6165022b299f442933f99532f322b29cfc024d5727b08a31d4e7b00c": {
-        "text": "{\"related_ids\":[]}",
-        "expires": 1796491187.9611762
-      },
-      "e58c50855438a950913eeb0474cf76b089d2a464300d37da92e125606cace43b": {
-        "text": "비투씨투가 미국 사업에 뉴욕주 암호화폐 사업자 인가인 비트라이선스를 취득하고, 뉴욕 기관투자가에 장외 현물 거래 서비스를 제공함",
-        "expires": 1796493841.1272442
-      },
-      "5e6f17f5a5ae312d37847f85d33f95c2b4917fd55afc8e77b6c0c1a17c3aed6b": {
-        "text": "{\"publish\":true,\"reason\":\"미국 사업의 비트라이선스 취득과 뉴욕 기관투자가 대상 장외 현물 거래 서비스 제공이 원문과 일치하며, 새 인가 소식으로 확인됨.\",\"checks\":{\"faithful\":true,\"conditions_preserved\":true,\"allowed_category\":true,\"new_substantive_fact\":true,\"source_sufficient\":true,\"understandable\":true},\"body_entities\":[{\"name\":\"비투씨투\",\"kind\":\"org\"}]}",
-        "expires": 1796493847.6481125
-      },
-      "6adc425f3c96f3e3e52ad63963e15c3ba18b345657b02ebd6c43a46185efb897": {
-        "text": "{\"related_ids\":[]}",
-        "expires": 1796493849.6651077
-      },
-      "756b893a1d7fe09b05d2f447433bd66d377fae9539eee6eaa3cd8b76f82697e5": {
-        "text": "{\"related_ids\":[]}",
-        "expires": 1796493851.213675
-      },
-      "6fbdec0a4bf0bd9a7aab5632f508ca361f3e5fdbeb329055b1b764da41cc686e": {
-        "text": "{\"related_ids\":[]}",
-        "expires": 1796493853.4624808
-      },
-      "ae395da545892aa08eec36144fa2c1740cc4f959e865ef53dc9537beda38f803": {
-        "text": "SKIP: 구체적인 신규 사업 발표가 아닌 CEO의 기관 수요 전망과 시장 분석이 핵심임",
-        "expires": 1796493915.868427
-      },
       "c3ed4166258c60cb8bcb4e8b3d0c7e4bd8e87de91c95a3de7aacdd4b7b99b460": {
         "text": "SKIP: 개인 암호화폐 보관·전송 안내와 강좌 홍보가 핵심인 기사임",
         "expires": 1796497466.4046268
@@ -2941,6 +2913,10 @@
       "76c9c4f39c9b96ead0ad43ed1216fe75fd8d217038c9aa87137318c50ce43a49": {
         "text": "{\"approved\":false,\"reason\":\"기사의 핵심은 핀터테크가 XRP를 엔화 대출 담보로 새로 인정한 것이지만, 이미지에는 비교 대상으로 언급된 비트코인과 이더리움만 중심으로 보입니다. 핵심 주체나 상품을 나타내지 않아 대표 이미지로 부적절합니다.\",\"checks\":{\"relevant\":false,\"clear\":true,\"not_advertisement\":true,\"not_text_screenshot\":true,\"not_price_chart\":true,\"primary_subject\":false,\"not_incidental_asset_only\":false,\"identifiable_subject\":false,\"not_publisher_placeholder\":true}}",
         "expires": 1796749462.2586083
+      },
+      "1b8db9f0ce5ac008e71fd22f77d3f128f962f55e2ea266036639892800f3eff6": {
+        "text": "SKIP: 비트코인 지갑·거래 암호화 약화 주장이 기사 핵심인 포트폴리오 악재 보도임",
+        "expires": 1796753079.627845
       },
       "27385dc7d9d73fd3996ab36568b8ddd8101a13852ddd4418ffc692b0c8e98e21": {
         "text": "{\"approved\":false,\"reason\":\"기사는 미 하원의원과 OCC 청장의 가상자산 기업 은행 인가 심사 공방에 관한 내용이다. 이미지는 GPU와 이더리움·비트코인·라이트코인 표식만 보여 주며, 기사 핵심 당사자나 World Liberty Financial·바이낸스 등 관련 기업·사건을 식별할 수 없다.\",\"checks\":{\"relevant\":false,\"clear\":true,\"not_advertisement\":true,\"not_text_screenshot\":true,\"not_price_chart\":true,\"primary_subject\":false,\"not_incidental_asset_only\":false,\"identifiable_subject\":false,\"not_publisher_placeholder\":true}}",
@@ -9864,7 +9840,7 @@
         "gpt-6-luna": {
           "source_summary": {
             "api_calls": 0,
-            "cache_hits": 362,
+            "cache_hits": 382,
             "errors": 0,
             "missing_usage": 0,
             "input_tokens": 0,
@@ -9876,7 +9852,7 @@
           },
           "image_review": {
             "api_calls": 0,
-            "cache_hits": 35,
+            "cache_hits": 36,
             "errors": 0,
             "missing_usage": 0,
             "input_tokens": 0,
@@ -9888,7 +9864,7 @@
           },
           "image_held": {
             "api_calls": 0,
-            "cache_hits": 35,
+            "cache_hits": 36,
             "errors": 0,
             "missing_usage": 0,
             "input_tokens": 0,
@@ -9899,17 +9875,17 @@
             "unpriced_calls": 0
           },
           "summary": {
-            "api_calls": 20,
+            "api_calls": 21,
             "cache_hits": 0,
             "errors": 0,
             "missing_usage": 0,
-            "input_tokens": 175596,
+            "input_tokens": 184348,
             "cached_input_tokens": 0,
-            "output_tokens": 2262,
-            "reasoning_tokens": 1373,
-            "estimated_usd": 0.023079,
+            "output_tokens": 2356,
+            "reasoning_tokens": 1428,
+            "estimated_usd": 0.024219925,
             "unpriced_calls": 0,
-            "cache_write_tokens": 175536
+            "cache_write_tokens": 184285
           },
           "event_search": {
             "api_calls": 6,
@@ -9926,7 +9902,7 @@
           },
           "event_rejected": {
             "api_calls": 0,
-            "cache_hits": 10,
+            "cache_hits": 12,
             "errors": 0,
             "missing_usage": 0,
             "input_tokens": 0,
@@ -9968,18 +9944,6 @@
       }
     },
     "recent_runs": [
-      {
-        "started_at_utc": "2026-11-28T11:02:05.171494+00:00",
-        "elapsed_seconds": 1120.598,
-        "status": "completed",
-        "api_calls": 0,
-        "cache_hits": 38,
-        "errors": 0,
-        "published": 0,
-        "estimated_usd": 0.0,
-        "missing_usage": 0,
-        "unpriced_calls": 0
-      },
       {
         "started_at_utc": "2026-11-28T12:02:28.574543+00:00",
         "elapsed_seconds": 1748.042,
@@ -11981,6 +11945,18 @@
         "errors": 0,
         "published": 0,
         "estimated_usd": 0.061037925,
+        "missing_usage": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "started_at_utc": "2026-12-05T18:02:33.720869+00:00",
+        "elapsed_seconds": 1049.696,
+        "status": "completed",
+        "api_calls": 1,
+        "cache_hits": 24,
+        "errors": 0,
+        "published": 0,
+        "estimated_usd": 0.001140925,
         "missing_usage": 0,
         "unpriced_calls": 0
       }
@@ -28432,10 +28408,6 @@
       }
     },
     "summary_repairs_v1": {
-      "e0ebe936cefa420681465e2e9beb38be16f9fa428d76e85c532801e75d6f7992": {
-        "summary": "XRPL의 단일 자산 볼트와 대출 프로토콜 개정안이 활성화 전 2주 대기 단계에 들어갔으며, 검증자 지지율은 각각 기준치 80%를 넘는 88.24%임\n\n단일 자산 볼트는 여러 예치자의 자산을 모으는 구조이며, 대출 프로토콜은 이를 활용해 온체인 고정기간 무담보 대출을 제공함\n\n지지가 유지되면 각각 12월 9일과 11일 UTC에 가장 이르게 활성화될 수 있으며, 지지율이 80% 이하로 떨어지면 대기 기간이 다시 시작됨",
-        "expires": 1796490239.4270978
-      },
       "eedeac96b7015cf48405eabcf4839ccc1e156d65b97129a9bb6f73c59ec41852": {
         "summary": "XRP레저 검증자 35곳 중 30곳이 대출 기능 도입안에 찬성해 80% 기준을 넘겼으며, 대출자가 실제 낸 이자는 예치자에게 돌아가는 구조임\n\n찬성률이 2주간 유지되면 예치금을 보관하는 볼트는 12월 9일, 대출 기능은 이르면 12월 11일 활성화될 예정임",
         "expires": 1796634266.9060106
@@ -28542,14 +28514,6 @@
       }
     },
     "content_results_v1": {
-      "7423f992ec00f9aae4bc1d87e160eb5a6495124d894305b665a2d8b3e17a3c16": {
-        "result": {
-          "summary": "",
-          "reason": "요약 편집 단계의 명시적 제외 판정: XRP 대출 프로토콜 활성화와 수익률 기대를 다룬 포트폴리오 자산의 호재 기사임",
-          "body_entities": []
-        },
-        "expires": 1796493835.175185
-      },
       "6ab125f935c4f2ab58824506b838be68aba167270ff35802e1a29b8f39caf440": {
         "result": {
           "summary": "",
@@ -156081,6 +156045,14 @@
           "body_entities": []
         },
         "expires": 1797095025.667126
+      },
+      "49096cedac783ecd6c460b198fe5410045f62a88bd981356174d40e8395a61e4": {
+        "result": {
+          "summary": "",
+          "reason": "요약 편집 단계의 명시적 제외 판정: 비트코인 지갑·거래 암호화 약화 주장이 기사 핵심인 포트폴리오 악재 보도임",
+          "body_entities": []
+        },
+        "expires": 1797098679.82568
       }
     },
     "source_identity_v1": {
@@ -159542,6 +159514,20 @@
         },
         "expires": 1797092017.058318
       },
+      "f343ef7bc76e7db75843859a5e042dc3f6e5652fc0c794575a93a1664ce374b6": {
+        "inputs": {
+          "title": "3ca4ca98fe0b875776f34e89c7fb821d7f7c95dac4f5aeb047dcb97ab4a7b608",
+          "pub": "0d2b79a88e16151d00ae2df0bf1d32c46084cd18a6b4f48a008c566c3db7aaf5",
+          "source_sha256": "1195e00f8cf8d91886fefb24ebf44f2ec85912e5f03de265586723779ac0edb3",
+          "page_published_at": "f5912c08c35c0bccf79e1201dcd9abac68f52b01aeaf3d7585ee18a7e9661f71",
+          "source_kind": "10170f76502999c209eaad00e1c47d9b7b9733d21d5afde930e98592328c52e3",
+          "description_sha256": "bdd46e95fb3c39fc99de7c1139078b53ad6a4ff734215ec89d48f815fbbb7fb4",
+          "model": "c4b5a917552265e5fafafe6cbd4330942045da42e40c70738fe20719b3c8b3d7",
+          "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
+          "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
+        },
+        "expires": 1797098676.5527952
+      },
       "ebd041ff3994df9eefefb84d14fee03709cbb775dacf0d050fa0c1adf3dda602": {
         "inputs": {
           "title": "5037168af45ba28579d70216ca1a87fb11f92860111e46ad4fb0686df8204297",
@@ -159554,7 +159540,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797094965.0941215
+        "expires": 1797098698.8473108
       },
       "9fbab97f097656bd9e3e24736350cc1d25355ad160f28fcc84adaca3e2508b78": {
         "inputs": {
@@ -159568,7 +159554,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797094977.3729174
+        "expires": 1797098717.7568731
       },
       "8a1577a7feb19223ef52ab0f220399dcc05f5f482fa8aeb943f7f16eb06b9bc1": {
         "inputs": {
@@ -159582,7 +159568,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095016.5253925
+        "expires": 1797098755.4896517
       },
       "c415990fa60b2262a2375f962c2b409d605937fe17c22f545e845110a8a2ce32": {
         "inputs": {
@@ -159596,7 +159582,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095044.4761293
+        "expires": 1797098792.7263358
       },
       "64712d263c45eae321d880e882b39e6c85c01d2f3f8cf388595b0e540e4be272": {
         "inputs": {
@@ -159610,7 +159596,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095063.6825314
+        "expires": 1797098830.1135902
       },
       "0e28cadc4dc4ce1c3ff87df5fcff5308f2ffe37ea3ca7e24160a7e738985eff4": {
         "inputs": {
@@ -159624,7 +159610,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095082.8146577
+        "expires": 1797098867.7780027
       },
       "335abd1c5a3265c5f6664205202daeffa1d6c8b55030013001ebfe5a99f92261": {
         "inputs": {
@@ -159638,7 +159624,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095102.3071163
+        "expires": 1797098905.7033637
       },
       "1e2ddf38cdce0be441816a7299adc4cff9043f06cb4a9a0c1de3bd5c1c9e315f": {
         "inputs": {
@@ -159652,7 +159638,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095121.9980674
+        "expires": 1797098943.7897315
       },
       "6dbcdf22077e017cf4c2f10e06675e61d5084f2c2ade8a6872ccab9210791bea": {
         "inputs": {
@@ -159666,21 +159652,21 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095171.638052
+        "expires": 1797099040.5548995
       },
       "6d7f80fb906388960660619f4cc26ccf4b51c7b004d13f071bbece2f5a66bfeb": {
         "inputs": {
           "title": "a3a1cd7de1745eead39170abacc61f68e5f386ca43cfd2d86c88f3297a82e936",
-          "pub": "a4617172989c745c78aa5684d8f382da270f3f90b611cfc8af474c5336df9869",
+          "pub": "ffa2a157e6ef7db76a10c7a3c21a783f56040bb2e850fb5b19002428681677f7",
           "source_sha256": "e959076d29e9f5c590182b43a334a302b30933acb9e7cc784bec6af059e9f711",
-          "page_published_at": "582c6eb34bd674cbe42a639b60b39794ffa5765f3c19a6c23ad1bd450aae48c1",
+          "page_published_at": "7e86f62df8a630370cb3b232dc3ca56af993dfc208cc65676f5c0c7bd9820e03",
           "source_kind": "10170f76502999c209eaad00e1c47d9b7b9733d21d5afde930e98592328c52e3",
           "description_sha256": "8090aa9ff9358fa1d00d3202522bf14cae0095599ca562ec566416e8e20cd8d5",
           "model": "c4b5a917552265e5fafafe6cbd4330942045da42e40c70738fe20719b3c8b3d7",
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095203.4182413
+        "expires": 1797099101.20885
       },
       "798eefe2021f75e4ec2e7dd1498ab3c2aa6f2d6bb04765773ae463126832c5fb": {
         "inputs": {
@@ -159694,7 +159680,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095226.5028987
+        "expires": 1797099142.7439685
       },
       "15390073ef43c664966016cfae9fcfa1c8bd72d5433e6a3b403f4a71a5cea408": {
         "inputs": {
@@ -159708,7 +159694,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095248.4203377
+        "expires": 1797099182.8398013
       },
       "2a63f5a977eac7213d9aa41c12d40f0766eb78f19102ca5288a7ddd747e5259c": {
         "inputs": {
@@ -159722,7 +159708,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095304.41529
+        "expires": 1797099285.423746
       },
       "0f537db7e356d9456beba6a7ae13c98eba3c0240980f4e2edf6cd68a1511fa2b": {
         "inputs": {
@@ -159736,7 +159722,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095316.073685
+        "expires": 1797099306.3320384
       },
       "25d0655612aa5924f5eb12336ceb4defaf7afeb8e419d04d92cb69a30afe19c1": {
         "inputs": {
@@ -159750,7 +159736,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095328.0138595
+        "expires": 1797099327.5519905
       },
       "791e7d1b423551f3bff5413d4ed67f185a9ee88b338cba7b1e1eff092bd90480": {
         "inputs": {
@@ -159764,7 +159750,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095339.316109
+        "expires": 1797099348.3535285
       },
       "91a257701e1081c53a26a70ab0959456f7242c271e9f3dfbdbf9fd849c7bfb9e": {
         "inputs": {
@@ -159778,7 +159764,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095385.080478
+        "expires": 1797099433.1417556
       },
       "b728e5b7c65dcfc92f777f174cbc30ac9d2bfb7377487b2f7e38d5d9cb349ae9": {
         "inputs": {
@@ -159792,7 +159778,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095430.5345085
+        "expires": 1797099517.7315614
       },
       "817b31e5ac833460f2095cd7968a2fa4e4816a6e76de90cc66e34ede57968754": {
         "inputs": {
@@ -159806,7 +159792,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095453.623039
+        "expires": 1797099560.3948042
       },
       "9a4d6931abe70c5f10f878d8e20ae62496f5ed568e63752fa753e0f5a514c987": {
         "inputs": {
@@ -159820,7 +159806,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1797095476.7346342
+        "expires": 1797099603.009254
       }
     },
     "budget_reservations_v1": {
