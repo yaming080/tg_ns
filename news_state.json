@@ -12548,7 +12548,7 @@
         "gpt-6-luna": {
           "source_summary": {
             "api_calls": 0,
-            "cache_hits": 219,
+            "cache_hits": 243,
             "errors": 0,
             "missing_usage": 0,
             "input_tokens": 0,
@@ -12585,7 +12585,7 @@
           },
           "image_review": {
             "api_calls": 7,
-            "cache_hits": 46,
+            "cache_hits": 50,
             "errors": 0,
             "missing_usage": 0,
             "input_tokens": 17963,
@@ -12598,7 +12598,7 @@
           },
           "event_rejected": {
             "api_calls": 0,
-            "cache_hits": 23,
+            "cache_hits": 26,
             "errors": 0,
             "missing_usage": 0,
             "input_tokens": 0,
@@ -12610,7 +12610,7 @@
           },
           "image_held": {
             "api_calls": 0,
-            "cache_hits": 34,
+            "cache_hits": 37,
             "errors": 0,
             "missing_usage": 0,
             "input_tokens": 0,
@@ -12678,18 +12678,6 @@
       }
     },
     "recent_runs": [
-      {
-        "started_at_utc": "2026-12-12T09:01:50.548386+00:00",
-        "elapsed_seconds": 1325.216,
-        "status": "completed",
-        "api_calls": 2,
-        "cache_hits": 43,
-        "errors": 0,
-        "published": 0,
-        "estimated_usd": 0.006975925,
-        "missing_usage": 0,
-        "unpriced_calls": 0
-      },
       {
         "started_at_utc": "2026-12-12T10:02:23.965510+00:00",
         "elapsed_seconds": 1551.025,
@@ -14691,6 +14679,18 @@
         "errors": 0,
         "published": 0,
         "estimated_usd": 0.07183565,
+        "missing_usage": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "started_at_utc": "2026-12-19T10:02:11.990128+00:00",
+        "elapsed_seconds": 1080.909,
+        "status": "completed",
+        "api_calls": 0,
+        "cache_hits": 34,
+        "errors": 0,
+        "published": 0,
+        "estimated_usd": 0.0,
         "missing_usage": 0,
         "unpriced_calls": 0
       }
@@ -31252,22 +31252,6 @@
       }
     },
     "content_results_v1": {
-      "5f08376a66ed17acbcc14a7c421133f8369fc3c5b9fd627e7d100adcd902be65": {
-        "result": {
-          "summary": "",
-          "reason": "요약 편집 단계의 명시적 제외 판정: XRP와 금의 과거 투자 수익률 비교 및 투자 성과 홍보 기사임",
-          "body_entities": []
-        },
-        "expires": 1797674604.8260598
-      },
-      "0763a0bfe0e9b8cd48df0b7cacb9001c4677b3ea0cfd115e19a22a9fbeb9ab3e": {
-        "result": {
-          "summary": "",
-          "reason": "요약 편집 단계의 명시적 제외 판정: 비트코인 보안 위협 주장이 핵심인 포트폴리오 악재 기사이며, 본문도 주장을 뒷받침할 근거를 제시하지 않음",
-          "body_entities": []
-        },
-        "expires": 1797674638.5171776
-      },
       "a4a6b66927ae41d647fcbb4c15f0c4ea0c91cea2243177a045b593aa73b2270d": {
         "result": {
           "text": "{\"publish\":false,\"reason\":\"개발자의 암호 기술 도입 제안으로, 구체적인 채택·적용 등 새 조치는 확인되지 않음. 요약도 핵심 기술인 P-521의 의미를 원문에 근거해 쉽게 설명하지 않음.\",\"checks\":{\"faithful\":true,\"conditions_preserved\":true,\"allowed_category\":false,\"new_substantive_fact\":true,\"source_sufficient\":true,\"understandable\":false}}"
@@ -192115,34 +192099,6 @@
       }
     },
     "source_identity_v1": {
-      "b071b3ec38d597379cf425b9cae6a53b7dcdb5dc478e22a39179701663704287": {
-        "inputs": {
-          "title": "2963b21970d401a8d5cb51062e5cd7e5e1fc27b59a24a0c36cfcc2592587139e",
-          "pub": "4a9aee980c2db32ffb16a3ee41f74a37debe626a6ed63e26dd4f48ef24e6dfb2",
-          "source_sha256": "4494271e14aff597050b809a548e9203b4e86d6cf5dbd64844f33090b6c4118b",
-          "page_published_at": "fdb5a7e570ecc7a6cf21cc7415d0dea969c577fbf0a0ae6d12449224c0f214d8",
-          "source_kind": "4c93fa85f9bef874966b1919ff035ae7d3e05c788efb3c935729e0b1558ad761",
-          "description_sha256": "4494271e14aff597050b809a548e9203b4e86d6cf5dbd64844f33090b6c4118b",
-          "model": "c4b5a917552265e5fafafe6cbd4330942045da42e40c70738fe20719b3c8b3d7",
-          "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
-          "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
-        },
-        "expires": 1797672204.409847
-      },
-      "f0b7d9f6a85e9d096b57740dbfb5228666971ab54b0eef4005162c51b868c52d": {
-        "inputs": {
-          "title": "42b072b54df353523b7fda84d021fd41159d5c48f5910432f8fbdbb2dc1f0c27",
-          "pub": "8bfdcc319bb373c588a18d277a459a58d092bd3b1aadc3aa39bf234f20b144a9",
-          "source_sha256": "7c0d061d82963135494926693fa44d8a80c7cd6b2667dade1b42e373128979d6",
-          "page_published_at": "07e928e926afc3bac5c3514fd5f15c717ef51138a1e42227645c1a0f11d8f752",
-          "source_kind": "10170f76502999c209eaad00e1c47d9b7b9733d21d5afde930e98592328c52e3",
-          "description_sha256": "cb15e1efe76f0864664da918b099533c13ae594425b8ac1b0e4a134eef6c2366",
-          "model": "c4b5a917552265e5fafafe6cbd4330942045da42e40c70738fe20719b3c8b3d7",
-          "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
-          "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
-        },
-        "expires": 1797675125.7616374
-      },
       "0dc24d408f2783440b76f392866efe1452b6fa902ffdfbb7c7c596d500c38e84": {
         "inputs": {
           "title": "ae7b192d9e401436a542f762c2845329648f6db478743a1cf0fed03707da1437",
@@ -195361,7 +195317,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798275785.7756536
+        "expires": 1798279418.079626
       },
       "28546d5a546658c7982112e593183d31f01d9d5ce6ad8d0b946d6e078777fca5": {
         "inputs": {
@@ -195375,7 +195331,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798275806.2644343
+        "expires": 1798279435.8349452
       },
       "e97997fb31e80dd7a206d0cc192152294d4e3ef6d30b06e7daa84c5cb5f750d2": {
         "inputs": {
@@ -195389,7 +195345,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798275869.7419057
+        "expires": 1798279485.7162952
       },
       "9a14fc61a086bfca51d71df7a6625c78e7f2f6db84cb192f8b115f0a58d31665": {
         "inputs": {
@@ -195403,7 +195359,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798275896.8897007
+        "expires": 1798279519.386876
       },
       "9b16de1dfd48762399c9d83c8b2fbc23a83b22df1b2a1250f1ca856d34a43d81": {
         "inputs": {
@@ -195417,7 +195373,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798275937.1054738
+        "expires": 1798279552.038886
       },
       "fc45820ec3a986ba938ee109d9e330ae48889c55698d811644f73f44af377f4b": {
         "inputs": {
@@ -195431,7 +195387,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798275963.6161582
+        "expires": 1798279584.8252783
       },
       "9307fc0ef17bc47eb5844748725edaa9a81ecbd5721858cbc32c8377329b5d38": {
         "inputs": {
@@ -195445,7 +195401,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798275990.622939
+        "expires": 1798279617.8752491
       },
       "544ed5c879d1f0d20b1b7c8ccd6c00849159076bb2524ce67bedd80a7f74dbc9": {
         "inputs": {
@@ -195459,21 +195415,21 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276044.5274796
+        "expires": 1798279685.0191424
       },
       "89624dc4f0319b5e6d6be6655bd427d06c65ba170fc9271942453430aa44f49e": {
         "inputs": {
           "title": "a35f70fcb5a325c4fbc9f9f2d2933b7fe450142af52ab166de0dbf59d9d115f1",
-          "pub": "4b94515bd9f64babe13ee2be24aa17b98423cba8cddd09aeafccb69771342835",
+          "pub": "781b8c75a41111047029e9bbe28b74386fbac0727fcf02b90a88dd6dd197317e",
           "source_sha256": "fa5b2e39b6641fc48ec4774982b1eab38a683ce235fa7d6efcd7c702856c2b70",
-          "page_published_at": "be1479abfce4e28fb1e2b245caeca1439ccae7359c2ff1ad4b554249d0653632",
+          "page_published_at": "35dbebda9c4fa4f4eb7bca6e0c64b0d88cf09bc3b5067bd16e2e9d91ee2f7ad2",
           "source_kind": "10170f76502999c209eaad00e1c47d9b7b9733d21d5afde930e98592328c52e3",
           "description_sha256": "8090aa9ff9358fa1d00d3202522bf14cae0095599ca562ec566416e8e20cd8d5",
           "model": "c4b5a917552265e5fafafe6cbd4330942045da42e40c70738fe20719b3c8b3d7",
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276071.9228928
+        "expires": 1798279719.0801282
       },
       "60dae15d65e5d1e52b64874f1fc8fc4916fe19b33c5b309419b721b9baf9ab44": {
         "inputs": {
@@ -195487,7 +195443,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276126.2693522
+        "expires": 1798279787.0451312
       },
       "dde1b0148e17351d71bb8f78203925ea4876aab94f2f7ed914a293e6a3dabcd3": {
         "inputs": {
@@ -195501,7 +195457,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276180.8347049
+        "expires": 1798279856.0247371
       },
       "ae20731fe59d1de7151432f32015fcc4b9a54d1127fbabba8348807f22c9e672": {
         "inputs": {
@@ -195515,7 +195471,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276194.7843957
+        "expires": 1798279873.645257
       },
       "d6c02a9e181fafd1b4815d783db2d909238c6d62a56cdabc22a8a7d21736c814": {
         "inputs": {
@@ -195529,7 +195485,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276222.6091218
+        "expires": 1798279909.39823
       },
       "c7717642d4100c6efbdf60b9ed03b8f47d3e44b6ef8231eed56588cbf714553c": {
         "inputs": {
@@ -195543,21 +195499,21 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276250.6957037
+        "expires": 1798279944.6536295
       },
       "93e82ceaa6a2c3cdcd9e669356bedc831ac4c580c51a3b56353acfcb1401bd61": {
         "inputs": {
           "title": "a9a2fd874ea619932fddd4b452b435647f8746cc02c56102f7cffb8195035c70",
-          "pub": "12764e4448d523299552b17c0ef57f3b0b9aa7415a4de6f05dcc4ccbb705c549",
+          "pub": "0bf9790e4ae994384a7c50cbe97f31ffb45752cd530ff598cc1009c3bd8fe04b",
           "source_sha256": "7ea0875de61f4e6d0e5639a243e8d0428bd1ec642760ac034db2aab4600e2b06",
-          "page_published_at": "8de549b8b6dc167acefafbcc3bec220249eeeea37c0a86d8fa263935bfef24ee",
+          "page_published_at": "2641ca235e17b7018419cd6a79b9174448b5b4a3db40e34fd4dcc46267b0d6fe",
           "source_kind": "10170f76502999c209eaad00e1c47d9b7b9733d21d5afde930e98592328c52e3",
           "description_sha256": "8090aa9ff9358fa1d00d3202522bf14cae0095599ca562ec566416e8e20cd8d5",
           "model": "c4b5a917552265e5fafafe6cbd4330942045da42e40c70738fe20719b3c8b3d7",
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276265.8415997
+        "expires": 1798279963.0515742
       },
       "5a0a2b9b8fb681d7aef08e1c628db65396fb25e9bab4d73db9dfad351e534468": {
         "inputs": {
@@ -195571,7 +195527,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276315.8810325
+        "expires": 1798280027.0345178
       },
       "cac3fb7187cee7331e89d1a3cbf38183588f1975f01c9bb2ad3e5e259ffede4c": {
         "inputs": {
@@ -195585,7 +195541,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276357.833243
+        "expires": 1798280079.8150752
       },
       "cf8db496772d48b6e67f20aa31733eced1140ae804685181509bcba7bc6b8b7d": {
         "inputs": {
@@ -195599,7 +195555,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276431.0952675
+        "expires": 1798280176.0091205
       },
       "6ce4c79c1da575bbc381dc0d657036fcf184a4dcec5ba08c437b4975b5618624": {
         "inputs": {
@@ -195613,7 +195569,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276479.3288822
+        "expires": 1798280235.3183377
       },
       "3f537a4130ee24ad293272debb700c28e824e330b2ade450bc20778a46572812": {
         "inputs": {
@@ -195627,7 +195583,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276494.5590904
+        "expires": 1798280253.9625576
       },
       "6e39a949f1ef104cf2866339e0312bc35f360839473a2482c82460566d7c198c": {
         "inputs": {
@@ -195641,7 +195597,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276523.0873246
+        "expires": 1798280290.5949278
       },
       "1a48f86e1476115d474e5175994ef9c26e7a575cf323723b954c404dbd7363e4": {
         "inputs": {
@@ -195655,7 +195611,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276551.5284564
+        "expires": 1798280327.6465528
       },
       "295ba074d738de25cd54a3767e741255f4b0b1a1bb0eba1e402184744576e0ca": {
         "inputs": {
@@ -195669,7 +195625,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276582.4285328
+        "expires": 1798280366.2021668
       },
       "1bcdb682661c23fea4db249b88e0beb75d449f572ee257beb832cf2186ad2fa7": {
         "inputs": {
@@ -195683,7 +195639,7 @@
           "options": "a5f84eaeb447421ce90416db0544c23631f7c7eb28ada912c92758148cfb5910",
           "policy": "62564c11195d353bb93340f0c28fe1542cceebfdc68c995b28693301ae39e856"
         },
-        "expires": 1798276613.271704
+        "expires": 1798280407.584296
       }
     },
     "budget_reservations_v1": {
