@@ -43,6 +43,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python news_state_guard.py begin
 
+      - name: Optional video frame support
+        env:
+          X_MEDIA_ENABLED: ${{ vars.DOORI_X_ENABLED == 'true' && secrets.X_BEARER_TOKEN != '' }}
+        run: |
+          if [ "$X_MEDIA_ENABLED" = "true" ] && ! command -v ffmpeg >/dev/null; then
+            python -m pip install imageio-ffmpeg && echo "DOORI_FFMPEG=$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" >> "$GITHUB_ENV" || echo "Video frames unavailable"
+          fi
+
       - name: 봇 실행
         id: run_bot
         env:
@@ -50,6 +58,9 @@ jobs:
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: "gpt-6-luna"
+          DOORI_X_HISTORY: "true"
+          DOORI_X_ENABLED: ${{ vars.DOORI_X_ENABLED }}
+          X_BEARER_TOKEN: ${{ vars.DOORI_X_ENABLED == 'true' && secrets.X_BEARER_TOKEN || '' }}
           # User authorized removal of the local cap; usage accounting stays enabled.
           NEWS_MONTHLY_API_BUDGET_USD: "unlimited"
           NEWS_PUBLISH_NOT_BEFORE_UTC: "2026-11-10T08:20:00+00:00"

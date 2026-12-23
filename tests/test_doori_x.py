@@ -1,0 +1,143 @@
+from datetime import datetime, timedelta, timezone
+import unittest
+from unittest.mock import Mock, patch
+
+import doorinews_editor as editor
+import news_doori_x as dx
+from news_images import image_candidates, select_image
+from news_publication import prepare_publication
+from news_quality import valid_caption
+
+MEDIA = 'https://pbs.twimg.com/media/fixture.jpg'
+NOW = datetime(2026, 12, 24, 2, tzinfo=timezone.utc)
+TOKEN = 'fake-for-unit-test'
+TEXT = 'Elon Musk announces a new payment platform\nX Money is officially here. The service supports direct transfers.'
+BODY = '일론 머스크가 X Money의 출시를 알렸다고 도리도리가 전함\n\n• 직불카드와 개인 간 송금을 지원함'
+
+
+def url(delta=1):
+    instant = NOW - timedelta(hours=delta)
+    return 'https://x.com/DooridooriX/status/' + str((int(instant.timestamp()*1000)-1288834974657)<<22)
+
+
+def feed(text=TEXT, uid='123', delta=1, media=MEDIA):
+    item = dict(author_id=uid, id=url(delta).split('/')[-1], text=text,
+                created_at=(NOW-timedelta(hours=delta)).isoformat(), attachments={'media_keys':['m']})
+    photo = dict(media_key='m', url=media)
+    if media.endswith('.mp4'):
+        photo = dict(media_key='m', variants=[dict(url=media)])
+    return dict(data=[item,item], includes=dict(media=[photo]))
+
+
+def collect(raw):
+    profile = dict(user_id='123', activated_at=(NOW-timedelta(hours=48)).isoformat())
+    return dx.collect(TOKEN, {'doori_x':profile}, Mock(), fetch=lambda *a:raw, now=NOW)
+
+
+class DooriTests(unittest.TestCase):
+    def test_no_setup_no_requests_no_old_posts(self):
+        fetch = Mock(return_value={'data':dict(id='123',username='DooridooriX',protected=False)})
+        state = {}
+        self.assertEqual(dx.collect('',state,Mock(),fetch=fetch), [])
+        fetch.assert_not_called()
+        self.assertEqual(dx.collect(TOKEN,state,Mock(),fetch=fetch,now=NOW), [])
+        self.assertEqual(state,{'doori_x':dict(user_id='123', activated_at=NOW.isoformat())})
+        self.assertEqual(fetch.call_args.args[0],'users/by/username/DooridooriX')
+        fetch.return_value = feed()
+        self.assertEqual(dx.collect(TOKEN,state,Mock(),fetch=fetch,now=NOW+timedelta(hours=1)), [])
+        self.assertEqual(fetch.call_args.args[0],'users/123/tweets')
+        self.assertEqual(len(collect(feed())),1)
+        self.assertEqual(collect(feed(delta=7)), [])
+
+    def test_fail_closed_and_no_token_logged(self):
+        log=Mock()
+        for fetch in [Mock(side_effect=ValueError(TOKEN)),
+                      Mock(return_value={'data':dict(id='1',username='Other')}),
+                      Mock(return_value={'data':dict(id='2',username='DooridooriX',protected=True)})]:
+            state={}
+            self.assertEqual(dx.collect(TOKEN,state,Mock(),log,fetch=fetch,now=NOW),[])
+            self.assertEqual(state,{})
+        self.assertNotIn(TOKEN,str(log.call_args_list))
+
+    def test_quote_long_post_and_edited_post(self):
+        raw=feed('Short…')
+        row=raw['data'][0]
+        row.update(note_tweet={'text':TEXT}, referenced_tweets=[dict(type='quoted',id='9')],
+                   edit_history_tweet_ids=[url(2).split('/')[-1],row['id']])
+        self.assertEqual(collect(raw),[])
+        raw['includes']['tweets']=[dict(id='9',text='Original text')]
+        story=collect(raw)[0]
+        self.assertIn('Original text',story['article_text'])
+        self.assertIn(TEXT,story['article_text'])
+        self.assertTrue(dx.already_linked(story,{}, {'key':dict(url=url(2))}))
+        row['referenced_tweets'][0]['type']='retweeted'
+        self.assertEqual(collect(raw),[])
+
+    def test_only_complete_originals_with_media(self):
+        for raw in (feed(TEXT+'…'),feed('RT @example: '+TEXT),feed(TEXT+' Show more'),
+                    feed(uid='456'),
+                    feed(media='https://pbs.twimg.com/profile_images/icon.jpg'),
+                    feed(media=''),feed('join us for a year-end event '+TEXT)):
+            self.assertEqual(collect(raw), [])
+
+    def test_caption_format_and_gate(self):
+        story = collect(feed())[0]
+        self.assertTrue(editor.matches_keywords(story, [], [], []))
+        with patch.object(editor, '_rewrite_summary',return_value=BODY):
+            caption = editor.build_message(story)
+            self.assertTrue(valid_caption(caption))
+            self.assertIn('도리도리 X 팔로우하기',caption)
+            self.assertIn('자세한 내용은 👇',caption)
+            self.assertIn('#X머니',caption)
+            self.assertIn(url(),caption)
+            self.assertEqual(caption.splitlines()[-1],'#BTC #비트코인 #dooridoori #도리도리 #doorinati #도리나티')
+            self.assertNotIn('>출처',caption)
+            selector=Mock()
+            result=prepare_publication(story,editor.build_message,None,None,selector=selector,
+                                       event_review=lambda _:dict(status='duplicate',reason='기존 뉴스'))
+            self.assertEqual(result['status'],'held')
+            selector.assert_not_called()
+
+    def test_same_post_on_different_link_and_history(self):
+        story=collect(feed())[0]
+        relink=url().replace('x.com','twitter.com')+'?s=20'
+        page=f'<div data-post="Doorinews/1"><div class="tgme_widget_message_text">새 글<br>뉴스<br>🌐 <a href="{relink}">도리도리 X 팔로우하기</a></div><time datetime="2026-12-20T10:10:00+00:00"></time></div>'
+        history=dx.channel_history(fetch=lambda *a:page.encode(),now=NOW)
+        self.assertTrue(dx.already_linked(story,{},history))
+        self.assertTrue(dx.already_linked(story,{'1':dict(url=url()[8:].lower())},{}))
+        posts={'2':dict(url='example.com/test',title='latest')}
+        combined=dx.merge_history(posts,history)
+        self.assertEqual(len(combined),2)
+        self.assertEqual(len(posts),1)
+        self.assertEqual(combined['channel/1']['summary'],'새 글\n뉴스')
+        with self.assertRaises(ValueError):
+            dx.channel_history(fetch=lambda *a:b'<html/>')
+
+    def test_no_generic_page_image_or_bad_video(self):
+        story=collect(feed())[0]
+        self.assertEqual(image_candidates(story,Mock(side_effect=AssertionError)),[MEDIA])
+        self.assertIsNone(select_image(story,'demo',None,None,fetch=lambda url:b'bad')[0])
+        film=collect(feed(media='https://video.twimg.com/f/demo.mp4'))[0]
+        with patch('news_images.video_stills',return_value=[]):
+            self.assertIsNone(select_image(film,'demo',None,None)[0])
+
+
+class TeamTags(unittest.TestCase):
+    def test_delivery_is_not_country(self):
+        body,sp=editor._inject_inline_tags('코인베이스가 미국 파생상품 플랫폼에서 무기한 선물 57종 거래를 시작함. 실제 주식 인도 없이 현금으로 정산함',{})
+        self.assertNotIn('#인도',body)
+        self.assertNotIn('#India',editor._build_footer_tags({},sp))
+        for term in ['#파생상품','#선물','#코인베이스']:
+            self.assertIn(term,body)
+        body,_=editor._inject_inline_tags('실물 인도 없이 인도 정부의 허가를 받음',{})
+        self.assertIn('실물 인도 없이 #인도',body)
+        self.assertNotIn('#선물',editor._inject_inline_tags('고객에게 선물 증정',{})[0])
+
+    def test_product_and_body_only_names(self):
+        body,_=editor._inject_inline_tags('미국 통화감독청(OCC)이 코인베이스원 신용카드와 ADA 결제를 소개함',{})
+        for term in ['#통화감독청','#코인베이스원','#신용카드','#ADA']:
+            self.assertIn(term,body)
+        self.assertEqual(editor.fix_hashtag_particles('#마라#미국'), '#마라 #미국')
+        body,_=editor._inject_inline_tags('#비트코인 및 카카오페이·코인베이스의 원화 스테이블코인',{})
+        self.assertNotIn('#비트코인',body)
+        self.assertIn('#카카오페이 · #코인베이스 의',body)

@@ -6936,6 +6936,18 @@ def main():
         collected.extend(collect_new_sources(
             state, http_get, lambda current: save_state(STATE_FILE, current), log))
 
+        import news_doori_x as doori_x
+        from os import getenv
+        live = POST_ENABLED and not INITIAL_RUN
+        token = getenv("X_BEARER_TOKEN", "").strip() if live and getenv("DOORI_X_ENABLED") == "true" else ""
+        channel = {}
+        if token or (live and getenv("DOORI_X_HISTORY") == "true"):
+            try:
+                channel = doori_x.channel_history(x_only=not token)
+            except Exception as exc:
+                log("[도리 X] 채널 중복 확인 실패, X만 보류: " + type(exc).__name__)
+            if channel and token:
+                collected.extend(doori_x.collect(token, state, lambda current: save_state(STATE_FILE, current), log))
         # Before paid review or duplicate reservation: never replay outage backlog.
         collected = select_resume_candidates(collected, log)
         filtered = [s for s in collected if matches_keywords(s, PORTFOLIO_COINS, ECON_KEYWORDS, KOREAN_KEYWORDS)]
@@ -6971,7 +6983,12 @@ def main():
 
         def candidate_stories():
             accepted_count = 0
-            for s in filtered:
+            # News candidates go first so a rejected social post cannot reserve
+            # a title or event ahead of a report from an established source.
+            for s in sorted(filtered, key=doori_x.is_doori):
+                if doori_x.is_doori(s) and doori_x.already_linked(s, posted, channel):
+                    log("[도리 X] 이미 게시된 원문")
+                    continue
                 title = s.get('title', '')
                 norm_title = normalize_for_duplicate(title)
                 signature = build_story_signature(s)
@@ -7056,7 +7073,22 @@ def main():
 
             return
 
+        x_sent = False
         for story in new_stories:
+            is_x = doori_x.is_doori(story)
+            if is_x:
+                if x_sent:
+                    continue
+                try:
+                    channel.update(doori_x.channel_history())
+                except Exception as exc:
+                    log("[도리 X] 발송 전 채널 확인 실패, 보류: " + type(exc).__name__)
+                    continue
+                if doori_x.already_linked(story, posted, channel):
+                    continue
+            extra = channel if is_x else {k:v for k,v in channel.items() if doori_x.post_url(v['url'])}
+            if extra:
+                story['_channel_history'] = extra
             prepared = prepare_publication(story, build_message, openai_client, OPENAI_MODEL,
                 event_review=lambda caption: review_article_event(story, caption, posted))
             if prepared['status'] != 'ready':
@@ -7069,6 +7101,16 @@ def main():
             if resume_reason:
                 log(f"[재개 발송 차단] {story.get('title', '')} | {resume_reason}")
                 continue
+            if is_x:
+                try:
+                    latest = doori_x.channel_history()
+                    if doori_x.already_linked(story, posted, latest) or any(
+                            channel.get(k) != row for k, row in latest.items()):
+                        log("[도리 X] 검토 중 채널 변경, 다음 실행에서 중복 재확인")
+                        continue
+                except Exception as exc:
+                    log("[도리 X] 직전 채널 확인 실패: " + type(exc).__name__)
+                    continue
             ok = send_reviewed_photo(
                 TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID,
                 prepared['image'], prepared['caption'], log,
@@ -7088,6 +7130,7 @@ def main():
                 state['posted'] = posted
                 save_state(STATE_FILE, state)
                 record_publication()
+                x_sent = x_sent or is_x
                 log(f"Posted: {story['title']}")
             else:
                 log(f"Failed: {story['title']}")
