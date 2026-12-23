@@ -6948,7 +6948,9 @@ def main():
                 log("[도리 X] 채널 중복 확인 실패, X만 보류: " + type(exc).__name__)
             if channel and token:
                 collected.extend(doori_x.deferred(token, state, log))
-                collected.extend(doori_x.collect(token, state, lambda current: save_state(STATE_FILE, current), log))
+                collected.extend(doori_x.collect(
+                    token, state, lambda current: save_state(STATE_FILE, current), log,
+                    start_at=getenv("DOORI_X_START_UTC", "")))
         # Before paid review or duplicate reservation: never replay outage backlog.
         collected = select_resume_candidates(collected, log)
         filtered = [s for s in collected if matches_keywords(s, PORTFOLIO_COINS, ECON_KEYWORDS, KOREAN_KEYWORDS)]

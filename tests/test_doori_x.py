@@ -35,6 +35,20 @@ def collect(raw):
 
 
 class DooriTests(unittest.TestCase):
+    def test_excluded_publishers_before_link_stripping_and_on_quotes(self):
+        raw = feed()
+        item = raw['data'][0]
+        item['entities'] = {'urls':[{'expanded_url':'https://www.blockmedia.co.kr/archives/1'}]}
+        self.assertEqual(collect(raw), [])
+        item.pop('entities')
+        item['referenced_tweets'] = [{'type':'quoted','id':'1234'}]
+        quoted = {'id':'1234', 'text':TEXT, 'note_tweet':{'text':TEXT, 'entities':{
+            'urls':[{'unwound_url':'https://decenter.kr/news/2'}]}}}
+        raw['includes']['tweets'] = [quoted]
+        self.assertEqual(collect(raw), [])
+        quoted.pop('note_tweet')
+        self.assertEqual(len(collect(raw)), 1)
+
     def test_no_setup_no_requests_no_old_posts(self):
         fetch = Mock(return_value={'data':dict(id='123',username='DooridooriX',protected=False)})
         state = {}
@@ -116,6 +130,87 @@ class DooriTests(unittest.TestCase):
         self.assertEqual(dx.deferred(TOKEN,state,now=NOW+timedelta(hours=5)),[])
         dx.save_deferred(TOKEN,state,[],Mock())
         self.assertNotIn('deferred',state['doori_x'])
+
+    def test_first_hour_starts_at_activation_not_previous_posts(self):
+        profile = {'data':dict(id='123',username='DooridooriX',protected=False)}
+        start = NOW - timedelta(minutes=35)
+        raw = feed(delta=.25)
+        raw['data'].append(feed(delta=2)['data'][0])
+        state = {}
+        fetch = Mock(side_effect=[profile,raw])
+        found = dx.collect(TOKEN,state,Mock(),Mock(),fetch=fetch,now=NOW,start_at=start.isoformat())
+        self.assertEqual([s['url'] for s in found],[url(.25)])
+        self.assertEqual(fetch.call_args.args[1]['start_time'],start.strftime('%Y-%m-%dT%H:%M:%SZ'))
+        self.assertEqual(state['doori_x']['activated_at'],start.isoformat())
+        for delta in (-8,1):
+            fetch = Mock(return_value=profile)
+            self.assertEqual(dx.collect(TOKEN,{},Mock(),Mock(),fetch=fetch,now=NOW,
+                                        start_at=(NOW+timedelta(hours=delta)).isoformat()),[])
+            fetch.assert_called_once()
+
+    def quote_fixture(self):
+        qid = url(2).split('/')[-1]
+        raw = feed()
+        row = raw['data'][0]
+        row.pop('attachments')
+        row['referenced_tweets'] = [dict(id=qid, type='quoted')]
+        q = dict(id=qid, text='Original announcement', attachments={'media_keys':['source']})
+        raw['includes'] = dict(tweets=[q])
+        response = dict(data=q, includes=dict(media=[dict(media_key='source',url=MEDIA)]))
+        return collect(raw)[0], response
+
+    def test_quote_media_once_only_after_event_check(self):
+        import os
+        story,response = self.quote_fixture()
+        self.assertEqual(story['_x_images'],[])
+        with patch.dict(os.environ, DOORI_X_ENABLED='true', X_BEARER_TOKEN=TOKEN), \
+             patch.object(dx,'api_get',return_value=response) as lookup, \
+             patch.object(editor,'_rewrite_summary',return_value=BODY):
+            held=prepare_publication(story,editor.build_message,None,None,
+                                     event_review=lambda _:dict(status='duplicate'))
+            self.assertEqual(held['status'],'held')
+            lookup.assert_not_called()
+            download=Mock(return_value=b'bad')
+            self.assertIsNone(select_image(story,'demo',None,None,fetch=download)[0])
+            download.assert_called_once_with(MEDIA)
+            self.assertEqual(story['_x_images'],[MEDIA])
+            dx.resolve_quote_media(story,TOKEN)
+            lookup.assert_called_once()
+            self.assertEqual(lookup.call_args.args[0],'tweets/'+response['data']['id'])
+
+    def test_quote_fallback_cannot_replace_an_image_or_cross_posts(self):
+        story,raw = self.quote_fixture()
+        fetch=Mock(return_value=raw)
+        dx.resolve_quote_media(collect(feed())[0],TOKEN,fetch=fetch)
+        dx.resolve_quote_media(story,'',fetch=fetch)
+        fetch.assert_not_called()
+        for changes in [dict(id='456'),dict(possibly_sensitive=True),
+                        dict(attachments={'media_keys':['unrelated']})]:
+            story,raw=self.quote_fixture()
+            raw['data'].update(changes)
+            dx.resolve_quote_media(story,TOKEN,fetch=Mock(return_value=raw))
+            self.assertEqual(story['_x_images'],[])
+        story,raw=self.quote_fixture()
+        raw['includes']['media'][0]['url']='https://cdn.example.org/logo.png'
+        dx.resolve_quote_media(story,TOKEN,fetch=Mock(return_value=raw))
+        self.assertEqual(story['_x_images'],[])
+
+    def test_deferred_quote_video_and_safe_failure(self):
+        import os
+        story,raw = self.quote_fixture()
+        state={'doori_x':dict(user_id='123')}
+        dx.save_deferred(TOKEN,state,[story],Mock())
+        resumed=dx.deferred(TOKEN,state,now=NOW)[0]
+        film='https://video.twimg.com/f/clip.mp4'
+        raw['includes']['media']=[dict(media_key='source',variants=[{'url':film}])]
+        dx.resolve_quote_media(resumed,TOKEN,fetch=Mock(return_value=raw))
+        self.assertEqual(resumed['_x_video'],film)
+        with patch.dict(os.environ, DOORI_X_ENABLED='true', X_BEARER_TOKEN=TOKEN), \
+             patch.object(dx,'api_get',side_effect=TimeoutError(TOKEN)):
+            picture,attempts=select_image(story,'demo',None,None,fetch=Mock(side_effect=AssertionError))
+            self.assertIsNone(picture)
+            self.assertNotIn(TOKEN,str(attempts))
+            self.assertIn('TimeoutError',str(attempts))
 
     def test_fail_closed_and_no_token_logged(self):
         log=Mock()

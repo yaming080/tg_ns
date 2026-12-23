@@ -14,6 +14,7 @@ import warnings
 
 from PIL import Image, ImageOps
 from news_quality import valid_caption
+from news_publisher_policy import excluded_publisher
 from news_image_priority import prioritize
 from news_publisher_images import placeholder_url, placeholder_bytes, ancillary_image_context
 from news_review_cache import request_text, valid_checks
@@ -24,6 +25,8 @@ IMAGE_CHECKS = ('relevant', 'clear', 'not_advertisement', 'not_text_screenshot',
 
 
 def public_url(url):
+    if excluded_publisher(url):
+        raise ValueError('금지 매체 이미지')
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme not in ('https', 'http') or not parsed.hostname or parsed.username or parsed.password:
         raise ValueError('공개 HTTP 이미지 주소가 아님')
@@ -229,6 +232,15 @@ def video_stills(video, fetch):
 
 def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_image):
     attempts=[]
+    if story.get('_source_kind') == 'doori_x' and story.get('_x_quote_media'):
+        import os
+        from news_doori_x import resolve_quote_media
+        if os.getenv('DOORI_X_ENABLED') == 'true':
+            try:
+                resolve_quote_media(story, os.getenv('X_BEARER_TOKEN', '').strip())
+            except Exception as exc:
+                attempts.append({'url':story.get('url',''), 'accepted':False,
+                                 'reason':'인용 미디어 확인 실패: '+type(exc).__name__})
     for url in image_candidates(story,fetch):
         stage='download'
         try:

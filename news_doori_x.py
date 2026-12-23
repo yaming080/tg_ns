@@ -10,6 +10,7 @@ import re
 from news_event_review import url_key
 from news_images import fetch_bytes
 from news_sources import timestamp
+from news_publisher_policy import excluded_publisher
 
 CHANNEL = 'https://t.me/s/Doorinews'
 GUIDANCE = """
@@ -49,11 +50,54 @@ def media_url(url, video=False):
 def text_of(row):
     note = row.get('note_tweet') or row.get('note_post') or {}
     body = (note.get('text') or row.get('text') or '').strip()
+    # Inspect attribution before removing URLs from the text sent to the editor.
+    if excluded_publisher(body):
+        return ''
+    for post in (row, note):
+        for link in (post.get('entities') or {}).get('urls') or []:
+            if any(excluded_publisher(link.get(k)) for k in ('expanded_url','unwound_url','display_url','title')):
+                return ''
     body = re.sub(r'https?://\S+', '', body).strip()
     if (row.get('withheld') or row.get('possibly_sensitive') or row.get('paid_partnership')
             or re.search(r'(?i)show more|read more|더 보기|(?:…|\.{3})\s*$', body)):
         return ''
     return body
+
+
+def _media_links(keys, includes):
+    media = {m['media_key']:m for m in includes.get('media', [])}
+    images, previews, videos = [], [], []
+    for key in keys:
+        m = media.get(key, {})
+        if media_url(m.get('url')):
+            images.append(m['url'])
+        if media_url(m.get('preview_image_url')):
+            previews.append(m['preview_image_url'])
+        videos.extend(v for v in m.get('variants', []) if media_url(v.get('url'), True))
+    images = list(dict.fromkeys(images + previews))
+    video = min(videos, key=lambda v:abs(int(v.get('bit_rate', 0))-1000000), default={})
+    return images[:4], video.get('url','')
+
+
+def resolve_quote_media(story, token, *, fetch=None):
+    """Only expand a known missing attachment after the candidate passes review."""
+    if not token or not is_doori(story) or story.get('_x_images') or story.get('_x_video'):
+        return
+    quote = story.pop('_x_quote_media', None)
+    if not quote or not re.fullmatch('[0-9]{15,20}', quote['id']):
+        return
+    params = {'tweet.fields':'attachments,possibly_sensitive,withheld',
+              'media.fields':'url,preview_image_url,variants,type',
+              'expansions':'attachments.media_keys'}
+    result = (fetch or api_get)('tweets/' + quote['id'], params, token)
+    post = result.get('data') or {}
+    if (result.get('errors') or post.get('id') != quote['id'] or post.get('withheld')
+            or post.get('possibly_sensitive') or post.get('paid_partnership')):
+        return
+    attached = (post.get('attachments') or {}).get('media_keys', [])
+    keys = [key for key in quote['keys'] if key in attached]
+    images, video = _media_links(keys, result.get('includes', {}))
+    story.update(_x_images=images, _x_video=video)
 
 
 def parse_item(row, uid, includes, cutoff, now):
@@ -68,6 +112,7 @@ def parse_item(row, uid, includes, cutoff, now):
             or re.search(r'(?i)year.end event|join us for|giveaway|연말\s*이벤트|팔로우\s*이벤트', body)):
         return None
     evidence = '도리도리 X 게시물\n' + body
+    missing_quote = None
     keys = list((row.get('attachments') or {}).get('media_keys', []))
     for ref in row.get('referenced_tweets') or row.get('referenced_posts') or []:
         if ref.get('type') != 'quoted':
@@ -77,25 +122,20 @@ def parse_item(row, uid, includes, cutoff, now):
         if not text_of(quoted):
             return None
         evidence += '\n인용한 다른 게시물 (도리님의 발언과 구별)\n' + text_of(quoted)
-        keys += (quoted.get('attachments') or {}).get('media_keys', [])
+        quote_keys = (quoted.get('attachments') or {}).get('media_keys', [])
+        keys += quote_keys
+        quote_id = str(quoted.get('id',''))
+        if quote_keys and re.fullmatch('[0-9]{15,20}', quote_id):
+            missing_quote = dict(id=quote_id, keys=quote_keys[:4])
     if len(evidence) > 8100:
         return None
-    media = {m['media_key']:m for m in includes.get('media', [])}
-    images, previews, videos = [], [], []
-    for key in keys:
-        m = media.get(key, {})
-        if media_url(m.get('url')):
-            images.append(m['url'])
-        if media_url(m.get('preview_image_url')):
-            previews.append(m['preview_image_url'])
-        videos.extend(v for v in m.get('variants', []) if media_url(v.get('url'), True))
-    images = list(dict.fromkeys(images + previews))
-    if not images and not videos:
+    images, video = _media_links(keys, includes)
+    if not images and not video and not missing_quote:
         return None
-    video = min(videos, key=lambda v:abs(int(v.get('bit_rate', 0))-1000000), default={})
     return dict(title=body[:160].replace('\n',' '), url='https://x.com/DooridooriX/status/'+post_id,
                 pub=created.isoformat(), desc=body, article_text=evidence,
-                _source_kind='doori_x', _x_images=images[:4], _x_video=video.get('url',''),
+                _source_kind='doori_x', _x_images=images, _x_video=video,
+                _x_quote_media=missing_quote if not images and not video else None,
                 _x_ids=row.get('edit_history_tweet_ids') or row.get('edit_history_post_ids') or [post_id])
 
 
@@ -151,7 +191,7 @@ def save_deferred(token, state, items, save):
         return
     if items:
         # Exclude transient model and channel history fields.
-        fields = ('title','url','pub','desc','article_text','_source_kind','_x_images','_x_video','_x_ids')
+        fields = ('title','url','pub','desc','article_text','_source_kind','_x_images','_x_video','_x_ids','_x_quote_media')
         data = [{k:s[k] for k in fields if k in s} for s in items]
         profile['deferred'] = _queue_cipher(token).encrypt(json.dumps(data,ensure_ascii=False).encode()).decode()
     else:
@@ -159,7 +199,7 @@ def save_deferred(token, state, items, save):
     _save_profile(state, profile, save)
 
 
-def collect(token, state, save, log=print, *, fetch=api_get, now=None):
+def collect(token, state, save, log=print, *, fetch=api_get, now=None, start_at=''):
     if not token:
         return []
     now = now or datetime.now(timezone.utc)
@@ -172,15 +212,21 @@ def collect(token, state, save, log=print, *, fetch=api_get, now=None):
             uid = str(user['id'])
             if not uid.isdigit() or user['username'].lower() != 'dooridoorix' or user.get('protected'):
                 raise ValueError('no matching public account')
-            _save_profile(state, dict(user_id=uid, activated_at=now.isoformat()), save)
-            log('[도리 X] 시작 기준 저장, 이전 글 제외')
-            return []
+            # Bridge the time between an explicit opt-in and the next hourly job.
+            # Never use a stale activation setting to replay an earlier deployment.
+            start = timestamp(start_at)
+            activated = start if start and now-timedelta(hours=6) < start <= now else now
+            profile = dict(user_id=uid, activated_at=activated.isoformat())
+            _save_profile(state, profile.copy(), save)
+            log('[도리 X] 시작 기준 저장, 이전 글 제외: ' + activated.isoformat())
+            if now - activated < timedelta(seconds=10):
+                return []
         if not re.fullmatch('[0-9]{1,19}',uid):
             raise ValueError('user id')
         cutoff = max(activated,now-timedelta(hours=6))
         params = {'start_time':cutoff.strftime('%Y-%m-%dT%H:%M:%SZ'), 'max_results':10,
                   'exclude':'replies,retweets', 'media.fields':'url,preview_image_url,variants,type',
-                  'tweet.fields':'created_at,author_id,attachments,referenced_tweets,note_tweet,possibly_sensitive,edit_history_tweet_ids',
+                  'tweet.fields':'created_at,author_id,attachments,referenced_tweets,note_tweet,possibly_sensitive,edit_history_tweet_ids,entities',
                   'expansions':'attachments.media_keys,referenced_tweets.id'}
         route = 'users/'+uid+'/tweets'
         # since_id is exclusive. Do not combine it with start_time: on
@@ -229,6 +275,7 @@ def collect(token, state, save, log=print, *, fetch=api_get, now=None):
             profile['since_id'] = str(highest)
         if profile != state.get('doori_x'):
             _save_profile(state, profile, save)
+        log(f'[도리 X] 새 글 조회 완료, 편집 후보 {len(stories)}건')
         return sorted(stories.values(), key=lambda s:s['pub'], reverse=True)
     except Exception as exc:
         log('[도리 X] 조회 실패, 일반 뉴스 계속: '+type(exc).__name__+' '+str(getattr(exc,'code','')))
