@@ -6947,6 +6947,7 @@ def main():
             except Exception as exc:
                 log("[도리 X] 채널 중복 확인 실패, X만 보류: " + type(exc).__name__)
             if channel and token:
+                collected.extend(doori_x.deferred(token, state, log))
                 collected.extend(doori_x.collect(token, state, lambda current: save_state(STATE_FILE, current), log))
         # Before paid review or duplicate reservation: never replay outage backlog.
         collected = select_resume_candidates(collected, log)
@@ -7074,15 +7075,18 @@ def main():
             return
 
         x_sent = False
+        x_deferred = []
         for story in new_stories:
             is_x = doori_x.is_doori(story)
             if is_x:
                 if x_sent:
+                    x_deferred.append(story)
                     continue
                 try:
                     channel.update(doori_x.channel_history())
                 except Exception as exc:
                     log("[도리 X] 발송 전 채널 확인 실패, 보류: " + type(exc).__name__)
+                    x_deferred.append(story)
                     continue
                 if doori_x.already_linked(story, posted, channel):
                     continue
@@ -7104,12 +7108,15 @@ def main():
             if is_x:
                 try:
                     latest = doori_x.channel_history()
-                    if doori_x.already_linked(story, posted, latest) or any(
-                            channel.get(k) != row for k, row in latest.items()):
+                    if doori_x.already_linked(story, posted, latest):
+                        continue
+                    if any(channel.get(k) != row for k, row in latest.items()):
+                        x_deferred.append(story)
                         log("[도리 X] 검토 중 채널 변경, 다음 실행에서 중복 재확인")
                         continue
                 except Exception as exc:
                     log("[도리 X] 직전 채널 확인 실패: " + type(exc).__name__)
+                    x_deferred.append(story)
                     continue
             ok = send_reviewed_photo(
                 TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID,
@@ -7136,6 +7143,9 @@ def main():
                 log(f"Failed: {story['title']}")
 
             time.sleep(0.3)
+
+        if token and channel:
+            doori_x.save_deferred(token, state, x_deferred, lambda current: save_state(STATE_FILE, current))
 
 
 
