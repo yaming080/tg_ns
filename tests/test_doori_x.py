@@ -49,6 +49,74 @@ class DooriTests(unittest.TestCase):
         self.assertEqual(len(collect(feed())),1)
         self.assertEqual(collect(feed(delta=7)), [])
 
+    def test_cursor_tracks_newest_even_when_filtered_and_not_quote(self):
+        state={'doori_x':dict(user_id='123',activated_at=(NOW-timedelta(days=1)).isoformat())}
+        save=Mock()
+        # Cross UTC midnight during the next poll. The highest ID is a promo.
+        first=NOW-timedelta(hours=2,minutes=30)
+        batch=feed(delta=3)
+        batch['data']=[batch['data'][0],feed('join us for a giveaway '+TEXT,delta=2.75)['data'][0],
+                       feed(uid='456',delta=2.6)['data'][0]]
+        batch['includes']['tweets']=[dict(id='9999999999999999999',text=TEXT)]
+        fetch=Mock(return_value=batch)
+        self.assertEqual(len(dx.collect(TOKEN,state,save,fetch=fetch,now=first)),1)
+        self.assertIn('start_time',fetch.call_args.args[1])
+        self.assertEqual(state['doori_x']['since_id'],url(2.75).split('/')[-1])
+        self.assertEqual(save.call_args.args[0],state)
+        self.assertNotIn(TEXT,str(state))
+        fetch.return_value={'meta':{'result_count':0}}
+        self.assertEqual(dx.collect(TOKEN,state,save,fetch=fetch,now=NOW),[])
+        self.assertNotIn('start_time',fetch.call_args.args[1])
+        self.assertEqual(fetch.call_args.args[1]['since_id'],url(2.75).split('/')[-1])
+        save.assert_called_once()
+        fetch.return_value=batch
+        self.assertEqual(dx.collect(TOKEN,state,save,fetch=fetch,now=NOW),[])
+        fetch.return_value=feed()
+        self.assertEqual(len(dx.collect(TOKEN,state,save,fetch=fetch,now=NOW)),1)
+        self.assertEqual(state['doori_x']['since_id'],url().split('/')[-1])
+
+    def test_outage_bound_and_pagination(self):
+        state={'doori_x':dict(user_id='123',activated_at=(NOW-timedelta(days=1)).isoformat(),
+                              since_id=url(12).split('/')[-1],since_at=(NOW-timedelta(hours=12)).isoformat())}
+        save=Mock()
+        fetch=Mock(side_effect=[{'meta':{'result_count':0}},dict(feed(),meta={'next_token':'next'}),feed(delta=2)])
+        self.assertEqual(dx.collect(TOKEN,state,save,fetch=fetch,now=NOW),[])
+        found=dx.collect(TOKEN,state,save,fetch=fetch,now=NOW)
+        self.assertEqual(fetch.call_args.args[1]['start_time'],'2026-12-23T20:00:00Z')
+        self.assertNotIn('since_id',fetch.call_args.args[1])
+        self.assertEqual(fetch.call_args.args[1]['pagination_token'],'next')
+        self.assertEqual([t['url'] for t in found],[url(),url(2)])
+        save.assert_called_once()
+        self.assertEqual(state['doori_x']['since_id'],url().split('/')[-1])
+
+    def test_failed_page_or_failed_save_cannot_skip_new_posts(self):
+        profile=dict(user_id='123',activated_at=(NOW-timedelta(days=1)).isoformat(),
+                     since_id=url(3).split('/')[-1],since_at=(NOW-timedelta(hours=3)).isoformat())
+        state={'doori_x':profile.copy()}
+        for second in [TimeoutError(),{'errors':[{'type':'partial'}]},{}]:
+            save=Mock()
+            fetch=Mock(side_effect=[dict(feed(),meta={'next_token':'next'}),second])
+            self.assertEqual(dx.collect(TOKEN,state,save,Mock(),fetch=fetch,now=NOW),[])
+            save.assert_not_called()
+            self.assertEqual(state['doori_x'],profile)
+        self.assertEqual(dx.collect(TOKEN,state,Mock(side_effect=OSError()),Mock(),fetch=Mock(return_value=feed()),now=NOW),[])
+        self.assertEqual(state['doori_x'],profile)
+
+    def test_defer_without_public_text_or_repeat_api_request(self):
+        state={'doori_x':dict(user_id='123')}
+        story=collect(feed())[0]
+        story['_channel_history']={'private':'unrelated'}
+        dx.save_deferred(TOKEN,state,[story],Mock())
+        self.assertNotIn(TEXT,str(state))
+        self.assertNotIn(TOKEN,str(state))
+        restored=dx.deferred(TOKEN,state,now=NOW)
+        self.assertNotIn('_channel_history',restored[0])
+        self.assertEqual(restored[0]['desc'],TEXT)
+        self.assertEqual(dx.deferred('changed',state,Mock(),now=NOW),[])
+        self.assertEqual(dx.deferred(TOKEN,state,now=NOW+timedelta(hours=5)),[])
+        dx.save_deferred(TOKEN,state,[],Mock())
+        self.assertNotIn('deferred',state['doori_x'])
+
     def test_fail_closed_and_no_token_logged(self):
         log=Mock()
         for fetch in [Mock(side_effect=ValueError(TOKEN)),

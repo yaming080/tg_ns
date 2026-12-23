@@ -99,12 +99,72 @@ def parse_item(row, uid, includes, cutoff, now):
                 _x_ids=row.get('edit_history_tweet_ids') or row.get('edit_history_post_ids') or [post_id])
 
 
+def _timeline(fetch, route, params, token, profile):
+    if profile.get('fields') != 'post':
+        try:
+            return fetch(route, params.copy(), token)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 400:
+                raise
+    alternate = params.copy()
+    alternate.pop('tweet.fields')
+    alternate['post.fields'] = 'created_at,attachments,note_post,possibly_sensitive,paid_partnership'
+    alternate['expansions'] = 'attachments.media_keys,author_id,referenced_posts,edit_history_post_ids'
+    result = fetch(route, alternate, token)
+    profile['fields'] = 'post'
+    return result
+
+
+def _save_profile(state, profile, save):
+    # Advance the cursor only when persistence succeeds.
+    save(dict(state, doori_x=profile))
+    state['doori_x'] = profile
+
+
+def _queue_cipher(token):
+    # Public state must not contain unposted text or private media links.
+    import base64
+    from cryptography.fernet import Fernet
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None,
+               info=b'doorinews/x-deferred/v1').derive(token.encode())
+    return Fernet(base64.urlsafe_b64encode(key))
+
+
+def deferred(token, state, log=print, *, now=None):
+    value = state.get('doori_x', {}).get('deferred')
+    if not value or not token:
+        return []
+    now = now or datetime.now(timezone.utc)
+    try:
+        items = json.loads(_queue_cipher(token).decrypt(value.encode()))
+        return [s for s in items if is_doori(s) and now-timedelta(hours=6) < timestamp(s['pub']) <= now]
+    except Exception:
+        log('[도리 X] 이전 대기열 복호화 불가, 기존 글 재조회 안 함')
+        return []
+
+
+def save_deferred(token, state, items, save):
+    profile = state.get('doori_x', {}).copy()
+    if not items and 'deferred' not in profile:
+        return
+    if items:
+        # Exclude transient model and channel history fields.
+        fields = ('title','url','pub','desc','article_text','_source_kind','_x_images','_x_video','_x_ids')
+        data = [{k:s[k] for k in fields if k in s} for s in items]
+        profile['deferred'] = _queue_cipher(token).encrypt(json.dumps(data,ensure_ascii=False).encode()).decode()
+    else:
+        profile.pop('deferred')
+    _save_profile(state, profile, save)
+
+
 def collect(token, state, save, log=print, *, fetch=api_get, now=None):
     if not token:
         return []
     now = now or datetime.now(timezone.utc)
     try:
-        profile = state.get('doori_x', {})
+        profile = state.get('doori_x', {}).copy()
         uid = profile.get('user_id', '')
         activated = timestamp(profile.get('activated_at', ''))
         if not uid or not activated:
@@ -112,8 +172,7 @@ def collect(token, state, save, log=print, *, fetch=api_get, now=None):
             uid = str(user['id'])
             if not uid.isdigit() or user['username'].lower() != 'dooridoorix' or user.get('protected'):
                 raise ValueError('no matching public account')
-            state['doori_x'] = dict(user_id=uid, activated_at=now.isoformat())
-            save(state)
+            _save_profile(state, dict(user_id=uid, activated_at=now.isoformat()), save)
             log('[도리 X] 시작 기준 저장, 이전 글 제외')
             return []
         if not re.fullmatch('[0-9]{1,19}',uid):
@@ -124,26 +183,52 @@ def collect(token, state, save, log=print, *, fetch=api_get, now=None):
                   'tweet.fields':'created_at,author_id,attachments,referenced_tweets,note_tweet,possibly_sensitive,edit_history_tweet_ids',
                   'expansions':'attachments.media_keys,referenced_tweets.id'}
         route = 'users/'+uid+'/tweets'
-        if profile.get('fields') != 'post':
-            try:
-                result = fetch(route, params, token)
-            except urllib.error.HTTPError as exc:
-                if exc.code != 400:
-                    raise
-                profile['fields'] = 'post'
-        if profile.get('fields') == 'post':
-            params.pop('tweet.fields')
-            params['post.fields'] = 'created_at,attachments,note_post,possibly_sensitive,paid_partnership'
-            params['expansions'] = 'attachments.media_keys,author_id,referenced_posts,edit_history_post_ids'
-            result = fetch(route, params, token)
-        if result.get('errors'):
-            raise ValueError('incomplete X response')
-        includes = result.get('includes', {})
+        # since_id is exclusive. Do not combine it with start_time: on
+        # initial activation or after an outage only fetch the fresh window.
+        cursor = profile.get('since_id')
+        cursor_time = timestamp(profile.get('since_at',''))
+        if cursor is not None and not re.fullmatch('[0-9]{15,20}', cursor):
+            raise ValueError('invalid cursor')
+        if cursor and cursor_time and cursor_time >= cutoff:
+            params.pop('start_time')
+            params['since_id'] = cursor
+        highest = int(cursor or 0)
         stories = {}
-        for row in result.get('data', []):
-            story = parse_item(row, uid, includes, cutoff, now)
-            if story:
-                stories[story['url']] = story
+        # Commit after all pages, never jump over a missing page or let a
+        # quoted post, media ID or someone else's post set our high-water mark.
+        seen_pages = set()
+        while True:
+            result = _timeline(fetch, route, params, token, profile)
+            if result.get('errors') or ('data' not in result and result.get('meta',{}).get('result_count') != 0):
+                raise ValueError('incomplete X response')
+            includes = result.get('includes', {})
+            for row in result.get('data', []):
+                if str(row.get('author_id')) != uid:
+                    continue
+                identity = str(row.get('id',''))
+                created = timestamp(row.get('created_at',''))
+                if not re.fullmatch('[0-9]{15,20}',identity) or not created or created > now:
+                    raise ValueError('invalid X record')
+                if int(identity) <= int(cursor or 0):
+                    continue
+                # Even an event ad, image-less or ineligible post was read.
+                if int(identity) > highest:
+                    highest = int(identity)
+                    profile['since_at'] = created.isoformat()
+                story = parse_item(row, uid, includes, cutoff, now)
+                if story:
+                    stories[story['url']] = story
+            page = result.get('meta',{}).get('next_token')
+            if not page:
+                break
+            if page in seen_pages or len(seen_pages) >= 9:
+                raise ValueError('incomplete X pagination')
+            seen_pages.add(page)
+            params['pagination_token'] = page
+        if highest:
+            profile['since_id'] = str(highest)
+        if profile != state.get('doori_x'):
+            _save_profile(state, profile, save)
         return sorted(stories.values(), key=lambda s:s['pub'], reverse=True)
     except Exception as exc:
         log('[도리 X] 조회 실패, 일반 뉴스 계속: '+type(exc).__name__+' '+str(getattr(exc,'code','')))
