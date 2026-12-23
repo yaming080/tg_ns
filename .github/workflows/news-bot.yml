@@ -60,6 +60,7 @@ jobs:
           OPENAI_MODEL: "gpt-6-luna"
           DOORI_X_HISTORY: "true"
           DOORI_X_ENABLED: ${{ vars.DOORI_X_ENABLED }}
+          DOORI_X_START_UTC: ${{ vars.DOORI_X_START_UTC }}
           X_BEARER_TOKEN: ${{ vars.DOORI_X_ENABLED == 'true' && secrets.X_BEARER_TOKEN || '' }}
           # User authorized removal of the local cap; usage accounting stays enabled.
           NEWS_MONTHLY_API_BUDGET_USD: "unlimited"

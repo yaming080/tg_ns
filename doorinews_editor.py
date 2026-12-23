@@ -8,6 +8,7 @@ remain in ``doorinews_bot.py``.
 from __future__ import annotations
 
 import news_doori_x as doori_x
+from news_publisher_policy import excluded_story
 
 import html
 import json
@@ -1338,6 +1339,8 @@ def story_hash(title: str) -> str:
 
 
 def _is_hard_blocked(story: dict) -> tuple[bool, str]:
+    if excluded_story(story):
+        return True, '금지 매체 출처·인용'
     # Explicit recurring digest labels only; a single-event press briefing is
     # still eligible. Run before source fetching, summary, or history search.
     title = str(story.get('title', '') or '')
