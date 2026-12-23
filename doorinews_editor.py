@@ -7,6 +7,8 @@ remain in ``doorinews_bot.py``.
 
 from __future__ import annotations
 
+import news_doori_x as doori_x
+
 import html
 import json
 import hashlib
@@ -435,6 +437,21 @@ CAPTION_POLICY_SPECS = (
     EntitySpec("topic", "소득세법", ("소득세법", "소득세 법"), priority=25),
     EntitySpec("topic", "과세", ("과세",), priority=40),
     EntitySpec("topic", "암호화폐", ("암호화폐",), priority=45),
+    EntitySpec("topic", "파생상품", ("파생상품",), priority=35),
+    EntitySpec("topic", "선물", ("선물",), priority=35),
+    EntitySpec("topic", "신용카드", ("신용카드",), priority=35),
+    EntitySpec("topic", "직불카드", ("직불카드",), priority=35),
+    EntitySpec("org", "통화감독청", ("통화감독청",), priority=15),
+    EntitySpec("org", "코인베이스원", ("코인베이스원", "코인베이스 원", "Coinbase One"), priority=15),
+    EntitySpec("org", "카카오페이", ("카카오페이", "KakaoPay", "Kakao Pay"), "#KakaoPay", 15),
+    EntitySpec("org", "신한자산운용", ("신한자산운용",), priority=15),
+    EntitySpec("org", "DTCC", ("DTCC",), priority=15),
+    EntitySpec("topic", "엑스피오", ("엑스피오",), priority=20),
+    EntitySpec("topic", "X머니", ("엑스머니", "X Money", "X머니"), priority=20),
+    EntitySpec("topic", "한미정상회담", ("한미정상회담", "한미 정상회담"), priority=20),
+    EntitySpec("topic", "주한미군", ("주한미군",), priority=20),
+    EntitySpec("topic", "방위비", ("방위비",), priority=20),
+    EntitySpec("asset", "ADA", ("ADA",), priority=30),
 )
 
 
@@ -1529,7 +1546,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # Quote currencies and background paragraphs do not establish the subject.
     subject_title = re.sub(r"\b[A-Za-z0-9]+\s*[/_-]\s*(?:USDT|USDC|BTC|ETH)\b", lambda m: m.group(0).split('/')[0].split('_')[0].split('-')[0], title, flags=re.I)
     subject_title = re.sub(r"(?:\b(?:USDT|USDC|BTC|ETH)\b|테더|비트코인|이더리움)\s*(?:마켓|거래쌍|거래\s*쌍|페어)", '', subject_title, flags=re.I)
-    if not target_assets(subject_title) and not channel_scope_reason(story):
+    if not target_assets(subject_title) and not channel_scope_reason(story) and not doori_x.concrete_post(story):
         return True, "지정 코인 핵심맥락 없음"
 
     return False, ""
@@ -1547,7 +1564,7 @@ def matches_keywords(
         return False
 
     raw = _story_text(story)
-    if _matches(raw, CONCRETE_EVENT_PATTERNS) or channel_scope_reason(story):
+    if _matches(raw, CONCRETE_EVENT_PATTERNS) or channel_scope_reason(story) or doori_x.concrete_post(story):
         print(f"[구체사건 통과] {story.get('title', '')}")
         return True
 
@@ -2706,12 +2723,29 @@ def _hashed_surface_pattern(surface: str) -> str:
     )
 
 
+def _non_geographic_india(text, match):
+    # Delivery of assets and extradition share their Korean spelling with India.
+    before = text[:match.start()].rstrip(" #")
+    after = text[match.end():]
+    return bool(re.search(r"(?:주식|증권|기초자산|자산|채권|실물|현물|상품|물품|화물|원유|범죄인|신병|용의자|피의자)(?:을|를|의)?\s*(?:직접\s*)?$", before)
+                and not re.match(r"\s*(?:정부|당국|시장|경찰|중앙은행|거래소|법원|기업|법인|루피)", after)
+                or re.match(r"(?:를|가|는|도)?\s*(?:없이|없는|없고|불필요|의무|기한|요청|절차|계약|조건|방식|결제)", after))
+
+
 def _first_surface_match(text: str, spec: EntitySpec):
     matches = []
     for surface in set((spec.label,) + spec.aliases):
-        match = re.search(_surface_pattern(surface, flexible_spacing=spec.kind in {'org', 'person', 'dynamic'}), text, re.I)
-        if match:
+        pattern = _surface_pattern(surface, flexible_spacing=spec.kind in {'org', 'person', 'dynamic'})
+        for match in re.finditer(pattern, text, re.I):
+            if surface == "인도" and _non_geographic_india(text, match):
+                continue
+            if surface == "선물" and not (
+                re.search(r"(?:무기한|주식|지수|비트코인|통화|원자재|암호화폐)\s*$", text[:match.start()])
+                or re.match(r"\s*(?:거래|계약|상품|시장|포지션|증거금|ETF|상장|[0-9]+종)", text[match.end():])
+            ):
+                continue
             matches.append((match.start(), -len(match.group(0)), match, surface))
+            break
     return min(matches, key=lambda item: (item[0], item[1])) if matches else None
 
 
@@ -2795,7 +2829,10 @@ def _replace_surface_with_tag(text: str, spec: EntitySpec) -> tuple[str, bool]:
     # Remove model-provided or previously inserted tags for this entity first.
     # The deterministic pass below then tags only the earliest occurrence.
     for surface in sorted(surfaces, key=len, reverse=True):
-        text = re.sub(_hashed_surface_pattern(surface), surface, text, flags=re.I)
+        pattern = _hashed_surface_pattern(surface)
+        if surface == 'X':
+            pattern += r'(?!머니)'
+        text = re.sub(pattern, surface, text, flags=re.I)
 
     first = _first_surface_match(text, spec)
     if not first:
@@ -2861,6 +2898,7 @@ def fix_hashtag_particles(
                 return f"#{base} {particle}"
         return f"#{token}"
 
+    text = re.sub(r"(?<=[A-Za-z0-9가-힣_])(?=#[A-Za-z0-9가-힣_])", " ", text)
     text = re.sub(r"#([A-Za-z0-9가-힣_]+)", separate, text)
     # Space list separators next to a tag without changing plain compounds
     # such as 지갑·블록체인 or joining separate lines.
@@ -3012,7 +3050,10 @@ def _rewrite_summary(story: dict) -> str:
         _log('[요약 보완 결과 재사용] ' + title)
         return remembered['summary']
     with review_context('summary', scope):
-        summary = _call_openai(_summary_prompt(title, source_text))
+        prompt = _summary_prompt(title, source_text)
+        if doori_x.is_doori(story):
+            prompt = doori_x.GUIDANCE + prompt
+        summary = _call_openai(prompt)
     skip = re.match(r'^\s*(?:SKIP|제외|스킵)(?:\s*[:：]\s*(.*)|\s*$)', summary or '', re.I | re.S)
     if skip:
         detail = re.sub(r'\s+', ' ', skip.group(1) or '').strip()[:240]
@@ -3188,6 +3229,19 @@ def build_message(story: dict) -> str:
 
     summary, selected = _inject_inline_tags(summary, story)
     summary = fix_hashtag_particles(summary)
+    if doori_x.is_doori(story):
+        if not selected or re.search(r'https?://|t\.me/|팔로우하기', summary, re.I):
+            return ""
+        link = doori_x.post_url(story["url"])
+        body = html.escape(summary)
+        if len(summary) >= 120 or "•" in summary:
+            body += "\n\n자세한 내용은 👇"
+        return "\n\n".join((
+            body,
+            '🌐 <a href="https://t.me/Doorinews">공식 글로벌 실시간 도리뉴스</a>',
+            f'🔔 <a href="{link}">도리도리 X 팔로우하기</a>',
+            " ".join(FIXED_FOOTER_TAGS),
+        ))
     footer_tags = _build_footer_tags(story, selected)
 
     url = html.escape(str(story.get("url", "") or ""), quote=True)
@@ -3201,6 +3255,8 @@ def build_message(story: dict) -> str:
 
 
 def review_article_event(story, caption, posted):
+    if story.get('_channel_history'):
+        posted = doori_x.merge_history(posted, story['_channel_history'])
     # Luna handles both retrieval and the final decision. An old search-model
     # environment variable must not silently restore a more expensive route.
     if _RUNTIME.get('OPENAI_MODEL') == 'gpt-6-luna':

@@ -85,6 +85,8 @@ def publisher_placeholder_url(url):
 
 
 def image_candidates(story, fetch=fetch_bytes):
+    if story.get('_source_kind') == 'doori_x':
+        return list(story.get('_x_images', []))[:4]
     urls=[story.get('image_url','')]
     descriptions={}
     try:
@@ -203,6 +205,28 @@ def _caption_body(caption):
     return '\n'.join(lines).strip()
 
 
+def video_stills(video, fetch):
+    import shutil
+    import subprocess
+    from news_doori_x import media_url
+    if not media_url(video, True):
+        return
+    import os
+    exe = shutil.which("ffmpeg") or os.getenv("DOORI_FFMPEG")
+    if not exe:
+        return
+    raw = fetch(video, 32 * 1024 * 1024)
+    for second in (2, 5, 0):
+        result = subprocess.run(
+            [exe, '-loglevel', 'error', '-nostdin', '-protocol_whitelist', 'pipe',
+             '-threads', '1', '-f', 'mov', '-i', 'pipe:0', '-ss', str(second),
+             '-frames:v', '1', '-vf', 'scale=1280:1280:force_original_aspect_ratio=decrease',
+             '-f', 'image2pipe', '-c:v', 'mjpeg', '-q:v', '3', 'pipe:1'],
+            input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=12)
+        if not result.returncode and result.stdout:
+            yield result.stdout
+
+
 def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_image):
     attempts=[]
     for url in image_candidates(story,fetch):
@@ -224,6 +248,17 @@ def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_imag
             # arbitrary network exception text, which can include URL queries.
             reason=str(exc) if stage=='image_validation' and isinstance(exc,ValueError) else type(exc).__name__
             attempts.append({'url':url,'accepted':False,'reason':stage+': '+reason})
+    video = story.get('_x_video') if story.get('_source_kind') == 'doori_x' else None
+    if video:
+        try:
+            for frame in video_stills(video, fetch):
+                data,mime,width,height = prepare_image_bytes(frame)
+                accepted,reason = review(client,model,story,caption,data,mime)
+                attempts.append({'url':story['url'],'accepted':accepted,'reason':reason})
+                if accepted:
+                    return ReviewedImage(story['url'],data,mime,width,height,reason),attempts
+        except Exception as exc:
+            attempts.append({'url':story['url'],'accepted':False,'reason':'영상 확인 실패: '+type(exc).__name__})
     return None,attempts
 
 
