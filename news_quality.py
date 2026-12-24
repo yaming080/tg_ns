@@ -4,6 +4,7 @@ from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import re
 from news_coverage import coverage_scope
+from news_dec24_scope import evening_scope, EVENING_ENABLED_AT
 from news_industry_intake import industry_intake_scope
 from news_manual_oct10 import URLS as OCT10_POSTED_URLS
 from news_manual_oct12 import URLS as OCT12_POSTED_URLS
@@ -410,7 +411,10 @@ def geopolitics_intake_reason(story):
 
 
 def institutional_intake_reason(story):
-    if channel_scope_reason(story) != INSTITUTIONAL_SCOPE:
+    category = channel_scope_reason(story)
+    if category and category == evening_scope(str(story.get('title') or '')):
+        return _scope_intake_reason(story, EVENING_ENABLED_AT, category)
+    if category != INSTITUTIONAL_SCOPE:
         return ''
     # New matches have a separate cutoff; do not release old manual coverage.
     if not institutional_scope_reason(story, cooperation=False):
@@ -559,7 +563,8 @@ def channel_scope_reason(story):
             or attributed_view_scope_reason(title) or market_access_scope_reason(story)
             or diplomatic_statement_scope_reason(story)
             or institutional_research_scope_reason(story) or real_world_adoption_scope_reason(story)
-            or feedback_scope_reason(story) or industry_intake_scope(story))
+            or feedback_scope_reason(story) or industry_intake_scope(story)
+            or evening_scope(title))
 
 
 def staking_queue_metric_reason(story):

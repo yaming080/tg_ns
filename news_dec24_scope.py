@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import re
 
 ENABLED_AT = datetime(2026, 12, 24, 12, 48, tzinfo=timezone.utc)
+EVENING_ENABLED_AT = datetime(2026, 12, 24, 13, 30, tzinfo=timezone.utc)
 PAYMENTS = '기관의 결제·정산 서비스 도입'
 TOKENIZATION = '금융기관의 실물자산 토큰화·유통 사업'
 ACCESS = '제도권 거래·담보·상장 상품의 구체적 진전'
@@ -98,15 +99,75 @@ def scope(story):
     return _institution_scope(story) or product_scope(str(story.get('title') or ''))
 
 
+def evening_scope(title):
+    """Last-resort subject match only. Keep normal market, promo and safety checks."""
+    has = lambda pattern: re.search(pattern, title, re.I) is not None
+    if not title or has(EXCLUDE) or has(
+            r'\b(?:Solana|SOL|HYPE|Hyperliquid|Aptos|Chainlink|Zcash|could|might|should|rumors?|'
+            r'price|rally|prediction|whales?|buy|sell|delisting|roundup|recap|referral|cancel\w*|denies|fails?)\b|'
+            r'솔라나|하이퍼리퀴드|앱토스|체인링크|전망|가능성|루머|추천|매수|매도|시황|시세|브리핑|급등|'
+            r'무산|중단|실패|철회|취소|부인|[?]'):
+        return ''
+    bank = has(r'\bbanks?\b|bank\b|\b(?:BOJ|ECB|MUFG|Mizuho|SMBC|Nomura)\b|은행|한은|미즈호|노무라')
+    if (bank and has(r'blockchain|distributed ledger|tokeni[sz]ed deposits?|블록체인|분산원장|토큰화\s*예금')
+            and has(r'\b(?:settlements?|clearing|payments?|transfers?)\b|결제|정산|송금')
+            and has(r'\b(?:tests?|tested|testing|pilots?|trials?|launch\w*)\b|실증|시범|시험|테스트|가동')):
+        return '은행의 블록체인 결제·정산 실증'
+    if ((bank or has(r'asset manage(?:r|ment)|investment firm|securities|자산운용|증권사|금융그룹'))
+            and has(r'\bETFs?\b|상장지수펀드') and has(r'tokeni[sz](?:ation|ing|ed|e)\b|토큰화')
+            and has(r'\b(?:explor\w*|study|studies|pilots?|tests?|MOU|agree\w*|signs?)\b|검토|모색|협약|실증|추진')):
+        return '금융기관의 ETF 토큰화 검토·실증'
+    if (has(r'\b(?:Binance|Coinbase|Kraken|Bybit)\b|바이낸스|코인베이스|크라켄|바이비트')
+            and (bank or has(r'금융|자산운용|\bfinancial\b'))
+            and has(r'\bRWA\b|실물자산|자산 토큰화|asset tokeni[sz]ation')
+            and has(r'\bMOU\b|양해각서|협약\s*체결|맞손.{0,35}협력')):
+        return '거래소와 금융기관의 실물자산 토큰화 협력'
+    if ((bank or has(r'금융지주|금융그룹|(?:KB|신한|하나|우리|NH|농협|BNK|DGB|iM|JB)금융|증권사|자산운용'))
+            and has(r'(?:디지털\s*자산|가상자산)\s*(?:전담\s*)?(?:조직|부서|본부|사업부|센터|팀)\s*(?:신설|출범|설립)|'
+                    r'\b(?:forms?|creates?|establish\w*|launch\w*)\b.{0,30}digital[- ]assets? (?:unit|division|team)\b')):
+        return '금융사의 디지털자산 전담 조직 신설'
+    if (has(r'crypto(?:currency)?|digital assets?|암호화폐|가상자산|디지털\s*자산')
+            and has(r'brokerage|broker\b|중개|수탁|보관·관리|장외거래|대출')
+            and has(r'\b(?:grants?|secures?|receives?|wins?)\b.{0,50}\b(?:licen[cs]e|approval)\b|'
+                    r'예비\s*승인|예비\s*인가|최종\s*승인|(?:인가|승인|면허)\s*획득|중개\s*허가')
+            and not has(r'신청|불허|반려|거절|철회|취소|보류|denied|reject|revok')):
+        return '가상자산 사업자의 중개·수탁 예비 승인 또는 허가'
+    if (has(r'crypto|stablecoins?|USDT|USDC|암호화폐|가상자산|스테이블코인|코인으로')
+            and has(r'utility bills?|공과금|전기·수도요금') and has(r'payments?|결제|납부')
+            and has(ACTION) and has(INSTITUTION + r'|Bybit|바이비트|BitPay|비트페이')):
+        return '암호화폐 공과금 납부 서비스 도입'
+    if (has(r'\b(?:court|judge)\b|법원|재판부') and has(r'crypto|\bcoin\b|암호화폐|가상자산|코인')
+            and has(r'\b(?:fraud|ponzi|scam|laundering)\b|사기|자금세탁')
+            and has(r'\bsentences?\b.{0,90}\b(?:years?|prison|jail)\b|징역.{0,18}선고')
+            and not has(r'\b(?:faces?|seeks?|requests?)\b|구형|선고\s*(?:예정|연기)')):
+        return '법원의 암호화폐 사기·자금세탁 사건 선고'
+    if (has(r'crypto|stablecoins?|GENIUS Act|디지털자산|가상자산|암호화폐|스테이블코인')
+            and has(r'\b(?:Treasury|SEC|central bank|regulator)\b.{0,45}\bfinali[sz]es?\b.{0,45}\brules?\b|'
+                    r'\bTreasury (?:gives|grants) stablecoin issuers\b.{0,30}\bgrace period\b|'
+                    r'\bsigns?\b.{0,40}\b(?:law|bill)\b.{0,60}\btax\w*|\bsigns?\b.{0,40}\btax law\b|'
+                    r'\blegali[sz]es crypto\w*\b.{0,45}\bnew law\b.{0,30}\btax\b|'
+                    r'법안.{0,15}서명|(?:재무부|금융위|중앙은행|금융당국|SEC).{0,50}(?:공동\s*감독\s*체계\s*마련|감독\s*(?:규정|기준)\s*확정)')):
+        return '가상자산 세법 서명·감독 규정 확정'
+    return ''
+
+
 def guidance(title):
-    category = scope({'title':title})
+    extra = evening_scope(title)
+    category = scope({'title':title}) or extra
     if not category and re.search(r'(?:stellar|XLM|스텔라).{0,30}(?:passed|surpassed|추월)', title, re.I):
         category = ADOPTION
     if not category:
         return ''
+    details = ''
+    if category == extra:
+        details = '''
+검토·실증과 출시, 예비 승인과 최종 인가, 구형과 선고를 엄격히 구별한다. 조직 신설만으로 서비스 개시를 추정하지 않는다.
+ETF 토큰화는 금융기관의 실제 공동 사업·검토가 핵심일 때만 심사한다. 특정 코인 홍보나 가격 기사는 제외한다.
+참여사 명단이나 설명만 추가한 재보도는 제외한다. 새 단계의 근거와 대상·기간·혜택의 적용 조건은 생략하지 않는다.
+'''
     return f'''
 추가 심사 범위 — {category}. 원문에서 기관·서비스·대상·새로운 단계가 확인될 때만 허용한다.
 기관 또는 정부의 구체적 결정·시범·협력은 지정 코인명이 없어도 심사한다. 예측시장 감독과 인준은 가격 전망이 아니다.
 거래소의 단순 거래쌍 추가, 순위만 바뀐 시황과 투자 조언은 제외한다. 토큰화 자산 실적은 원문의 금액·점유율·대상 자산 등 실제 활용 근거가 필요하다.
 방침·제안·시범·계약·출시를 구분하고 발언은 실명과 맥락을 명시한다. 포트폴리오 악재, 비대상 코인 중심 기사, 광고·루머·중복 금지는 그대로 적용한다.
-'''
+''' + details
