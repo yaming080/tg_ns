@@ -8,7 +8,7 @@ remain in ``doorinews_bot.py``.
 from __future__ import annotations
 
 import news_doori_x as doori_x
-from news_dec24_scope import guidance as december_guidance
+from news_dec24_scope import guidance as december_guidance, evening_scope
 from news_publisher_policy import excluded_story
 
 import html
@@ -454,6 +454,25 @@ CAPTION_POLICY_SPECS = (
     EntitySpec("topic", "주한미군", ("주한미군",), priority=20),
     EntitySpec("topic", "방위비", ("방위비",), priority=20),
     EntitySpec("asset", "ADA", ("ADA",), priority=30),
+)
+
+
+# Caption hints for the institutional and court stories. Do not add generic
+# terms like "fraud" or "blockchain" to the duplicate-event signature.
+INSTITUTIONAL_CAPTION_SPECS = (
+    EntitySpec("org", "일본은행", ("일본은행", "Bank of Japan", "BOJ"), "#BOJ", 15),
+    EntitySpec("org", "미즈호", ("미즈호", "Mizuho"), "#Mizuho", 15),
+    EntitySpec("org", "온도파이낸스", ("온도파이낸스", "온도 파이낸스", "Ondo Finance"), "#OndoFinance", 15),
+    EntitySpec("org", "KB금융", ("KB금융", "KB 금융"), "#KBFinancial", 15),
+    EntitySpec("org", "KB금융지주", ("KB금융지주", "KB 금융지주"), "#KBFinancial", 15),
+    EntitySpec("org", "부르소뱅크", ("부르소뱅크", "BoursoBank"), "#BoursoBank", 15),
+    EntitySpec("org", "법원", ("법원",), priority=25),
+    EntitySpec("topic", "블록체인", ("블록체인",), priority=35),
+    EntitySpec("topic", "디지털자산", ("디지털자산", "디지털 자산"), priority=35),
+    EntitySpec("topic", "가상자산", ("가상자산", "가상 자산"), priority=35),
+    EntitySpec("topic", "공과금", ("공과금",), priority=35),
+    EntitySpec("topic", "사기", ("사기",), priority=35),
+    EntitySpec("topic", "징역", ("징역",), priority=35),
 )
 
 
@@ -2739,7 +2758,9 @@ def _non_geographic_india(text, match):
 def _first_surface_match(text: str, spec: EntitySpec):
     matches = []
     for surface in set((spec.label,) + spec.aliases):
-        pattern = _surface_pattern(surface, flexible_spacing=spec.kind in {'org', 'person', 'dynamic'})
+        # "일본 은행 4곳" describes Japanese banks, not the central bank.
+        flexible = spec.kind in {'org', 'person', 'dynamic'} and surface != '일본은행'
+        pattern = _surface_pattern(surface, flexible_spacing=flexible)
         for match in re.finditer(pattern, text, re.I):
             if surface == "인도" and _non_geographic_india(text, match):
                 continue
@@ -2779,7 +2800,8 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     # In tax coverage, 암호화폐 identifies what is subject to the rule.
     # Outside that context it would compete with specific names for tag space.
     tax_context = re.search(r"과세|납세|세금|세법|조세|부가세|소득세", summary)
-    for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + reviewed_names + tuple(_dynamic_specs(raw)):
+    institutions = INSTITUTIONAL_CAPTION_SPECS if evening_scope(title) else ()
+    for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + reviewed_names + tuple(_dynamic_specs(raw)):
         if spec.label == "암호화폐" and not tax_context:
             continue
         if spec.label.casefold() in FOOTER_ONLY_BODY_LABELS:
