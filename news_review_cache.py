@@ -443,6 +443,10 @@ def content_result(kind, scope, result=None):
                     old_result = (old_entry or {}).get('result', {})
                     affected = affected or (not old_result.get('summary') and bool(re.search(
                         r'구체사건|허용.*범주|allowed_category|수수료|총보수|주가·장중 변동성', refusal)))
+                if identity in manifest.get('dec24_only_previous_identities', []):
+                    # The new intake only concerns post-activation stories. Keep
+                    # previous factual results, duplicate evidence and image holds.
+                    affected = False
                 if affected:
                     continue
                 entry = old_entry

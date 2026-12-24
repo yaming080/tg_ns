@@ -366,6 +366,21 @@ def already_linked(story, posted, channel):
                for row in rows.values() if row.get('url'))
 
 
+def channel_changed(story, posted, before, latest):
+    """Do not send from an outdated review if editors posted in the meantime."""
+    if not latest:
+        return '채널 게시 이력 확인 불가'
+    if already_linked(story, posted, latest):
+        return '팀원 또는 봇이 이미 같은 출처를 게시'
+    # Ignore our own confirmed deliveries. New URLs and edits need a fresh
+    # event comparison, even when the title or language is different.
+    known = {url_key(row.get('url', '')).lower() for row in posted.values() if row.get('url')}
+    if any(before.get(k) != row and url_key(row.get('url', '')).lower() not in known
+           for k, row in latest.items()):
+        return '검토 중 채널 변경, 다음 실행에서 사건 재확인'
+    return ''
+
+
 def merge_history(posted, channel):
     keys = {url_key(item.get('url','')).lower() for item in posted.values()}
     return {**posted, **{k:v for k,v in channel.items() if url_key(v['url']).lower() not in keys}}

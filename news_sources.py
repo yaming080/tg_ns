@@ -117,6 +117,12 @@ def collect_new_sources(state, fetch, save, log=print, now=None):
         except Exception as exc:
             log(f'{name}: 수집 실패, 발송 없음 ({type(exc).__name__}, HTTP={getattr(exc, "code", "unknown")})')
             continue
+        if not stories:
+            if feed_url == 'https://cryptobriefing.com/feed/':
+                log('::warning::크립토브리핑 RSS 기사 0건. News API 전환으로 자동 수집 보류. 다른 매체 계속')
+            else:
+                log(f'::warning::{name} RSS 기사 0건. 기존 수집 기준 유지')
+            continue
         initialized = feed_url in state.get('source_baselines', {})
         candidates = after_baseline(state, feed_url, stories, now)
         # Persist the cutoff before a candidate can enter the sending pipeline.
