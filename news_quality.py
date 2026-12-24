@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 import re
 from news_coverage import coverage_scope
 from news_dec24_scope import evening_scope, EVENING_ENABLED_AT
+import news_dec25_scope as overnight
 from news_industry_intake import industry_intake_scope
 from news_manual_oct10 import URLS as OCT10_POSTED_URLS
 from news_manual_oct12 import URLS as OCT12_POSTED_URLS
@@ -410,6 +411,13 @@ def geopolitics_intake_reason(story):
     return _scope_intake_reason(story, GEOPOLITICS_ENABLED_AT, '국제정세')
 
 
+def overnight_intake_reason(story, kind):
+    reason = _scope_intake_reason(story, overnight.ENABLED_AT, kind)
+    if not reason and story.get('page_published_at'):
+        reason = _scope_intake_reason({'pub': story['page_published_at']}, overnight.ENABLED_AT, kind)
+    return reason or overnight.evidence_reason(kind, story)
+
+
 def institutional_intake_reason(story):
     category = channel_scope_reason(story)
     if category and category == evening_scope(str(story.get('title') or '')):
@@ -564,7 +572,7 @@ def channel_scope_reason(story):
             or diplomatic_statement_scope_reason(story)
             or institutional_research_scope_reason(story) or real_world_adoption_scope_reason(story)
             or feedback_scope_reason(story) or industry_intake_scope(story)
-            or evening_scope(title))
+            or evening_scope(title) or overnight.scope(title))
 
 
 def staking_queue_metric_reason(story):
@@ -633,6 +641,8 @@ def source_promotion_reason(story):
     from news_intake_audit import approved_release
     if approved_release(story):
         return ''  # User-approved announcement; source gate requires attribution.
+    if story.get('_publisher_promotion'):
+        return '매체 자체 보도자료·협찬 분류'
     if re.search(disclosure, text):
         return '본문 광고·협찬 표시'
     # Funding an educational activity is not a paid placement of this article.

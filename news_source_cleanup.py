@@ -4,6 +4,36 @@ import json
 import re
 
 
+def publisher_promotion(source, url):
+    """Match only a disclosure on the article itself, never a menu or related item."""
+    from urllib.parse import urlsplit
+
+    def identity(value):
+        parsed = urlsplit(value)
+        return parsed.hostname, parsed.path.rstrip('/')
+
+    host, path = identity(url)
+    if host not in ('cryptopotato.com', 'www.cryptopotato.com') or not path:
+        return False
+    for block in re.findall(r'<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', source, re.I | re.S):
+        try:
+            obj = json.loads(block)
+        except ValueError:
+            continue
+        nodes = obj.get('@graph', [obj]) if isinstance(obj, dict) else obj
+        for node in nodes if isinstance(nodes, list) else ():
+            if not isinstance(node, dict) or node.get('@type') not in ('Article', 'NewsArticle'):
+                continue
+            section = node.get('articleSection')
+            sections = section if isinstance(section, list) else [section]
+            if not any(str(s).strip().casefold() in ('press release', 'sponsored', 'advertorial') for s in sections):
+                continue
+            link = node.get('url') or node.get('@id')
+            if isinstance(link, str) and identity(link) == (host, path):
+                return True
+    return False
+
+
 def page_publication_date(source):
     """Only explicit publisher metadata, never dates in tweets/body text."""
     class Metadata(HTMLParser):
