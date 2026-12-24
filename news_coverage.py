@@ -21,6 +21,7 @@ from news_nov27_scope import scope as nov27_scope, ENABLED_AT as NOV27_ENABLED_A
 from news_nov26_scope import scope as nov26_scope, ENABLED_AT as NOV26_ENABLED_AT
 from news_institutional_actions import scope as action_scope, ENABLED_AT as ACTION_ENABLED_AT
 from news_institutional_actions import etf_listing_scope, ETF_LISTING_ENABLED_AT
+from news_dec24_scope import scope as december_scope, ENABLED_AT as DECEMBER_ENABLED_AT
 from news_financial_infrastructure import scope as finance_scope, ENABLED_AT as FINANCE_ENABLED_AT
 
 ENABLED_AT = datetime(2026, 10, 10, 9, 25, tzinfo=timezone.utc)
@@ -31,10 +32,10 @@ CRYPTO = r'crypto|digital.asset|blockchain|bitcoin|ethereum|stablecoin|tokeniz|\
 COMPANY = r'Evernorth|Evernoth|Ripple|Robinhood|Blockchain\.com|Moscow Exchange|Ledger|Binance|HashKey|BitGo|에버노스|리플|로빈후드|블록체인닷컴|모스크바거래소|레저|바이낸스|해시키|비트고'
 
 
-def coverage_scope(story, *, team_feedback=True, nov10_feedback=True, card_feedback=True, nov12_feedback=True, nov15_feedback=True, nov25_feedback=True, nov26_feedback=True, nov27_feedback=True, audit_feedback=True, action_feedback=True, finance_feedback=True, etf_listing_feedback=True):
+def coverage_scope(story, *, team_feedback=True, nov10_feedback=True, card_feedback=True, nov12_feedback=True, nov15_feedback=True, nov25_feedback=True, nov26_feedback=True, nov27_feedback=True, audit_feedback=True, action_feedback=True, finance_feedback=True, etf_listing_feedback=True, december_feedback=True):
     title = str(story.get('title', '') or '')
     has = lambda p: bool(re.search(p, title, re.I))
-    if has(r'presale|airdrop|giveaway|referral|sponsored|technical analysis|price prediction|price target|RSI|MACD|프리세일|에어드롭|추천인|협찬|차트.?분석|목표가|지지선|저항선|뉴스.?브리핑|weekly.{0,20}recap'):
+    if has(r'presale|airdrop|giveaway|referral|sponsored|technical analysis|price prediction|price target|\b(?:RSI|MACD)\b|프리세일|에어드롭|추천인|협찬|차트.?분석|목표가|지지선|저항선|뉴스.?브리핑|weekly.{0,20}recap'):
         return ''
     if team_feedback and finance_feedback and finance_scope(story):
         return finance_scope(story)
@@ -99,6 +100,16 @@ def coverage_scope(story, *, team_feedback=True, nov10_feedback=True, card_feedb
         return '주요 업계 인사의 정치자금 공개'
     if has(r'Ripple|리플') and has(r'Canton|칸톤|DTCC') and has(r'integrat|통합'):
         return '기관 금융 인프라 통합'
+    # Earlier cutoffs call this function with one or more scopes disabled.
+    # Never let a later rule make an old post look independently eligible.
+    if all((team_feedback, nov10_feedback, card_feedback, nov12_feedback, nov15_feedback,
+            nov25_feedback, nov26_feedback, nov27_feedback, audit_feedback, action_feedback,
+            finance_feedback, etf_listing_feedback, december_feedback)):
+        category = december_scope(story)
+        if category:
+            from news_quality import institutional_scope_reason
+            if not institutional_scope_reason(story):
+                return category
     return ''
 
 
@@ -111,6 +122,9 @@ def coverage_intake_reason(story):
             dt = parsedate_to_datetime(value)
         except (ValueError, TypeError):
             dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        if (december_scope(story) and not coverage_scope(story, december_feedback=False)
+                and (dt.tzinfo is None or dt <= DECEMBER_ENABLED_AT)):
+            return '12월 24일 팀원 범위 보완 전 기사: 과거 대기열 발송 방지'
         if (etf_listing_scope(story) and not coverage_scope(story, etf_listing_feedback=False)
                 and (dt.tzinfo is None or dt <= ETF_LISTING_ENABLED_AT)):
             return 'ETF 상장 범위 보완 전 기사: 과거 대기열 발송 방지'

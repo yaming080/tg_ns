@@ -6941,11 +6941,12 @@ def main():
         live = POST_ENABLED and not INITIAL_RUN
         token = getenv("X_BEARER_TOKEN", "").strip() if live and getenv("DOORI_X_ENABLED") == "true" else ""
         channel = {}
-        if token or (live and getenv("DOORI_X_HISTORY") == "true"):
+        check_channel = bool(token or (live and getenv("DOORI_X_HISTORY") == "true"))
+        if check_channel:
             try:
-                channel = doori_x.channel_history(x_only=not token)
+                channel = doori_x.channel_history()
             except Exception as exc:
-                log("[도리 X] 채널 중복 확인 실패, X만 보류: " + type(exc).__name__)
+                log("[채널 중복 확인 실패] 발송 전 재확인 필요: " + type(exc).__name__)
             if channel and token:
                 collected.extend(doori_x.deferred(token, state, log))
                 collected.extend(doori_x.collect(
@@ -6989,8 +6990,8 @@ def main():
             # News candidates go first so a rejected social post cannot reserve
             # a title or event ahead of a report from an established source.
             for s in sorted(filtered, key=doori_x.is_doori):
-                if doori_x.is_doori(s) and doori_x.already_linked(s, posted, channel):
-                    log("[도리 X] 이미 게시된 원문")
+                if channel and doori_x.already_linked(s, posted, channel):
+                    log("[채널 URL중복 제외] " + str(s.get('title', '')))
                     continue
                 title = s.get('title', '')
                 norm_title = normalize_for_duplicate(title)
@@ -7092,9 +7093,14 @@ def main():
                     continue
                 if doori_x.already_linked(story, posted, channel):
                     continue
-            extra = channel if is_x else {k:v for k,v in channel.items() if doori_x.post_url(v['url'])}
-            if extra:
-                story['_channel_history'] = extra
+            if check_channel and not channel:
+                try:
+                    channel = doori_x.channel_history()
+                except Exception as exc:
+                    log('[채널 중복 확인 재시도 실패] 이번 회차 발송 보류: ' + type(exc).__name__)
+                    break
+            if channel:
+                story['_channel_history'] = dict(channel)
             prepared = prepare_publication(story, build_message, openai_client, OPENAI_MODEL,
                 event_review=lambda caption: review_article_event(story, caption, posted))
             if prepared['status'] != 'ready':
@@ -7107,18 +7113,17 @@ def main():
             if resume_reason:
                 log(f"[재개 발송 차단] {story.get('title', '')} | {resume_reason}")
                 continue
-            if is_x:
+            if check_channel:
                 try:
                     latest = doori_x.channel_history()
-                    if doori_x.already_linked(story, posted, latest):
-                        continue
-                    if any(channel.get(k) != row for k, row in latest.items()):
-                        x_deferred.append(story)
-                        log("[도리 X] 검토 중 채널 변경, 다음 실행에서 중복 재확인")
-                        continue
+                    reason = doori_x.channel_changed(story, posted, channel, latest)
+                    channel = latest
                 except Exception as exc:
-                    log("[도리 X] 직전 채널 확인 실패: " + type(exc).__name__)
-                    x_deferred.append(story)
+                    reason = '직전 채널 확인 실패: ' + type(exc).__name__
+                if reason:
+                    log('[채널 발송 보류] ' + reason)
+                    if is_x:
+                        x_deferred.append(story)
                     continue
             ok = send_reviewed_photo(
                 TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID,
