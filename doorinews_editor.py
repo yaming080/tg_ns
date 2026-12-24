@@ -8,7 +8,9 @@ remain in ``doorinews_bot.py``.
 from __future__ import annotations
 
 import news_doori_x as doori_x
-from news_dec24_scope import guidance as december_guidance, evening_scope
+from news_dec24_scope import guidance as dec24_guidance, evening_scope
+import news_dec25_scope as overnight
+from news_quality import overnight_intake_reason
 from news_publisher_policy import excluded_story
 
 import html
@@ -434,6 +436,15 @@ ENTITY_SPECS = (
 
 # These words help readers scan a caption, but are too broad to identify
 # the same event across articles.
+OVERNIGHT_CAPTION_SPECS = (
+    EntitySpec("person", "앤서니스카라무치", ("Anthony Scaramucci", "앤서니 스카라무치", "앤서니스카라무치"), "#AnthonyScaramucci", 15),
+    EntitySpec("person", "네이트제라시", ("Nate Geraci", "네이트 제라시", "네이트제라시"), "#NateGeraci", 15),
+    EntitySpec("org", "월스트리트저널", ("Wall Street Journal", "월스트리트저널", "월스트리트 저널"), "", 20),
+    EntitySpec("topic", "아이폰", ("아이폰", "iPhone"), "", 20),
+    EntitySpec("topic", "안드로이드", ("안드로이드", "Android"), "", 20),
+    EntitySpec("topic", "지갑", ("지갑",), "", 35),
+)
+
 CAPTION_POLICY_SPECS = (
     EntitySpec("org", "국회", ("국회",), priority=20),
     EntitySpec("topic", "소득세법", ("소득세법", "소득세 법"), priority=25),
@@ -1379,6 +1390,11 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     adverse = adverse_portfolio_reason(story, target_assets)
     if adverse:
         return True, adverse
+    overnight_kind = overnight.scope(title)
+    if overnight_kind:
+        reason = overnight_intake_reason(story, overnight_kind)
+        if reason:
+            return True, reason
     expanded = coverage_scope(story)
     if expanded:
         reason = (coverage_intake_reason(story) or freshness_reason(story)
@@ -1433,7 +1449,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # is reviewed in context by the source gate instead of blocking the quote.
     research = institutional_research_scope_reason(story)
     market_text = title if attributed_view_scope_reason(title) or research else raw
-    if _matches(market_text, EXCLUDED_MARKET_CONTENT_PATTERNS):
+    if _matches(overnight.market_check_text(overnight_kind, market_text), EXCLUDED_MARKET_CONTENT_PATTERNS):
         return True, "옵션·심리지수·추세·위믹스"
     if _matches(raw, LOW_VALUE_MARKET_METRIC_PATTERNS):
         return True, "거래소 수급·거래량·보유량 단순 지표"
@@ -1454,7 +1470,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, "거래소 수익·예치 상품"
     # A corporate IPO report can cite competitors' share performance in its
     # background. Price-led headlines remain excluded; source review still runs.
-    equity_text = title if crypto_ipo_scope_reason(story) else raw
+    equity_text = title if crypto_ipo_scope_reason(story) or overnight_kind == overnight.STAKE else raw
     if _matches(equity_text, EQUITY_MARKET_PATTERNS):
         return True, "주식 주가·장중 변동성"
 
@@ -2411,6 +2427,10 @@ FEEDBACK_GUIDANCE = '''
 FACT_REVIEW_GUIDANCE = '\n'.join(FEEDBACK_GUIDANCE.strip().splitlines()[2:])
 
 
+def december_guidance(title):
+    return dec24_guidance(title) + overnight.guidance(title)
+
+
 def _scope_guidance(title=''):
     return ('편집 범위 보완(위 일반 원칙의 제한적 예외):\n'
             + EDITORIAL_SCOPE_GUIDANCE + ADOPTION_RESEARCH_GUIDANCE
@@ -2801,8 +2821,10 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     # Outside that context it would compete with specific names for tag space.
     tax_context = re.search(r"과세|납세|세금|세법|조세|부가세|소득세", summary)
     institutions = INSTITUTIONAL_CAPTION_SPECS if evening_scope(title) else ()
-    for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + reviewed_names + tuple(_dynamic_specs(raw)):
-        if spec.label == "암호화폐" and not tax_context:
+    kind = overnight.scope(title)
+    extra = OVERNIGHT_CAPTION_SPECS if kind else ()
+    for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
+        if spec.label == "암호화폐" and not tax_context and kind != overnight.MOBILE:
             continue
         if spec.label.casefold() in FOOTER_ONLY_BODY_LABELS:
             continue
@@ -3237,7 +3259,8 @@ def build_message(story: dict) -> str:
     if outside:
         _log(f"[전송전 제외:{outside}] {story.get('title', '')}")
         return ""
-    if _summary_is_market_only(summary) and not coverage_scope(story):
+    market_summary = overnight.market_check_text(overnight.scope(story.get('title') or ''), summary)
+    if _summary_is_market_only(market_summary) and not coverage_scope(story):
         _log(f"[전송전 지지선·시황 제외] {story.get('title', '')}")
         return ""
     if (_summary_has_uncertain_claim(summary)

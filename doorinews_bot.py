@@ -2805,9 +2805,10 @@ def fetch_article_text(url: str, metadata=None) -> str:
             metadata['_source_fetch_error'] = type(exc).__name__
         return ""
 
-    from news_source_cleanup import extract_article_text, page_publication_date
+    from news_source_cleanup import extract_article_text, page_publication_date, publisher_promotion
     if metadata is not None:
         metadata['page_published_at'] = page_publication_date(html_text)
+        metadata['_publisher_promotion'] = publisher_promotion(html_text, url)
     return cleanup_text(extract_article_text(html_text, url, (metadata or {}).get('title', '')))[:12000]
 
 def get_best_source_text(story: dict) -> str:
