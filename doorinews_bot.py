@@ -2808,6 +2808,9 @@ def fetch_article_text(url: str, metadata=None) -> str:
     from news_source_cleanup import extract_article_text, page_publication_date, publisher_promotion
     if metadata is not None:
         metadata['page_published_at'] = page_publication_date(html_text)
+        if metadata.get('_new_publisher') == 'news.kbs.co.kr':
+            from news_domestic_press import local_date
+            metadata['page_published_at'] = local_date(metadata['page_published_at'], html_text)
         metadata['_publisher_promotion'] = publisher_promotion(html_text, url)
     return cleanup_text(extract_article_text(html_text, url, (metadata or {}).get('title', '')))[:12000]
 

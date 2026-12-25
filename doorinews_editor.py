@@ -442,7 +442,9 @@ KOREA_CAPTION_SPECS = tuple(
     EntitySpec("topic", term, (term,), priority=18 if term in ("한국은행", "통계청", "금통위") else 26)
     for term in ("한국은행", "금통위", "한은", "통계청", "국가데이터처", "관세청", "국민연금", "기획재정부",
                  "기준금리", "소비자물가", "생산자물가", "GDP", "실업률", "고용률", "경상수지", "무역수지",
-                 "외환보유액", "지급준비율", "가계대출", "DSR", "외환시장", "외국환거래법", "통안증권")
+                 "외환보유액", "지급준비율", "가계대출", "DSR", "외환시장", "외국환거래법", "통안증권",
+                 "은행연합회", "예금보험공사", "금융감독원", "금융위원회", "코픽스", "예금자보호",
+                 "주택담보대출", "대출금리", "예금금리", "예대금리차", "연체율", "중도상환수수료", "정책금융")
 )
 
 OVERNIGHT_CAPTION_SPECS = (
@@ -3320,6 +3322,8 @@ def build_message(story: dict) -> str:
 def review_article_event(story, caption, posted):
     if story.get('_channel_history'):
         posted = doori_x.merge_history(posted, story['_channel_history'])
+    if korea.repeated_decision(story, posted):
+        return {'status':'duplicate', 'reason':'동일 한국은행 금리 결정 기게시'}
     # Luna handles both retrieval and the final decision. An old search-model
     # environment variable must not silently restore a more expensive route.
     if _RUNTIME.get('OPENAI_MODEL') == 'gpt-6-luna':
