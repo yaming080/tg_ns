@@ -6,13 +6,21 @@ import re
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 import xml.etree.ElementTree as ET
 
+import news_domestic_press as press
+import news_korea_economy as korea
+
 # Only dated, genuinely new articles can enter the shared review queue.
 ADDED_FEEDS = (
     ('디크립트', 'https://decrypt.co/feed'),
     ('크립토슬레이트', 'https://cryptoslate.com/feed/'),
     ('비트코인매거진', 'https://bitcoinmagazine.com/feed'),
 )
-ADDED_URLS = frozenset(url for _, url in ADDED_FEEDS)
+# Tested RSS configuration is separate from public-channel activation.
+# CryptoSlate's personal reading feed is paused for redistribution.
+PAUSED_FEEDS = frozenset({'https://cryptoslate.com/feed/'})
+ACTIVE_ADDITIONS = tuple(feed for feed in ADDED_FEEDS if feed[1] not in PAUSED_FEEDS)
+DOMESTIC_URLS = frozenset(url for _, url in press.FEEDS)
+ADDED_URLS = frozenset(url for _, url in ADDED_FEEDS) | DOMESTIC_URLS
 STARTUP_HOURS = 24
 STARTUP_FRESHNESS = timedelta(hours=2)
 
@@ -25,6 +33,9 @@ def rollout_candidates(stories, feed_url, state, now):
     host = urlsplit(feed_url).hostname
     result = []
     for story in stories:
+        if feed_url in DOMESTIC_URLS and (not korea.scope(story['title']) or
+                                         now - timestamp(story['pub']) > STARTUP_FRESHNESS):
+            continue
         parsed = urlsplit(story['url'])
         if parsed.hostname not in (host, 'www.' + host):
             continue
@@ -49,6 +60,11 @@ def new_source_reason(story):
     if story.get('_source_kind') in ('title_only', 'rss_description'):
         return '신규 매체 원문 미확보'
     value = story.get('page_published_at')
+    if story['_new_publisher'] in press.HOSTS:
+        if not korea.scope(story.get('title', '')):
+            return '국내 경제 전용 매체 범위 밖'
+        if story.get('article_text') and not value:
+            return '국내 경제 기사 원발행 시각 미확인'
     if value:
         pub = timestamp(story.get('pub') or '')
         page_time = timestamp(value)
@@ -57,13 +73,16 @@ def new_source_reason(story):
             if value == pub.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S'):
                 page_time = pub
         cutoff = timestamp(story.get('_feed_cutoff') or '')
+        if (story['_new_publisher'] in press.HOSTS and page_time and pub
+                and abs(page_time - pub) > timedelta(hours=2)):
+            return '국내 경제 기사 발행 시각 불일치'
         if not cutoff or not page_time or page_time <= cutoff:
             return '신규 매체 기존 기사 또는 원문 날짜 불명확'
     return ''
 
 
 def order_candidates(items):
-    # Other publishers retain priority. Use newest first across all three feeds.
+    # Preserve stable source order, then consider recent additions.
     stable = [s for s in items if not s.get('_feed_ramp')]
     ramp = sorted((s for s in items if s.get('_feed_ramp')), key=lambda s: timestamp(s['pub']), reverse=True)
     return stable + ramp
@@ -81,7 +100,7 @@ NEW_FEEDS = (
     ('블록체인리포터', 'https://blockchainreporter.net/feed/'),
     ('이투데이', 'https://rss.etoday.co.kr/eto/etoday_news_all.xml'),
     ('한국경제 경제', 'https://www.hankyung.com/feed/economy'),
-) + ADDED_FEEDS
+) + ACTIVE_ADDITIONS + press.FEEDS
 
 
 def timestamp(value):
@@ -173,7 +192,12 @@ def collect_new_sources(state, fetch, save, log=print, now=None):
     for name, feed_url in NEW_FEEDS:
         try:
             try:
-                stories = parse_feed(fetch(feed_url))
+                if feed_url == press.KBS:
+                    stories = press.kbs_articles(fetch, now or datetime.now(timezone.utc))
+                else:
+                    stories = parse_feed(fetch(feed_url))
+                if feed_url in DOMESTIC_URLS:
+                    stories = press.trusted_rows(stories, urlsplit(feed_url).hostname, timestamp)
             except Exception:
                 if feed_url != 'https://coingape.com/feed/':
                     raise
@@ -191,6 +215,12 @@ def collect_new_sources(state, fetch, save, log=print, now=None):
             continue
         initialized = feed_url in state.get('source_baselines', {})
         observed = now or datetime.now(timezone.utc)
+        # An all-sections index can contain hundreds of unrelated stories.
+        # Initialize even on a quiet day, retaining only relevant URLs.
+        if feed_url in DOMESTIC_URLS and not initialized:
+            state.setdefault('source_baselines', {})[feed_url] = {
+                'activated_at': observed.isoformat(),
+                'baseline_urls': sorted({url_key(s['url']) for s in stories if korea.scope(s['title'])})}
         candidates = after_baseline(state, feed_url, stories, observed)
         candidates = rollout_candidates(candidates, feed_url, state, observed)
         # Persist the cutoff before a candidate can enter the sending pipeline.

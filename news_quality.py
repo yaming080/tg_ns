@@ -420,9 +420,10 @@ def korea_intake_reason(story):
     kind = korea.scope(title)
     if not kind:
         return ''
-    reason = _scope_intake_reason(story, korea.ENABLED_AT, kind)
+    cutoff = korea.BANK_ENABLED_AT if kind in (korea.BANK_DATA, korea.BANK_RULE) else korea.ENABLED_AT
+    reason = _scope_intake_reason(story, cutoff, kind)
     if not reason and story.get('page_published_at'):
-        reason = _scope_intake_reason({'pub': story['page_published_at']}, korea.ENABLED_AT, kind)
+        reason = _scope_intake_reason({'pub': story['page_published_at']}, cutoff, kind)
     return reason or korea.evidence_reason(story, kind)
 
 

@@ -130,6 +130,9 @@ def extract_article_text(source, url='', title=''):
     """
     from html import unescape
     from urllib.parse import urlsplit
+    import news_domestic_press as press
+    if urlsplit(url).hostname in press.HOSTS:
+        return press.confirmed_body(strip_page_furniture(source), url, title)
     def key(value):
         if isinstance(value, dict):
             value = value.get('@id', '') or value.get('url', '')
