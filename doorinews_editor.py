@@ -12,6 +12,8 @@ from news_dec24_scope import guidance as dec24_guidance, evening_scope
 import news_dec25_scope as overnight
 import news_korea_economy as korea
 import news_dec26_scope as institution
+import news_policy_events as events
+from news_quality import policy_event_intake_reason
 from news_quality import overnight_intake_reason, korea_intake_reason, institution_intake_reason
 from news_sources import new_source_reason
 from news_publisher_policy import excluded_story
@@ -439,6 +441,22 @@ ENTITY_SPECS = (
 
 # These words help readers scan a caption, but are too broad to identify
 # the same event across articles.
+POLICY_EVENT_SPECS = (
+    EntitySpec("person", "톰에머", ("톰 에머", "톰 엠머", "Tom Emmer"), "#TomEmmer", 14),
+    EntitySpec("org", "신한은행", ("신한은행", "Shinhan Bank"), "#ShinhanBank", 15),
+    EntitySpec("org", "21셰어스", ("21셰어스", "21Shares"), "#21Shares", 15),
+    EntitySpec("org", "프로셰어스", ("프로셰어스", "ProShares"), "#ProShares", 15),
+    EntitySpec("org", "월렛커넥트", ("월렛커넥트", "WalletConnect"), "#WalletConnect", 15),
+    EntitySpec("person", "주리엔팀머", ("주리엔 팀머", "주리엔 티머", "Jurrien Timmer"), "#JurrienTimmer", 14),
+) + tuple(
+    EntitySpec("topic", term, (term,), priority=24)
+    for term in ("블록체인", "비수탁형", "송금업자", "BRCA", "디지털자산", "가상자산", "도쿄", "근원물가", "근원소비자물가지수",
+                 "소비자물가지수", "생산자물가지수", "CPI", "PPI", "해외송금", "외국환거래법",
+                 "무역대금", "거버넌스", "다익스트라", "개정안", "투표", "메인넷", "전세대출",
+                 "개인정보", "피싱", "상장폐지", "운용종료", "보증한도", "실거주")
+)
+
+
 INSTITUTION_CAPTION_SPECS = tuple(
     EntitySpec("topic", term, (term,), priority=20)
     for term in ("SBI홀딩스", "VIXEX", "FPT", "베트남", "국세청", "IRS", "금융청",
@@ -1408,7 +1426,8 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     adverse = adverse_portfolio_reason(story, target_assets)
     if adverse:
         return True, adverse
-    reason = new_source_reason(story) or korea_intake_reason(story) or institution_intake_reason(story)
+    reason = (new_source_reason(story) or korea_intake_reason(story) or institution_intake_reason(story)
+              or policy_event_intake_reason(story))
     if reason:
         return True, reason
     overnight_kind = overnight.scope(title)
@@ -1483,7 +1502,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     hard_patterns = tuple(p for p in HARD_BLOCK_PATTERNS if not research or p not in forecast_patterns)
     if _matches(market_text, hard_patterns):
         return True, "가격/전망/홍보/모음기사"
-    if _matches(raw, LOW_VALUE_FLOW_PATTERNS):
+    # A closure notice can include historical fund flows in a later paragraph.
+    flow_text = title if events.scope(title) == events.CLOSURE else raw
+    if _matches(flow_text, LOW_VALUE_FLOW_PATTERNS):
         return True, "ETF·시장 단순 수급/주간 마감"
     if _matches(raw, HARDWARE_WALLET_SECURITY_PATTERNS):
         return True, "하드웨어 지갑 취약점·자금이동 경고"
@@ -2449,7 +2470,7 @@ FACT_REVIEW_GUIDANCE = '\n'.join(FEEDBACK_GUIDANCE.strip().splitlines()[2:])
 
 
 def december_guidance(title):
-    return dec24_guidance(title) + overnight.guidance(title) + korea.guidance(title) + institution.guidance(title)
+    return dec24_guidance(title) + overnight.guidance(title) + korea.guidance(title) + institution.guidance(title) + events.guidance(title)
 
 
 def _scope_guidance(title=''):
@@ -2848,6 +2869,11 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
         extra += KOREA_CAPTION_SPECS
     if institution.scope(title):
         extra += INSTITUTION_CAPTION_SPECS
+    event_kind = events.scope(title)
+    if event_kind:
+        extra += POLICY_EVENT_SPECS
+    if event_kind == events.GUARANTEE:
+        extra += KOREA_CAPTION_SPECS
     for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
@@ -2922,10 +2948,14 @@ def _replace_surface_with_tag(text: str, spec: EntitySpec) -> tuple[str, bool]:
 
 
 def _is_clarity_story(story: dict) -> bool:
+    # A background reference to CLARITY must not rename another bill after review.
+    title = str(story.get("title") or "")
+    if re.search(r'\b(?:BRCA|GENIUS|Blockchain Regulatory Certainty Act)\b|지니어스법', title, re.I):
+        return False
     return _matches(
-        _story_text(story),
+        title,
         (
-            r"\bclarity(?:\s+act)?\b",
+            r"\bCLARITY\s+Act\b|\b(?-i:CLARITY)\b",
             r"\bmarket structure bill\b",
             r"시장\s*구조\s*법안|시장구조법안|클래리티법안?",
         ),
@@ -3333,6 +3363,8 @@ def build_message(story: dict) -> str:
 def review_article_event(story, caption, posted):
     if story.get('_channel_history'):
         posted = doori_x.merge_history(posted, story['_channel_history'])
+    if events.repeated_announcement(story, posted, summary=caption.partition('🌐')[0]):
+        return {'status':'duplicate', 'reason':'다른 매체의 동일 발표·진행 단계 기게시'}
     if korea.repeated_decision(story, posted):
         return {'status':'duplicate', 'reason':'동일 한국은행 금리 결정 기게시'}
     # Luna handles both retrieval and the final decision. An old search-model

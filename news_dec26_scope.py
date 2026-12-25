@@ -13,7 +13,7 @@ COUNCIL = '디지털자산 정책 자문기구 참여'
 BOND = '정부 개인투자용 국채 발행계획'
 
 ASSET = (r'디지털\s*자산|가상\s*자산|암호화폐|가상화폐|코인\s*투자자|비트코인|'
-         r'\b(?:crypto(?:currenc(?:y|ies))?|digital (?:assets?|currencies)|bitcoin)\b')
+         r'\b(?:crypto(?:currenc(?:y|ies)|[ -]?assets?)?|digital (?:assets?|currencies)|bitcoin)\b')
 EXCHANGE = r'거래소|\bexchange[s]?\b'
 EQUITY = r'지분|\b(?:stake|equity|shareholding)\b'
 DEAL = (r'인수|확보|매입|취득|출자|협약|지분\s*투자|양해각서|'
@@ -79,7 +79,7 @@ PROOF = {
     STAKE: (ASSET, EXCHANGE, EQUITY, DEAL, r'계약|협약|확인|공시|발표|밝혔|승인|agreement|MOU|signed|filing|announc|confirm'),
     TAX: (ASSET, AGENCY, REPORT, CHANGE + r'|추진|적용|제출|전달|relief|effect'),
     ISSUER: (r'스테이블코인|stablecoin', r'발행사|issuer', AGENCY + r'|GENIUS|OCC|FDIC', r'개월|기한|months?|deadline'),
-    SUPPORT: (PLATFORM, FUND, AMOUNT, r'출범|도입|시행|투입|발표|밝혔|launch|announc|allocat'),
+    SUPPORT: (PLATFORM, FUND, AMOUNT, r'출범|도입|시행|투입|발표|밝혔|출시|마련|launch|announc|allocat'),
     INCIDENT: (PLATFORM, LOSS, CONFIRM, r'공식|회사|고객|이용자|corporate|customer|user|company|spokesperson'),
     RECOVERY: (ASSET, AUTHORITY, ORDER, WALLET + '|' + LOSS),
     COUNCIL: (ASSET, GROUP, JOIN, r'정부|재무부|당국|government|minist|department|treasury'),

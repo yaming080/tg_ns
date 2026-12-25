@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 import news_domestic_press as press
 import news_korea_economy as korea
 import news_dec26_scope as institution
+import news_policy_events as events
 
 # Only dated, genuinely new articles can enter the shared review queue.
 ADDED_FEEDS = (
@@ -28,7 +29,8 @@ STARTUP_FRESHNESS = timedelta(hours=2)
 
 def domestic_economy(title):
     # Domestic-only sources remain limited to Korean economic policy and data.
-    return bool(korea.scope(title)) or institution.scope(title) == institution.BOND
+    return (bool(korea.scope(title)) or institution.scope(title) == institution.BOND
+            or events.scope(title) == events.GUARANTEE)
 
 
 def rollout_candidates(stories, feed_url, state, now):
