@@ -94,7 +94,9 @@ class NewSources(TestCase):
     def test_one_total_per_run_other_feeds_unaffected(self):
         path=Path(ed.__file__).with_name('doorinews_bot.py')
         main=[n for n in ast.parse(path.read_text('utf8')).body if isinstance(n,ast.FunctionDef) and n.name=='main'][-1]
-        rows=[item(str(i),url=f'https://example.org/{i}',_feed_ramp=i!=2) for i in range(5)]
+        start = datetime.now(timezone.utc) - timedelta(minutes=1)
+        rows=[item(str(i),url=f'https://example.org/{i}',_feed_ramp=i!=2,
+                   pub=(start-timedelta(minutes=i)).isoformat()) for i in range(5)]
         ready=dict(status='ready',image=object(),caption='ok',attempts=[])
         prepare=Mock(side_effect=[dict(status='held',reason='duplicate',attempts=[]),ready,ready])
         send=Mock(return_value=True)
@@ -110,4 +112,9 @@ class NewSources(TestCase):
         with patch.dict(os.environ,{'DOORI_X_HISTORY':'false','DOORI_X_ENABLED':'false'}):
             ns['main']()
         self.assertEqual(send.call_count,2)
-        self.assertEqual([c.args[0]['title'] for c in prepare.call_args_list],['0','1','2'])
+        self.assertEqual(prepare.call_count,3)
+        self.assertEqual(sum(c.args[0]['_feed_ramp'] for c in prepare.call_args_list),2)
+        recorded=[c.args[0] for c in ns['update_posted'].call_args_list]
+        self.assertEqual(len(recorded),2)
+        self.assertIn('2',recorded)
+        self.assertNotIn(prepare.call_args_list[0].args[0]['title'],recorded)
