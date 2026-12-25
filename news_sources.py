@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 
 import news_domestic_press as press
 import news_korea_economy as korea
+import news_dec26_scope as institution
 
 # Only dated, genuinely new articles can enter the shared review queue.
 ADDED_FEEDS = (
@@ -25,6 +26,11 @@ STARTUP_HOURS = 24
 STARTUP_FRESHNESS = timedelta(hours=2)
 
 
+def domestic_economy(title):
+    # Domestic-only sources remain limited to Korean economic policy and data.
+    return bool(korea.scope(title)) or institution.scope(title) == institution.BOND
+
+
 def rollout_candidates(stories, feed_url, state, now):
     if feed_url not in ADDED_URLS or not stories:
         return stories
@@ -33,7 +39,7 @@ def rollout_candidates(stories, feed_url, state, now):
     host = urlsplit(feed_url).hostname
     result = []
     for story in stories:
-        if feed_url in DOMESTIC_URLS and (not korea.scope(story['title']) or
+        if feed_url in DOMESTIC_URLS and (not domestic_economy(story['title']) or
                                          now - timestamp(story['pub']) > STARTUP_FRESHNESS):
             continue
         parsed = urlsplit(story['url'])
@@ -61,7 +67,7 @@ def new_source_reason(story):
         return '신규 매체 원문 미확보'
     value = story.get('page_published_at')
     if story['_new_publisher'] in press.HOSTS:
-        if not korea.scope(story.get('title', '')):
+        if not domestic_economy(story.get('title', '')):
             return '국내 경제 전용 매체 범위 밖'
         if story.get('article_text') and not value:
             return '국내 경제 기사 원발행 시각 미확인'
@@ -220,7 +226,7 @@ def collect_new_sources(state, fetch, save, log=print, now=None):
         if feed_url in DOMESTIC_URLS and not initialized:
             state.setdefault('source_baselines', {})[feed_url] = {
                 'activated_at': observed.isoformat(),
-                'baseline_urls': sorted({url_key(s['url']) for s in stories if korea.scope(s['title'])})}
+                'baseline_urls': sorted({url_key(s['url']) for s in stories if domestic_economy(s['title'])})}
         candidates = after_baseline(state, feed_url, stories, observed)
         candidates = rollout_candidates(candidates, feed_url, state, observed)
         # Persist the cutoff before a candidate can enter the sending pipeline.
