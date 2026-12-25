@@ -1,10 +1,73 @@
 """New publisher feeds: first successful fetch is a silent baseline."""
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from html import unescape
 import re
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 import xml.etree.ElementTree as ET
+
+# Only dated, genuinely new articles can enter the shared review queue.
+ADDED_FEEDS = (
+    ('디크립트', 'https://decrypt.co/feed'),
+    ('크립토슬레이트', 'https://cryptoslate.com/feed/'),
+    ('비트코인매거진', 'https://bitcoinmagazine.com/feed'),
+)
+ADDED_URLS = frozenset(url for _, url in ADDED_FEEDS)
+STARTUP_HOURS = 24
+STARTUP_FRESHNESS = timedelta(hours=2)
+
+
+def rollout_candidates(stories, feed_url, state, now):
+    if feed_url not in ADDED_URLS or not stories:
+        return stories
+    activated = timestamp(state['source_baselines'][feed_url]['activated_at'])
+    ramp_end = activated + timedelta(hours=STARTUP_HOURS)
+    host = urlsplit(feed_url).hostname
+    result = []
+    for story in stories:
+        parsed = urlsplit(story['url'])
+        if parsed.hostname not in (host, 'www.' + host):
+            continue
+        if re.search(r'/(?:videos?|podcasts?|press-releases?|sponsored|promoted|price-prediction|reviews?|guides?|learn|education|opinion|sponsor|partner-content)(?:/|$)', parsed.path, re.I):
+            continue
+        if story.get('_non_news') or re.search(r'\b(?:sponsored|price prediction|price analysis|technical analysis|price watch|presale|giveaway|press release)\b', story['title'], re.I):
+            continue
+        pub = timestamp(story['pub'])
+        # Expiry is tied to publication, so old first-day candidates never
+        # reappear en masse when the 24-hour launch window ends.
+        ramp = pub <= ramp_end
+        if ramp and (now > ramp_end or now - pub > STARTUP_FRESHNESS):
+            continue
+        result.append(dict(story, _new_publisher=host, _feed_cutoff=activated.isoformat(), _feed_ramp=ramp))
+    return result
+
+
+def new_source_reason(story):
+    """Don't let an edited timestamp revive a pre-activation page."""
+    if not story.get('_new_publisher'):
+        return ''
+    if story.get('_source_kind') in ('title_only', 'rss_description'):
+        return '신규 매체 원문 미확보'
+    value = story.get('page_published_at')
+    if value:
+        pub = timestamp(story.get('pub') or '')
+        page_time = timestamp(value)
+        if not page_time and story['_new_publisher'] == 'decrypt.co' and pub:
+            # Decrypt's og timestamp can omit Z. Only reconcile an exact RSS UTC match.
+            if value == pub.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S'):
+                page_time = pub
+        cutoff = timestamp(story.get('_feed_cutoff') or '')
+        if not cutoff or not page_time or page_time <= cutoff:
+            return '신규 매체 기존 기사 또는 원문 날짜 불명확'
+    return ''
+
+
+def order_candidates(items):
+    # Other publishers retain priority. Use newest first across all three feeds.
+    stable = [s for s in items if not s.get('_feed_ramp')]
+    ramp = sorted((s for s in items if s.get('_feed_ramp')), key=lambda s: timestamp(s['pub']), reverse=True)
+    return stable + ramp
+
 
 NEW_FEEDS = (
     ('뉴시스 금융', 'https://www.newsis.com/RSS/bank.xml'),
@@ -18,7 +81,7 @@ NEW_FEEDS = (
     ('블록체인리포터', 'https://blockchainreporter.net/feed/'),
     ('이투데이', 'https://rss.etoday.co.kr/eto/etoday_news_all.xml'),
     ('한국경제 경제', 'https://www.hankyung.com/feed/economy'),
-)
+) + ADDED_FEEDS
 
 
 def timestamp(value):
@@ -62,6 +125,9 @@ def parse_feed(text):
                     break
         stories.append({'title': title, 'url': link, 'desc': desc,
                         'pub': (item.findtext('pubDate') or '').strip(), 'image_url': image})
+        if any(re.fullmatch(r'press releases?|sponsored(?: content)?|advertorial|paid post|price watch|technical analysis|partner content|opinion|videos?|podcasts?', (c.text or '').strip(), re.I)
+               for c in item.findall('category')):
+            stories[-1]['_non_news'] = True
     return stories
 
 
@@ -124,11 +190,13 @@ def collect_new_sources(state, fetch, save, log=print, now=None):
                 log(f'::warning::{name} RSS 기사 0건. 기존 수집 기준 유지')
             continue
         initialized = feed_url in state.get('source_baselines', {})
-        candidates = after_baseline(state, feed_url, stories, now)
+        observed = now or datetime.now(timezone.utc)
+        candidates = after_baseline(state, feed_url, stories, observed)
+        candidates = rollout_candidates(candidates, feed_url, state, observed)
         # Persist the cutoff before a candidate can enter the sending pipeline.
         # Storage/validation errors propagate and stop the run.
         save(state)
         log(f'{name}: {len(stories)}개 확인 / ' +
             (f'새 기사 {len(candidates)}개 심사' if initialized else '최초 기준 저장, 발송 없음'))
         collected.extend(candidates)
-    return collected
+    return order_candidates(collected)

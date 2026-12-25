@@ -193,7 +193,8 @@ def extract_article_text(source, url='', title=''):
     # Cointelegraph's current template puts the actual body in a div while
     # unrelated recommendation cards use <article>. Never select those cards.
     # Require both the canonical URL and the actual page headline to match.
-    if urlsplit(url).hostname in ('cointelegraph.com', 'www.cointelegraph.com'):
+    decrypt = urlsplit(url).hostname in ('decrypt.co', 'www.decrypt.co')
+    if decrypt or urlsplit(url).hostname in ('cointelegraph.com', 'www.cointelegraph.com'):
         class PublisherBody(HTMLParser):
             def __init__(self):
                 super().__init__()
@@ -203,12 +204,13 @@ def extract_article_text(source, url='', title=''):
                 a = dict(attrs)
                 if tag == 'link' and a.get('rel') == 'canonical':
                     self.canonical = a.get('href', '')
-                if tag == 'h1' and a.get('data-testid') == 'post__title':
+                if tag == 'h1' and (decrypt or a.get('data-testid') == 'post__title'):
                     self.in_heading = True
                 if self.stack:
                     self.parts.append(self.get_starttag_text())
                     if tag not in _PageText.VOID: self.stack.append(tag)
-                elif tag == 'div' and a.get('data-testid') == 'post__body':
+                elif tag == 'div' and ('post-content' in a.get('class', '').split() if decrypt
+                                       else a.get('data-testid') == 'post__body'):
                     self.stack = [tag]; self.parts = []
             def handle_endtag(self, tag):
                 if tag == 'h1': self.in_heading = False
@@ -227,10 +229,16 @@ def extract_article_text(source, url='', title=''):
                 and plain(''.join(body.headline)) == plain(title)
                 and len(body.bodies) == 1 and not body.stack):
             parser = Paragraphs()
-            parser.feed(strip_page_furniture(body.bodies[0])); parser.close()
+            section = body.bodies[0]
+            if decrypt:
+                # Embedded odds widgets and related headlines are separate articles.
+                section = re.sub(r'<article\b[^>]*>.*?</article>', '', section, flags=re.I | re.S)
+            parser.feed(strip_page_furniture(section)); parser.close()
             text = '\n'.join(dict.fromkeys(parser.all_paragraphs))
             if len(text) >= 180:
                 return text[:12000]
+        if decrypt:
+            return ''
 
     parser = Paragraphs()
     parser.feed(strip_page_furniture(source)); parser.close()
