@@ -6941,6 +6941,7 @@ def main():
             state, http_get, lambda current: save_state(STATE_FILE, current), log))
 
         import news_doori_x as doori_x
+        from news_policy_events import repeated_announcement
         from os import getenv
         live = POST_ENABLED and not INITIAL_RUN
         token = getenv("X_BEARER_TOKEN", "").strip() if live and getenv("DOORI_X_ENABLED") == "true" else ""
@@ -6998,6 +6999,9 @@ def main():
                     log("[채널 URL중복 제외] " + str(s.get('title', '')))
                     continue
                 title = s.get('title', '')
+                if repeated_announcement(s, posted, channel):
+                    log(f"[채널 동일발표 제외] {title}")
+                    continue
                 norm_title = normalize_for_duplicate(title)
                 signature = build_story_signature(s)
                 canonical_key = build_canonical_topic_key(s)

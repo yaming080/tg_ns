@@ -8,6 +8,7 @@ from news_dec24_scope import evening_scope, EVENING_ENABLED_AT
 import news_dec25_scope as overnight
 import news_korea_economy as korea
 import news_dec26_scope as institution
+import news_policy_events as events
 from news_industry_intake import industry_intake_scope
 from news_manual_oct10 import URLS as OCT10_POSTED_URLS
 from news_manual_oct12 import URLS as OCT12_POSTED_URLS
@@ -423,6 +424,20 @@ def institution_intake_reason(story):
     return reason or institution.evidence_reason(kind, story)
 
 
+def policy_event_intake_reason(story):
+    kind = events.scope(story.get('title') or '')
+    if not kind:
+        return ''
+    # Apply the new intake date only to newly eligible headlines.
+    if channel_scope_reason(story) == kind:
+        for field in ('pub', 'page_published_at'):
+            if field == 'pub' or story.get(field):
+                reason = _scope_intake_reason({'pub': story.get(field)}, events.ENABLED_AT, kind)
+                if reason:
+                    return reason
+    return events.evidence_reason(kind, story)
+
+
 def korea_intake_reason(story):
     title = story.get('title') or ''
     denied = korea.reject_headline(title)
@@ -599,7 +614,8 @@ def channel_scope_reason(story):
             or diplomatic_statement_scope_reason(story)
             or institutional_research_scope_reason(story) or real_world_adoption_scope_reason(story)
             or feedback_scope_reason(story) or industry_intake_scope(story)
-            or evening_scope(title) or overnight.scope(title) or korea.scope(title) or institution.scope(title))
+            or evening_scope(title) or overnight.scope(title) or korea.scope(title) or institution.scope(title)
+            or events.scope(title))
 
 
 def staking_queue_metric_reason(story):
