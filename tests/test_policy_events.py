@@ -241,3 +241,34 @@ class PolicyEventTests(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertEqual(ed._is_hard_blocked(article(title, article_text=body, _source_kind='article_body')), (False, ''))
                 self.assertTrue(ed._is_hard_blocked(article(title, article_text='Same topic but no announcement.'))[0])
+
+    def test_source_must_confirm_the_network_and_the_release_period(self):
+        for title, body in (
+            (VOTE, 'Ethereum opened a constitutional vote on protocol settings ahead of its upgrade.'),
+            ('도쿄 12월 근원물가 전년 대비 3.1% 상승', '일본 도쿄의 11월 근원물가는 전년 대비 3.1% 상승했다.'),
+            ('미국 소비자물가 전년 대비 3.1% 상승', '미국 소비자물가는 전월 대비 3.1% 상승했다.'),
+            ('미국 소비자물가 전년 대비 3.1% 상승', '미국 소비자물가는 전년 대비 2.1% 상승해 기준금리 3.1%를 밑돌았다.'),
+            ('미국 근원소비자물가 전년 대비 3.1% 상승',
+             '미국 근원소비자물가는 전년 대비 2.9% 상승했다. 유로존 근원소비자물가는 전년 대비 3.1% 상승했다.'),
+        ):
+            with self.subTest(title=title, body=body):
+                self.assertTrue(events.evidence_reason(events.scope(title), article(title, article_text=body)))
+
+    def test_translation_and_reported_print_with_expectations(self):
+        for title, body in (
+            ('미국 CPI 2.6% 상승…예상치 하회', '미국 소비자 물가가 전년 대비 2.60% 상승해 예상치를 밑돌았다.'),
+            ('Tokyo core CPI rises 2.8% in May', 'Tokyo core CPI rose 2.8% year-on-year in May.'),
+            (VOTE, ITEMS[KOREAN_VOTE][1]),
+            ('미 하원, 비수탁형 블록체인 개발자 보호법 재발의 추진', '미국 하원의원이 블록체인 개발자 보호법을 재발의할 계획이다.'),
+            ('Emmer says he will reintroduce a crypto bill', ITEMS[LAW][1]),
+        ):
+            with self.subTest(title=title):
+                kind = events.scope(title)
+                self.assertTrue(kind)
+                self.assertEqual(events.evidence_reason(kind, article(title, article_text=body)), '')
+
+    def test_identical_percentages_are_not_enough_to_skip_a_new_release(self):
+        previous = {'x': dict(title='일본 도쿄 11월 근원물가 전년 대비 3.1% 상승', ts=TIME)}
+        for headline in ('도쿄 12월 근원물가 전년 대비 3.1% 상승', '도쿄 11월 근원물가 전년 대비 3.1% 하락'):
+            self.assertFalse(events.repeated_announcement(article(headline), previous))
+        self.assertTrue(events.repeated_announcement(article('Tokyo core CPI up 3.10% in November'), previous))

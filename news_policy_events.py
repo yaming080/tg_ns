@@ -1,5 +1,7 @@
 """Concrete policy steps, official releases and on-chain decisions, in Korean and English."""
 from datetime import datetime, timezone
+from decimal import Decimal
+from typing import NamedTuple
 from functools import lru_cache
 import re
 
@@ -21,7 +23,7 @@ NOISE = (r'루머|의혹|설문|미확인|사칭|협찬|가입\s*유도|모음|�
          r'\b(?:unconfirmed|rumou?rs?|giveaway|airdrop|sponsored|advertorial|presale|'
          r'roundup|how to|prediction|price target|stocks?|rally|surges?|crash|could|might)\b')
 DIGITAL = ASSET + r'|블록체인|\bblockchain\b|스테이블코인|stablecoins?'
-LAW = r'법안|법률안|법\s*재발의|입법|\b(?:bill|act|legislation|BRCA)\b'
+LAW = r'법안|법률안|보호법|규제법|기본법|법\s*재발의|입법|\b(?:bill|act|legislation|BRCA)\b'
 RETURN = r'재\s*(?:발의|제출|상정|추진)|다시\s*발의|\b(?:reviv(?:e[ds]?|ing)|re-?(?:introduc|fil|submit|tabl)\w*|bring\w* back)\b'
 LEGISLATOR = r'의원|하원|상원|국회|의회|입법자|\b(?:congress\w*|representative|rep|senat\w*|lawmakers?|house|parliament)\b'
 STABLE = r'스테이블\s*코인|\bstablecoins?\b'
@@ -30,8 +32,14 @@ PLAN = (r'제도화|법\s*개정|제도\s*정비|실증|시범\s*(?:결제|사�
         r'\b(?:sets? (?:a )?(?:20\d\d )?(?:target|deadline)|framework|legislation|payment rules|pilots?|trial|tests?|tested|testing)\b')
 AUTH = r'정부|당국|위원회|의회|기재부|재경부|기획재정부|재정경제부|금융위|국회|government|ministry|authority|regulator|parliament'
 PILOT = r'실증|시범|시험|테스트|\b(?:pilots?|trial|tests?|tested|testing)\b'
-NETWORK = (r'카르다노|에이다|이더리움|스텔라|리플|엑스알피레저|트론|비트코인|시바리움|'
-           r'\b(?:Cardano|ADA|Ethereum|Stellar|XRPL|XRP Ledger|Tron|Bitcoin|Shibarium|BNB Chain|Flare Network)\b')
+NETWORKS = (
+    r'카르다노|카다노|에이다|\b(?:Cardano|ADA)\b',
+    r'이더리움(?!\s*클래식)|\bEthereum\b(?! Classic)',
+    r'스텔라|\bStellar\b', r'리플|엑스알피레저|\b(?:XRPL|XRP Ledger|Ripple)\b',
+    r'트론|\bTron\b', r'비트코인(?!\s*캐시)|\bBitcoin\b(?! Cash)',
+    r'시바리움|\bShibarium\b', r'BNB\s*체인|\bBNB Chain\b', r'플레어 네트워크|\bFlare Network\b',
+)
+NETWORK = '|'.join(NETWORKS)
 GOV = r'거버넌스|헌법|의결권|검증자|유효성\s*검사자|프로토콜|governance|constitution|protocol|validators?'
 BALLOT = r'투표|표결|개정안|가결|부결|부의|\b(?:vote[ds]?|voting|ballot|amendment|ratif\w*)\b'
 AGENDA = r'업그레이드|개편|개정|매개변수|설정|수수료|변경|하드포크|upgrade|parameter|setting|amendment|hard fork|proposal|reform'
@@ -59,7 +67,6 @@ REGIONS = (
 REGION = '|'.join(REGIONS)
 INDEX = r'근원\s*물가|소비자\s*물가|생산자\s*물가|\b(?:CPI|PPI|HICP|consumer prices?|producer prices?)\b'
 RELEASE = r'상승|하락|둔화|유지|집계|기록|발표|확정|잠정|속보치|\b(?:rose|fell|risen|increased|slowed|accelerated|reported|held|came in|climbed|edged|up|down)\b'
-COMPARISON = r'전년|전월|작년|지난해|1년\s*전|한\s*달\s*전|year.on.year|year.earlier|last year|month.on.month|from .{1,12} month|yoy|mom|annual(?:ly)?'
 SPECULATION = r'전망|예상|관측|가능성|예측|추정|전문가|컨센서스|forecast|expect|estimat|likely|consensus|\b(?:will|may|seen|projected)\b'
 PERCENT = re.compile(r'(?<![\d.])(\d+(?:\.\d+)?)\s*%(?![pP]|포인트)')
 
@@ -72,26 +79,66 @@ CORE = r'근원|\bcore\b|신선식품.{0,8}제외|excluding fresh food'
 PRODUCER = r'생산자\s*물가|PPI|producer price'
 
 
+ANNUAL = r'전년|작년|지난해|1년\s*전|year.on.year|year.earlier|last year|\byoy\b|annual(?:ly)?'
+MONTHLY = r'전월|지난달|한\s*달\s*전|month.on.month|from .{1,12} month|\bmom\b'
+CALENDAR = r'\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b'
+MONTH_NAMES = 'jan feb mar apr may jun jul aug sep oct nov dec'.split()
+
+
+def release_month(part):
+    # Publication dates such as "12월 25일" are not the reference month.
+    match = re.search(r'(?<!\d)(1[0-2]|0?[1-9])월(?!\s*\d+\s*일)', part)
+    if match:
+        return int(match[1])
+    match = re.search(CALENDAR + r'(?!\.?\s+\d{1,2}\b)', part)
+    return MONTH_NAMES.index(match[0][:3].lower()) + 1 if match else None
+
+
+class Release(NamedTuple):
+    value: Decimal
+    core: bool
+    producer: bool
+    direction: str
+    region: str
+    basis: str
+    month: int | None
+
+    def agrees(self, other):
+        return (self.value == other.value and self.core == other.core and self.producer == other.producer
+                and all(not left or not right or left == right for left, right in (
+                    (self.direction, other.direction), (self.region, other.region),
+                    (self.basis, other.basis), (self.month, other.month))))
+
+
 def price_fact(text):
-    """Read the reported index, never a later rate forecast or an estimate."""
+    """Keep the observed value and its qualifiers in the same clause."""
+    text = re.sub(r'\bU\.([SK])\.', r'U\1', text)
     for part in re.split(r'…+|[;。!?]|\.(?=\s|$)|\n', text):
-        part = re.split(r',\s*(?:(?:시장|전문가)\s*)?(?:예상치|전망치)|,\s*(?:beating|below|above) (?:the )?(?:consensus|expectations)', part, maxsplit=1, flags=re.I)[0]
-        if re.search(FUTURE_RELEASE, part, re.I) or not _all(part, INDEX, RELEASE + '|' + UP + '|' + DOWN):
+        # Keep the actual print in "rose 3.1%, beating expectations". An
+        # estimate *before* the number must still fail the prediction check.
+        part = re.split(r',\s*(?:(?:시장|전문가)\s*)?(?:예상치|전망치)|'
+                        r'(?<=상승해)\s*(?:시장\s*)?예상치|(?<=하락해)\s*(?:시장\s*)?예상치|'
+                        r',\s*(?:beating|below|above) (?:the )?(?:consensus|expectations)', part, maxsplit=1, flags=re.I)[0]
+        observed = re.sub(r'\b(?:in|for) May\b|\bMay (?=(?:core )?(?:CPI|PPI|consumer prices|producer prices))', '', part)
+        if re.search(FUTURE_RELEASE, observed, re.I) or not _all(part, INDEX, RELEASE + '|' + UP + '|' + DOWN):
+            continue
+        # Do not attribute a later policy rate or another index to this release.
+        value = PERCENT.search(part)
+        if not value or not re.search(INDEX, part[:value.start()], re.I):
             continue
         core = bool(re.search(CORE, part, re.I))
         producer = bool(re.search(PRODUCER, part, re.I))
-        direction = 'up' if re.search(UP, part, re.I) else 'down' if re.search(DOWN, part, re.I) else ''
-        for value in PERCENT.findall(part):
-            yield (value, core, producer, direction)
+        direction = 'up' if re.search(UP, part, re.I) else ''
+        if re.search(DOWN, part, re.I) or part[:value.start()].endswith(('-', '−')):
+            direction = 'down'
+        basis = 'yoy' if re.search(ANNUAL, part, re.I) else 'mom' if re.search(MONTHLY, part, re.I) else ''
+        region = next((p for p in REGIONS if re.search(p, part, re.I)), '')
+        yield Release(Decimal(value[1]), core, producer, direction, region, basis, release_month(part))
 
 
 def same_release(title, body):
-    for value, core, producer, direction in price_fact(title):
-        for actual, is_core, is_producer, move in price_fact(body):
-            if (value, core, producer) == (actual, is_core, is_producer) and not (
-                    direction and move and direction != move):
-                return True
-    return False
+    return any(observed.basis and headline.agrees(observed)
+               for headline in price_fact(title) for observed in price_fact(body))
 
 
 @lru_cache(maxsize=2048)
@@ -102,7 +149,9 @@ def scope(title):
             r'비트코인|코인|가상자산|환율|선물|마감|가격|국채|증권|채권|\b(?:crypto|bitcoin|BTC|yields?|futures|market)\b', title, re.I):
         if any(price_fact(title)):
             return PRICES
-    if re.search(SPECULATION, title, re.I) and not re.search(RETRACT, title, re.I):
+    # A legislator's announced intention is a reportable step, even before filing.
+    assessment = re.sub(r'\bwill (?=re-?(?:introduce|file|submit)\b)', '', title, flags=re.I)
+    if re.search(SPECULATION, assessment, re.I) and not re.search(RETRACT, title, re.I):
         return ''
     if _all(title, DIGITAL + r'|\bBRCA\b', LAW, RETURN):
         return BILL
@@ -129,7 +178,7 @@ PROOF = {
     BILL: (DIGITAL, LAW, LEGISLATOR, RETURN),
     PAYMENTS: (STABLE, PAY),
     VOTE: (NETWORK, GOV, BALLOT, AGENDA, BALLOT_STEP),
-    PRICES: (REGION, INDEX, COMPARISON),
+    PRICES: (REGION, INDEX, ANNUAL + '|' + MONTHLY),
     CLOSURE: (FUND_HOUSE, ETF, FUND_END, r'공시|거래\s*종료|상장\s*폐지|청산일|최종\s*거래일|stop trading|cease trading|last day|trading end|final trading|last trading|liquidation date|liquidated on'),
     NOTICE: (PROVIDER, EXPOSURE, DISCLOSURE, r'고객|이용자|개인정보|사용자|users?|customers?|client'),
     GUARANTEE: (r'금융위|금융당국|국토부|국토교통부|주택금융공사|금융감독원', r'전세\s*(?:자금\s*)?대출', r'보증', r'적용|시행|확대|변경|제한', r'\d+월\s*\d+일|시행일'),
@@ -147,6 +196,8 @@ def evidence_reason(kind, story):
     missing = f'{kind} 원문에서 주체·조치 확인 불가'
     if body == title or not _all(body, *PROOF[kind]):
         return missing
+    if kind == VOTE and not any(_all(title, network) and _all(body, network) for network in NETWORKS):
+        return '투표 대상 네트워크 불일치'
     if kind == PRICES:
         if not same_release(title, body):
             return '물가지표 발표 수치 불일치 또는 예상치'
@@ -209,9 +260,7 @@ def _announcement(title, summary=''):
             FUND_END + r'|pull[s]? .{0,32}ETFs? from'):
         return '21shares-proshares-eight-etfs'
     if _all(title, r'도쿄|Tokyo', r'근원|core', INDEX) and not re.search(r'확정치|revised|final|전월\s*대비|month.on.month', title, re.I):
-        value = next(price_fact(text), None)
-        if value:
-            return 'tokyo-core-cpi', value[0]
+        return next(price_fact(text), None)
     if _all(title, r'한국|^정부|외국환거래법|South Korea', STABLE, PAY,
             r'제도화|개정\s*추진|제도\s*정비|2027 target|payment rules|foreign exchange law') and _all(
             text, r'국경\s*간|외국환|무역대금|2027 target|cross.border|외환법|foreign exchange'):
@@ -235,6 +284,7 @@ def repeated_announcement(story, posted, channel=None, summary=''):
             for row in rows.values():
                 stamp = publication_time({'pub': row.get('source_pub') or row.get('ts')})
                 if stamp and abs((when - stamp).total_seconds()) <= 72 * 3600:
-                    if key == _announcement(row.get('title') or '', row.get('summary') or ''):
+                    other = _announcement(row.get('title') or '', row.get('summary') or '')
+                    if key == other or (isinstance(key, Release) and isinstance(other, Release) and key.agrees(other)):
                         return True
     return False
