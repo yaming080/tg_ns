@@ -7080,7 +7080,11 @@ def main():
 
         x_sent = False
         x_deferred = []
+        rollout_sent = False
         for story in new_stories:
+            if rollout_sent and story.get('_feed_ramp'):
+                log('[신규 매체] 첫날 합산 1건 발송 완료, 추가 유료 검토 생략')
+                continue
             is_x = doori_x.is_doori(story)
             if is_x:
                 if x_sent:
@@ -7146,6 +7150,7 @@ def main():
                 save_state(STATE_FILE, state)
                 record_publication()
                 x_sent = x_sent or is_x
+                rollout_sent = rollout_sent or bool(story.get('_feed_ramp'))
                 log(f"Posted: {story['title']}")
             else:
                 log(f"Failed: {story['title']}")
