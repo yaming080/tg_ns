@@ -11,7 +11,8 @@ import news_doori_x as doori_x
 from news_dec24_scope import guidance as dec24_guidance, evening_scope
 import news_dec25_scope as overnight
 import news_korea_economy as korea
-from news_quality import overnight_intake_reason, korea_intake_reason
+import news_dec26_scope as institution
+from news_quality import overnight_intake_reason, korea_intake_reason, institution_intake_reason
 from news_sources import new_source_reason
 from news_publisher_policy import excluded_story
 
@@ -438,6 +439,12 @@ ENTITY_SPECS = (
 
 # These words help readers scan a caption, but are too broad to identify
 # the same event across articles.
+INSTITUTION_CAPTION_SPECS = tuple(
+    EntitySpec("topic", term, (term,), priority=20)
+    for term in ("SBI홀딩스", "VIXEX", "FPT", "베트남", "국세청", "IRS", "금융청",
+                 "취득원가", "세무신고", "거래소", "재정경제부", "국채", "제재", "지갑")
+)
+
 KOREA_CAPTION_SPECS = tuple(
     EntitySpec("topic", term, (term,), priority=18 if term in ("한국은행", "통계청", "금통위") else 26)
     for term in ("한국은행", "금통위", "한은", "통계청", "국가데이터처", "관세청", "국민연금", "기획재정부",
@@ -1401,7 +1408,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     adverse = adverse_portfolio_reason(story, target_assets)
     if adverse:
         return True, adverse
-    reason = new_source_reason(story) or korea_intake_reason(story)
+    reason = new_source_reason(story) or korea_intake_reason(story) or institution_intake_reason(story)
     if reason:
         return True, reason
     overnight_kind = overnight.scope(title)
@@ -2442,7 +2449,7 @@ FACT_REVIEW_GUIDANCE = '\n'.join(FEEDBACK_GUIDANCE.strip().splitlines()[2:])
 
 
 def december_guidance(title):
-    return dec24_guidance(title) + overnight.guidance(title) + korea.guidance(title)
+    return dec24_guidance(title) + overnight.guidance(title) + korea.guidance(title) + institution.guidance(title)
 
 
 def _scope_guidance(title=''):
@@ -2839,7 +2846,11 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     extra = OVERNIGHT_CAPTION_SPECS if kind else ()
     if korea.scope(title):
         extra += KOREA_CAPTION_SPECS
+    if institution.scope(title):
+        extra += INSTITUTION_CAPTION_SPECS
     for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
+        if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
+            continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
         if spec.label == "암호화폐" and not tax_context and kind != overnight.MOBILE:
             continue
         if spec.label.casefold() in FOOTER_ONLY_BODY_LABELS:
