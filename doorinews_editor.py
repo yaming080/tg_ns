@@ -13,6 +13,7 @@ import news_dec25_scope as overnight
 import news_korea_economy as korea
 import news_dec26_scope as institution
 import news_policy_events as events
+import news_team_reports as reports
 from news_quality import policy_event_intake_reason
 from news_quality import overnight_intake_reason, korea_intake_reason, institution_intake_reason
 from news_sources import new_source_reason
@@ -455,6 +456,29 @@ POLICY_EVENT_SPECS = (
                  "무역대금", "거버넌스", "다익스트라", "개정안", "투표", "메인넷", "전세대출",
                  "개인정보", "피싱", "상장폐지", "운용종료", "보증한도", "실거주")
 )
+
+
+REPORT_PERSON_SPECS = tuple(
+    EntitySpec('person', name, aliases, '#' + aliases[0].replace(' ', ''), 14)
+    for name, aliases in reports.PEOPLE.items()
+)
+REPORT_CAPTION_SPECS = {
+    reports.WALLET: (
+        EntitySpec('org', '탠젬', ('Tangem', '탠젬', '탱젬'), '#Tangem', 15),
+        EntitySpec('topic', '양자내성암호', ('양자내성암호', '양자 내성 암호', '양자내성 암호'), priority=21),
+        EntitySpec('topic', '양자내성', ('양자내성', '양자 내성'), priority=23),
+        EntitySpec('topic', '카드형', ('카드형',), priority=25),
+        EntitySpec('topic', '지갑', ('지갑',), priority=23),
+    ),
+    reports.EQUITIES: (
+        EntitySpec('topic', '주식', ('주식', 'stocks', 'equities'), priority=22),
+        EntitySpec('topic', '시가총액', ('시가총액', '시가 총액'), priority=24),
+        EntitySpec('org', '코인게코', ('코인게코', 'CoinGecko'), '#CoinGecko', 20),
+        EntitySpec('org', '비스톡스', ('비스톡스', 'bStocks'), '#bStocks', 22),
+        EntitySpec('org', '엑스스톡스', ('엑스스톡스', 'xStocks'), '#xStocks', 22),
+    ),
+    reports.REACTION: REPORT_PERSON_SPECS,
+}
 
 
 INDUSTRY_CAPTION_SPECS = tuple(
@@ -1498,7 +1522,12 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # is reviewed in context by the source gate instead of blocking the quote.
     research = institutional_research_scope_reason(story)
     market_text = title if attributed_view_scope_reason(title) or research else raw
-    if _matches(overnight.market_check_text(overnight_kind, market_text), EXCLUDED_MARKET_CONTENT_PATTERNS):
+    chart_text = overnight.market_check_text(overnight_kind, market_text)
+    if events.scope(title) == reports.REACTION:
+        # The quote can cite a moving average in passing. A trend headline,
+        # other excluded metrics and chart-driven briefs stay subject to review.
+        chart_text = title + '\n' + re.sub(r'이동평균선|\bmoving average\b', '', chart_text, flags=re.I)
+    if _matches(chart_text, EXCLUDED_MARKET_CONTENT_PATTERNS):
         return True, "옵션·심리지수·추세·위믹스"
     if _matches(raw, LOW_VALUE_MARKET_METRIC_PATTERNS):
         return True, "거래소 수급·거래량·보유량 단순 지표"
@@ -2887,7 +2916,10 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
         extra += INDUSTRY_CAPTION_SPECS
     if event_kind == events.GUARANTEE:
         extra += KOREA_CAPTION_SPECS
-    for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
+    report_specs = REPORT_CAPTION_SPECS.get(event_kind, ())
+    for spec in report_specs + ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
+        if event_kind == reports.REACTION and spec.label.upper() in ('CEO', 'CTO', 'CFO'):
+            continue
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
         if spec.label == "암호화폐" and not tax_context and kind != overnight.MOBILE:
@@ -3333,7 +3365,14 @@ def build_message(story: dict) -> str:
     if _summary_is_market_only(market_summary) and not coverage_scope(story):
         _log(f"[전송전 지지선·시황 제외] {story.get('title', '')}")
         return ""
+    kind = events.scope(story.get('title') or '')
+    reason = reports.caption_reason(kind, story.get('title') or '', summary)
+    if reason:
+        story['_preparation_reason'] = reason
+        _log(f"[발언 검토 보류] {reason}")
+        return ""
     if (_summary_has_uncertain_claim(summary)
+        and kind != reports.REACTION
         and not attributed_view_scope_reason(str(story.get('title', '') or ''))
         and not institutional_research_scope_reason(story)
         and not coverage_scope(story)
@@ -3346,7 +3385,7 @@ def build_message(story: dict) -> str:
         _log(f"[요약거부 스킵] {story.get('title', '')}")
         return ""
 
-    if events.scope(story.get('title') or '') == events.industry.FREEZE and _matches(
+    if kind == events.industry.FREEZE and _matches(
             summary, UNVERIFIED_WALLET_ATTRIBUTION_PATTERNS):
         story['_preparation_reason'] = '자금 동결 기사에 미확인 지갑 귀속 포함'
         return ""
