@@ -430,7 +430,7 @@ def policy_event_intake_reason(story):
         return ''
     # Apply the new intake date only to newly eligible headlines.
     if channel_scope_reason(story) == kind:
-        cutoff = events.industry.ENABLED_AT if kind in events.industry.PROOF else events.ENABLED_AT
+        cutoff = events.enabled_at(kind)
         for field in ('pub', 'page_published_at'):
             if field == 'pub' or story.get(field):
                 reason = _scope_intake_reason({'pub': story.get(field)}, cutoff, kind)

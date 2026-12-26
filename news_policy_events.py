@@ -5,8 +5,10 @@ from typing import NamedTuple
 from functools import lru_cache
 import re
 
+from news_coverage import coverage_scope
 from news_dec26_scope import ASSET, _all
 import news_exchange_events as industry
+import news_team_reports as reports
 
 ENABLED_AT = datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc)
 
@@ -144,6 +146,12 @@ def same_release(title, body):
 
 @lru_cache(maxsize=2048)
 def scope(title):
+    # Named views can contain "매수" or "could". Only the narrowly
+    # attributed category may handle that language ahead of the policy filter.
+    report = reports.scope(title)
+    # Preserve the existing, more specific team routes and their own proof rules.
+    if report and not coverage_scope({'title': title}):
+        return report
     if not title or re.search(NOISE, title, re.I):
         return ''
     if _all(title, REGION, INDEX) and not re.search(
@@ -199,7 +207,11 @@ def evidence_reason(kind, story):
     if not body:
         return ''  # Feed pass only. The enriched pass below must still succeed.
     missing = f'{kind} 원문에서 주체·조치 확인 불가'
-    if body == title or not _all(body, *PROOF[kind]):
+    if body == title:
+        return missing
+    if kind in reports.NOTES:
+        return reports.evidence_reason(kind, title, body)
+    if not _all(body, *PROOF[kind]):
         return missing
     if kind in industry.PROOF:
         return industry.evidence_reason(kind, title, body)
@@ -230,6 +242,7 @@ def evidence_reason(kind, story):
 
 NOTES = {
     **industry.NOTES,
+    **reports.NOTES,
     BILL: '발의자와 법안 적용 대상을 확인한다. 재발의 의사·정식 제출·의결·시행을 구분한다. 자산을 직접 보관하는지 등 적용 조건을 생략하지 않는다.',
     PRICES: '지역·기간·지표명과 실제 발표치, 비교 기준만 쓴다. 도시와 국가, 근원과 종합, 잠정치와 확정치, 전년 대비와 전월 대비를 구분한다. 숫자가 예상치뿐이면 보류하고 금리 전망과 자산 가격 해석은 생략한다.',
     PAYMENTS: '정부의 제도 마련 목표와 시행을 구분한다. 별도로 진행된 실증은 실시 기관과 정산 통화를 명시한다. 시범 적용을 전면 허용으로 확대하지 않는다.',
@@ -239,6 +252,12 @@ NOTES = {
     GUARANTEE: '시행일과 적용 지역·차주·거주 조건·예외를 보존한다. 과거 대책 재탕, 개인별 대출 조언은 제외한다.',
     CORRECTION: '실명 기관·책임자가 이전 판단을 명시적으로 철회하거나 오판을 인정한 사실만 쓴다. 새 가격 예측이나 매매 의견은 생략한다.',
 }
+
+
+def enabled_at(kind):
+    if kind in reports.NOTES:
+        return reports.ENABLED_AT
+    return industry.ENABLED_AT if kind in industry.PROOF else ENABLED_AT
 
 
 def guidance(title):
@@ -278,7 +297,7 @@ def _announcement(title, summary=''):
                 r'활성화|가동|activation|activate|mainnet launch', title, re.I) and _all(
             text, r'다익스트라|Dijkstra', r'개정|거버넌스|헌법|constitutional|15.{0,10}(?:설정|매개변수|parameter|setting)'):
         return 'cardano-dijkstra-governance-open'
-    return industry.announcement(title, summary.replace('#', ''))
+    return industry.announcement(title, summary.replace('#', '')) or reports.announcement(title)
 
 
 def repeated_announcement(story, posted, channel=None, summary=''):
