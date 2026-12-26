@@ -274,7 +274,7 @@ def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_imag
     return None,attempts
 
 
-def send_reviewed_photo(token,channel,picture,caption,logger=print):
+def send_reviewed_photo(token,channel,picture,caption,logger=print,guard=None):
     """Upload the bytes that passed review, not a URL Telegram would fetch again."""
     if not token or not channel or not isinstance(picture,ReviewedImage) or not valid_caption(caption):
         return False
@@ -289,10 +289,5 @@ def send_reviewed_photo(token,channel,picture,caption,logger=print):
     chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="photo"; filename="news.{extension}"\r\nContent-Type: {picture.mime}\r\n\r\n'.encode())
     chunks.extend([picture.data,f'\r\n--{boundary}--\r\n'.encode()])
     request=urllib.request.Request(f'https://api.telegram.org/bot{token}/sendPhoto',data=b''.join(chunks),headers={'Content-Type':f'multipart/form-data; boundary={boundary}'})
-    try:
-        with urllib.request.urlopen(request,timeout=30) as response:
-            result=json.loads(response.read().decode('utf-8'))
-        return isinstance(result,dict) and result.get('ok') is True
-    except Exception:
-        logger('[이미지전송실패] 검토된 이미지 전송을 완료하지 못함')
-        return False
+    from news_telegram import deliver
+    return deliver(request, caption, logger, guard)

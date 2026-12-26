@@ -6,6 +6,7 @@ from functools import lru_cache
 import re
 
 from news_dec26_scope import ASSET, _all
+import news_exchange_events as industry
 
 ENABLED_AT = datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc)
 
@@ -153,6 +154,9 @@ def scope(title):
     assessment = re.sub(r'\bwill (?=re-?(?:introduce|file|submit)\b)', '', title, flags=re.I)
     if re.search(SPECULATION, assessment, re.I) and not re.search(RETRACT, title, re.I):
         return ''
+    industry_kind = industry.scope(title)
+    if industry_kind:
+        return industry_kind
     if _all(title, DIGITAL + r'|\bBRCA\b', LAW, RETURN):
         return BILL
     if _all(title, STABLE, PAY, PLAN):
@@ -175,6 +179,7 @@ def scope(title):
 
 
 PROOF = {
+    **industry.PROOF,
     BILL: (DIGITAL, LAW, LEGISLATOR, RETURN),
     PAYMENTS: (STABLE, PAY),
     VOTE: (NETWORK, GOV, BALLOT, AGENDA, BALLOT_STEP),
@@ -196,6 +201,8 @@ def evidence_reason(kind, story):
     missing = f'{kind} 원문에서 주체·조치 확인 불가'
     if body == title or not _all(body, *PROOF[kind]):
         return missing
+    if kind in industry.PROOF:
+        return industry.evidence_reason(kind, title, body)
     if kind == VOTE and not any(_all(title, network) and _all(body, network) for network in NETWORKS):
         return '투표 대상 네트워크 불일치'
     if kind == PRICES:
@@ -222,6 +229,7 @@ def evidence_reason(kind, story):
 
 
 NOTES = {
+    **industry.NOTES,
     BILL: '발의자와 법안 적용 대상을 확인한다. 재발의 의사·정식 제출·의결·시행을 구분한다. 자산을 직접 보관하는지 등 적용 조건을 생략하지 않는다.',
     PRICES: '지역·기간·지표명과 실제 발표치, 비교 기준만 쓴다. 도시와 국가, 근원과 종합, 잠정치와 확정치, 전년 대비와 전월 대비를 구분한다. 숫자가 예상치뿐이면 보류하고 금리 전망과 자산 가격 해석은 생략한다.',
     PAYMENTS: '정부의 제도 마련 목표와 시행을 구분한다. 별도로 진행된 실증은 실시 기관과 정산 통화를 명시한다. 시범 적용을 전면 허용으로 확대하지 않는다.',
@@ -270,7 +278,7 @@ def _announcement(title, summary=''):
                 r'활성화|가동|activation|activate|mainnet launch', title, re.I) and _all(
             text, r'다익스트라|Dijkstra', r'개정|거버넌스|헌법|constitutional|15.{0,10}(?:설정|매개변수|parameter|setting)'):
         return 'cardano-dijkstra-governance-open'
-    return None
+    return industry.announcement(title, summary.replace('#', ''))
 
 
 def repeated_announcement(story, posted, channel=None, summary=''):

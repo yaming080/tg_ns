@@ -6906,7 +6906,11 @@ def main():
     state = load_state(STATE_FILE)
     from news_review_cache import review_session, record_publication
     from news_resume import select_resume_candidates, resume_exclusion_reason, configure_resume_boundary
+    from news_telegram import DeliveryGuard, cooling_down, delivery_keys, held
     configure_resume_boundary(state)
+    if POST_ENABLED and not INITIAL_RUN and cooling_down(state):
+        log('[텔레그램 대기] 이전 응답에 명시된 전송 제한 시간 중, 유료 검토와 발송 생략')
+        return
     with review_session(state, lambda: save_state(STATE_FILE, state), log):
         posted = state.get('posted', {})
 
@@ -7004,6 +7008,9 @@ def main():
                     continue
                 norm_title = normalize_for_duplicate(title)
                 signature = build_story_signature(s)
+                if held(state, delivery_keys(s, signature)):
+                    log(f"[텔레그램 결과 불명 중복 방지] {title}")
+                    continue
                 canonical_key = build_canonical_topic_key(s)
                 url = s.get('url', '').strip()
 
@@ -7137,9 +7144,13 @@ def main():
                     if is_x:
                         x_deferred.append(story)
                     continue
+            guard = DeliveryGuard(
+                story, delivery_keys(story, build_story_signature(story)), state, posted, channel,
+                doori_x.channel_history if check_channel else None,
+                lambda: save_state(STATE_FILE, state), log)
             ok = send_reviewed_photo(
                 TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID,
-                prepared['image'], prepared['caption'], log,
+                prepared['image'], prepared['caption'], log, guard,
             )
 
             if ok:
@@ -7161,6 +7172,16 @@ def main():
                 log(f"Posted: {story['title']}")
             else:
                 log(f"Failed: {story['title']}")
+                if guard.uncertain:
+                    x_sent = x_sent or is_x
+                    rollout_sent = rollout_sent or bool(story.get('_feed_ramp'))
+                if guard.cooldown:
+                    log(f'[텔레그램 대기] {guard.cooldown}초 제한, 이번 회차 추가 발송 보류')
+                    if token:
+                        if is_x:
+                            x_deferred.append(story)
+                        x_deferred.extend(s for s in new_stories if doori_x.is_doori(s))
+                    break
 
             time.sleep(0.3)
 
