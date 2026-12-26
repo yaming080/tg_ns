@@ -457,6 +457,12 @@ POLICY_EVENT_SPECS = (
 )
 
 
+INDUSTRY_CAPTION_SPECS = tuple(
+    EntitySpec('topic', term, (term,), priority=20)
+    for term in ('가나', '허가제', '중앙은행', '도쿄전력', '채굴', '자회사', '동결', '이용약관')
+)
+
+
 INSTITUTION_CAPTION_SPECS = tuple(
     EntitySpec("topic", term, (term,), priority=20)
     for term in ("SBI홀딩스", "VIXEX", "FPT", "베트남", "국세청", "IRS", "금융청",
@@ -1483,6 +1489,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, "행사 참석·연사 홍보"
     if _matches(title, UNVERIFIED_WALLET_ATTRIBUTION_PATTERNS) or (
         _matches(raw, UNVERIFIED_WALLET_ATTRIBUTION_PATTERNS) and not official_oversight_context(story)
+        # A related wallet can be background to a confirmed freeze. The source
+        # gate above still requires the freeze, actors, amount and attribution.
+        and events.scope(title) != events.industry.FREEZE
     ):
         return True, "확인되지 않은 지갑 귀속·자금이동"
     # For a narrowly qualified attributed preference, background chart language
@@ -2824,6 +2833,8 @@ def _first_surface_match(text: str, spec: EntitySpec):
         flexible = spec.kind in {'org', 'person', 'dynamic'} and surface != '일본은행'
         pattern = _surface_pattern(surface, flexible_spacing=flexible)
         for match in re.finditer(pattern, text, re.I):
+            if surface == "X" and re.search(r"[가-힣]$", text[:match.start()]):
+                continue  # A suffix such as 애자일에너지X is not the social platform.
             if surface == "인도" and _non_geographic_india(text, match):
                 continue
             if surface == "선물" and not (
@@ -2872,6 +2883,8 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     event_kind = events.scope(title)
     if event_kind:
         extra += POLICY_EVENT_SPECS
+    if event_kind in events.industry.PROOF:
+        extra += INDUSTRY_CAPTION_SPECS
     if event_kind == events.GUARANTEE:
         extra += KOREA_CAPTION_SPECS
     for spec in ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
@@ -3333,6 +3346,10 @@ def build_message(story: dict) -> str:
         _log(f"[요약거부 스킵] {story.get('title', '')}")
         return ""
 
+    if events.scope(story.get('title') or '') == events.industry.FREEZE and _matches(
+            summary, UNVERIFIED_WALLET_ATTRIBUTION_PATTERNS):
+        story['_preparation_reason'] = '자금 동결 기사에 미확인 지갑 귀속 포함'
+        return ""
     summary, selected = _inject_inline_tags(summary, story)
     summary = fix_hashtag_particles(summary)
     if doori_x.is_doori(story):
