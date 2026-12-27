@@ -1,7 +1,7 @@
 import re
 import unittest
 from contextlib import redirect_stdout
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from io import StringIO
 from unittest.mock import patch
 
@@ -10,7 +10,7 @@ import news_exchange_events as industry
 import news_policy_events as events
 from news_quality import valid_caption
 
-WHEN = (industry.ENABLED_AT + timedelta(minutes=1)).isoformat()
+WHEN = max(datetime.now(timezone.utc), industry.ENABLED_AT + timedelta(minutes=1)).isoformat()
 OLD = industry.ENABLED_AT.isoformat()
 RULE = '가나, 내년 디지털자산 사업자 허가제 도입'
 MOVE = '바이낸스, 내년 1월부터 부탄 소재 법인에 이용자 이전'

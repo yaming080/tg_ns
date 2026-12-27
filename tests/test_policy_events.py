@@ -1,7 +1,7 @@
 import re
 import unittest
 from contextlib import redirect_stdout
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from io import StringIO
 from unittest.mock import Mock, patch
 
@@ -11,7 +11,8 @@ import news_quality as quality
 import news_sources as sources
 from news_images import select_image
 
-TIME = (events.ENABLED_AT + timedelta(minutes=4)).isoformat()
+PUBLISHED = max(datetime.now(timezone.utc), events.ENABLED_AT + timedelta(minutes=4))
+TIME = PUBLISHED.isoformat()
 LAW = 'Emmer Revives Blockchain Bill to Protect Noncustodial Crypto Developers'
 INDEX = '日 도쿄 근원물가 3.1% 상승…18개월 만에 최고치·추가 금리 인상 가능성↑'
 PAY = 'South Korea sets a 2027 target for stablecoin payments as hospitals test them'
@@ -220,7 +221,7 @@ class PolicyEventTests(unittest.TestCase):
         prior = {'x': dict(title=VOTE, ts=TIME)}
         self.assertFalse(events.repeated_announcement(article('Cardano opens Dijkstra mainnet activation vote'), prior))
         prior = {'x': dict(title=LAW, ts=TIME)}
-        self.assertFalse(events.repeated_announcement(article(LAW, pub=(events.ENABLED_AT+timedelta(days=4)).isoformat()), prior))
+        self.assertFalse(events.repeated_announcement(article(LAW, pub=(PUBLISHED + timedelta(days=4)).isoformat()), prior))
 
     def test_proof_failure_precedes_paid_call_and_cache(self):
         for title in (LAW, INDEX, PAY, VOTE):

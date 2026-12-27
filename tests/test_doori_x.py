@@ -6,10 +6,13 @@ import doorinews_editor as editor
 import news_doori_x as dx
 from news_images import image_candidates, select_image
 from news_publication import prepare_publication
-from news_quality import valid_caption
+from news_quality import freshness_reason, valid_caption
 
 MEDIA = 'https://pbs.twimg.com/media/fixture.jpg'
-NOW = datetime(2026, 12, 24, 2, tzinfo=timezone.utc)
+# Editor integration checks use the real freshness gate. Keep post IDs and
+# timestamps relative to one UTC instant, including during date rollovers.
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
+MIDNIGHT_CASE = datetime(2026, 12, 24, 2, tzinfo=timezone.utc)
 TOKEN = 'fake-for-unit-test'
 TEXT = 'Elon Musk announces a new payment platform\nX Money is officially here. The service supports direct transfers.'
 BODY = '일론 머스크가 X Money의 출시를 알렸다고 도리도리가 전함\n\n• 직불카드와 개인 간 송금을 지원함'
@@ -63,6 +66,7 @@ class DooriTests(unittest.TestCase):
         self.assertEqual(len(collect(feed())),1)
         self.assertEqual(collect(feed(delta=7)), [])
 
+    @patch(__name__ + '.NOW', MIDNIGHT_CASE)
     def test_cursor_tracks_newest_even_when_filtered_and_not_quote(self):
         state={'doori_x':dict(user_id='123',activated_at=(NOW-timedelta(days=1)).isoformat())}
         save=Mock()
@@ -89,6 +93,7 @@ class DooriTests(unittest.TestCase):
         self.assertEqual(len(dx.collect(TOKEN,state,save,fetch=fetch,now=NOW)),1)
         self.assertEqual(state['doori_x']['since_id'],url().split('/')[-1])
 
+    @patch(__name__ + '.NOW', MIDNIGHT_CASE)
     def test_outage_bound_and_pagination(self):
         state={'doori_x':dict(user_id='123',activated_at=(NOW-timedelta(days=1)).isoformat(),
                               since_id=url(12).split('/')[-1],since_at=(NOW-timedelta(hours=12)).isoformat())}
@@ -166,8 +171,9 @@ class DooriTests(unittest.TestCase):
         with patch.dict(os.environ, DOORI_X_ENABLED='true', X_BEARER_TOKEN=TOKEN), \
              patch.object(dx,'api_get',return_value=response) as lookup, \
              patch.object(editor,'_rewrite_summary',return_value=BODY):
-            held=prepare_publication(story,editor.build_message,None,None,
-                                     event_review=lambda _:dict(status='duplicate'))
+            review = Mock(return_value={'status':'duplicate'})
+            held=prepare_publication(story,editor.build_message,None,None,event_review=review)
+            review.assert_called_once()
             self.assertEqual(held['status'],'held')
             lookup.assert_not_called()
             download=Mock(return_value=b'bad')
@@ -243,6 +249,14 @@ class DooriTests(unittest.TestCase):
                     feed(media=''),feed('join us for a year-end event '+TEXT)):
             self.assertEqual(collect(raw), [])
 
+    def test_editor_freshness_boundary(self):
+        story = collect(feed())[0]
+        published = datetime.fromisoformat(story['pub'])
+        self.assertEqual(published, NOW - timedelta(hours=1))
+        boundary = published + timedelta(hours=72)
+        self.assertEqual(freshness_reason(story, now=boundary), '')
+        self.assertIn('오래된 발행 기사', freshness_reason(story, now=boundary + timedelta(microseconds=1)))
+
     def test_caption_format_and_gate(self):
         story = collect(feed())[0]
         self.assertTrue(editor.matches_keywords(story, [], [], []))
@@ -259,6 +273,7 @@ class DooriTests(unittest.TestCase):
             result=prepare_publication(story,editor.build_message,None,None,selector=selector,
                                        event_review=lambda _:dict(status='duplicate',reason='기존 뉴스'))
             self.assertEqual(result['status'],'held')
+            self.assertIn('duplicate', result['reason'])
             selector.assert_not_called()
 
     def test_same_post_on_different_link_and_history(self):
