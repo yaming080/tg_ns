@@ -9,10 +9,11 @@ from news_coverage import coverage_scope
 from news_dec26_scope import ASSET, _all
 import news_exchange_events as industry
 import news_industry_evidence as insights
+import news_public_reports as public
 import news_team_reports as reports
 import news_verified_events as verified
 
-ROLLOUT = verified.NOTES.keys() | insights.NOTES.keys()
+ROLLOUT = verified.NOTES.keys() | insights.NOTES.keys() | public.NOTES.keys()
 
 ENABLED_AT = datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc)
 
@@ -154,7 +155,7 @@ def scope(title):
     prior = _existing_scope(title)
     if prior:
         return prior
-    official = verified.scope(title) or insights.scope(title)
+    official = verified.scope(title) or insights.scope(title) or public.scope(title)
     if official and not coverage_scope({'title': title}):
         return official
     return ''
@@ -228,6 +229,8 @@ def evidence_reason(kind, story):
         return verified.evidence_reason(kind, title, body)
     if kind in insights.NOTES:
         return insights.evidence_reason(kind, title, body)
+    if kind in public.NOTES:
+        return public.evidence_reason(kind, title, body)
     if kind in reports.NOTES:
         return reports.evidence_reason(kind, title, body)
     if not _all(body, *PROOF[kind]):
@@ -260,6 +263,7 @@ def evidence_reason(kind, story):
 
 
 NOTES = {
+    **public.NOTES,
     **insights.NOTES,
     **verified.NOTES,
     **industry.NOTES,
@@ -276,6 +280,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in public.NOTES:
+        return public.ENABLED_AT
     if kind in insights.NOTES:
         return insights.ENABLED_AT
     if kind in verified.NOTES:
@@ -301,6 +307,9 @@ def _announcement(title, summary=''):
     claim = insights.announcement(title, summary.replace('#', ''))
     if claim:
         return claim
+    report = public.announcement(title, summary)
+    if report:
+        return report
     if re.search(r'정정|번복|철회|연장|연기|가결|통과|부결|승인|시행|지급\s*완료|'
                  r'\b(?:revers\w*|revises|amends?|extended|postpon\w*|reject\w*|pass(?:es|ed)|approved|enacted|effective)\b', title, re.I):
         return None

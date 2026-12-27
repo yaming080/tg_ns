@@ -196,35 +196,58 @@ def extract_article_text(source, url='', title=''):
     # Cointelegraph's current template puts the actual body in a div while
     # unrelated recommendation cards use <article>. Never select those cards.
     # Require both the canonical URL and the actual page headline to match.
-    decrypt = urlsplit(url).hostname in ('decrypt.co', 'www.decrypt.co')
-    if decrypt or urlsplit(url).hostname in ('cointelegraph.com', 'www.cointelegraph.com'):
+    host = urlsplit(url).hostname
+    decrypt = host in ('decrypt.co', 'www.decrypt.co')
+    bitcoinist = host in ('bitcoinist.com', 'www.bitcoinist.com')
+    if decrypt or bitcoinist or host in ('cointelegraph.com', 'www.cointelegraph.com'):
         class PublisherBody(HTMLParser):
             def __init__(self):
                 super().__init__()
                 self.canonical = ''; self.headline = []; self.in_heading = False
                 self.stack = []; self.parts = []; self.bodies = []
+                self.entry_depth = 0
+                self.excluded_depth = 0
             def handle_starttag(self, tag, attrs):
                 a = dict(attrs)
+                classes = set((a.get('class') or '').split())
+                if bitcoinist and tag == 'div':
+                    if self.entry_depth:
+                        self.entry_depth += 1
+                    elif 'entry-content' in classes:
+                        self.entry_depth = 1
                 if tag == 'link' and a.get('rel') == 'canonical':
                     self.canonical = a.get('href', '')
-                if tag == 'h1' and (decrypt or a.get('data-testid') == 'post__title'):
+                if tag == 'h1' and (decrypt or (bitcoinist and 'jeg_post_title' in classes)
+                                    or a.get('data-testid') == 'post__title'):
                     self.in_heading = True
                 if self.stack:
-                    self.parts.append(self.get_starttag_text())
+                    if bitcoinist and (tag in ('article', 'aside') or classes & {
+                            'jeg_ad', 'ads-wrapper', 'jeg_post_tags', 'trusted-editorial-content',
+                            'jnews_related_post', 'newsletter-sign-up', 'wp-caption'}):
+                        if not self.excluded_depth and tag not in _PageText.VOID:
+                            self.excluded_depth = len(self.stack) + 1
+                    if not self.excluded_depth:
+                        self.parts.append(self.get_starttag_text())
                     if tag not in _PageText.VOID: self.stack.append(tag)
-                elif tag == 'div' and ('post-content' in a.get('class', '').split() if decrypt
-                                       else a.get('data-testid') == 'post__body'):
+                elif tag == 'div' and ((decrypt and 'post-content' in classes)
+                                       or (bitcoinist and self.entry_depth == 2 and 'content-inner' in classes)
+                                       or (not decrypt and not bitcoinist and a.get('data-testid') == 'post__body')):
                     self.stack = [tag]; self.parts = []
             def handle_endtag(self, tag):
+                if bitcoinist and tag == 'div' and self.entry_depth:
+                    self.entry_depth -= 1
                 if tag == 'h1': self.in_heading = False
                 if tag in self.stack:
                     index = len(self.stack) - 1 - self.stack[::-1].index(tag)
                     del self.stack[index:]
-                    if self.stack: self.parts.append('</' + tag + '>')
+                    if self.excluded_depth:
+                        if len(self.stack) < self.excluded_depth:
+                            self.excluded_depth = 0
+                    elif self.stack: self.parts.append('</' + tag + '>')
                     else: self.bodies.append(''.join(self.parts)); self.parts = []
             def handle_data(self, data):
                 if self.in_heading: self.headline.append(data)
-                if self.stack:
+                if self.stack and not self.excluded_depth:
                     from html import escape
                     self.parts.append(escape(data))
         body = PublisherBody(); body.feed(source); body.close()
@@ -240,7 +263,7 @@ def extract_article_text(source, url='', title=''):
             text = '\n'.join(dict.fromkeys(parser.all_paragraphs))
             if len(text) >= 180:
                 return text[:12000]
-        if decrypt:
+        if decrypt or (bitcoinist and (body.bodies or body.stack or body.headline)):
             return ''
 
     parser = Paragraphs()

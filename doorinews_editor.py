@@ -482,6 +482,11 @@ REPORT_CAPTION_SPECS = {
 
 
 VERIFIED_TOPICS = {
+    events.public.USAGE: ('스테이블코인', 'RLUSD', 'USDC', 'USDT', 'PYUSD', 'EURC', 'JPYC', 'XRP레저', '결제', '송금', '정산'),
+    events.public.SAFETY: ('구글', '딥마인드', '제미나이', '앤트로픽', '오픈AI', '애플', '마이크로소프트', 'AI', '암호화', '양자내성암호', '보안'),
+    events.public.REGISTER: ('유럽연합', '미카', 'MiCA', '금융당국', '유럽증권시장감독청', 'ESMA', '백서', '가상자산', '등록부'),
+    events.public.AML: ('금융감독원', '금감원', '금융정보분석원', '금융당국', '소액해외송금', '자금세탁방지', 'AML', '현장검사'),
+    events.public.DEBT: ('재무부', '통계청', '연방정부', '국가부채', '국가채무', '공공부채', '정부부채', '부채'),
     events.insights.SIZE: ('실물연계자산', '실물자산', 'RWA', '토큰화', '국채', '채권', '사모대출', '펀드'),
     events.insights.EXPLANATION: ('채굴', '난이도', '지갑', '결제', '수탁', '규제', '검증', '보안'),
     events.insights.OUTLOOK: ('연준', '토큰화', '실물연계자산', 'RWA', '국채', '채권', '펀드'),
@@ -495,6 +500,22 @@ VERIFIED_CAPTION_SPECS = {
     kind: tuple(EntitySpec('topic', label, (label,), priority=21) for label in labels)
     for kind, labels in VERIFIED_TOPICS.items()
 }
+VERIFIED_CAPTION_SPECS[events.public.USAGE] = (
+    EntitySpec('network', 'XRP레저', ('XRP 레저', 'XRP레저', 'XRPL', 'XRP Ledger'), '#XRPL', 12),
+) + VERIFIED_CAPTION_SPECS[events.public.USAGE]
+VERIFIED_CAPTION_SPECS[events.public.SAFETY] = (
+    EntitySpec('org', '구글딥마인드', ('구글 딥마인드', 'Google DeepMind'), '#GoogleDeepMind', 14),
+    EntitySpec('product', '제미나이', ('제미나이', 'Gemini'), '#Gemini', 15),
+) + VERIFIED_CAPTION_SPECS[events.public.SAFETY]
+VERIFIED_CAPTION_SPECS[events.public.REGISTER] = (
+    EntitySpec('policy', '미카', ('미카',), '#MiCA', 14),
+    EntitySpec('org', '유럽증권시장감독청', ('유럽증권시장감독청',), '#ESMA', 15),
+) + VERIFIED_CAPTION_SPECS[events.public.REGISTER]
+VERIFIED_CAPTION_SPECS[events.public.AML] = (
+    EntitySpec('org', '금융감독원', ('금융감독원', '금감원'), '#FSS', 14),
+    EntitySpec('policy', '자금세탁방지', ('자금세탁방지', '자금 세탁방지', '자금 세탁 방지', '자금세탁 방지'), '#AML', 15),
+    EntitySpec('topic', '소액해외송금', ('소액 해외송금', '소액 해외 송금'), priority=16),
+) + VERIFIED_CAPTION_SPECS[events.public.AML]
 VERIFIED_CAPTION_SPECS[events.insights.SIZE] += (
     EntitySpec('org', '크립토랭크', ('CryptoRank', '크립토랭크'), '#CryptoRank', 18),
 )
@@ -1564,6 +1585,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     research = institutional_research_scope_reason(story)
     market_text = title if attributed_view_scope_reason(title) or research else raw
     chart_text = overnight.market_check_text(overnight_kind, market_text)
+    chart_text = events.public.market_check_text(primary_policy_event(story), story.get('article_text'), chart_text)
     if events.scope(title) == reports.REACTION:
         # The quote can cite a moving average in passing. A trend headline,
         # other excluded metrics and chart-driven briefs stay subject to review.
@@ -2973,6 +2995,8 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
         if event_kind in (reports.REACTION, events.verified.EXEC, events.insights.EXPLANATION,
                           events.insights.OUTLOOK) and spec.label.upper() in ('CEO', 'CTO', 'CFO'):
             continue
+        if event_kind == events.public.USAGE and spec.label == 'XRP' and 'XRP레저' in compact_summary:
+            continue
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
         if spec.label == "암호화폐" and not tax_context and kind != overnight.MOBILE and event_kind not in VERIFIED_TOPICS:
@@ -3217,6 +3241,8 @@ def _rewrite_summary(story: dict) -> str:
         story['_preparation_reason'] = reason
         _log("[원문 제외:" + reason + "] " + title)
         return ""
+    if primary_policy_event(enriched) in events.public.NOTES:
+        story['_report_source'] = source_text
     # Fetch and check the current source BEFORE consulting completed outcomes.
     # The policy identity includes the deployed editor and all policy modules.
     model = _RUNTIME.get('OPENAI_MODEL')
@@ -3414,7 +3440,10 @@ def build_message(story: dict) -> str:
         _log(f"[전송전 편집필터 제외:{reason}] {story.get('title', '')}")
         return ""
 
-    summary = readable_summary(_clean_summary(_rewrite_summary(story)))
+    try:
+        summary = readable_summary(_clean_summary(_rewrite_summary(story)))
+    finally:
+        report_body = story.pop('_report_source', story.get('article_text') or '')
     if not summary:
         _log(f"[요약실패 스킵] {story.get('title', '')}")
         return ""
@@ -3428,6 +3457,7 @@ def build_message(story: dict) -> str:
         return ""
     kind = primary_policy_event(story)
     reason = (reports.caption_reason(kind, story.get('title') or '', summary)
+              or events.public.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.insights.caption_reason(kind, story.get('title') or '', story.get('article_text') or '', summary)
               or events.verified.caption_reason(kind, story.get('title') or '', summary))
     if reason:
