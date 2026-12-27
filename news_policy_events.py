@@ -9,6 +9,7 @@ from news_coverage import coverage_scope
 from news_dec26_scope import ASSET, _all
 import news_exchange_events as industry
 import news_team_reports as reports
+import news_verified_events as verified
 
 ENABLED_AT = datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc)
 
@@ -146,6 +147,17 @@ def same_release(title, body):
 
 @lru_cache(maxsize=2048)
 def scope(title):
+    # Existing categories keep their own source requirements and release dates.
+    prior = _existing_scope(title)
+    if prior:
+        return prior
+    official = verified.scope(title)
+    if official and not coverage_scope({'title': title}):
+        return official
+    return ''
+
+
+def _existing_scope(title):
     # Named views can contain "매수" or "could". Only the narrowly
     # attributed category may handle that language ahead of the policy filter.
     report = reports.scope(title)
@@ -209,6 +221,8 @@ def evidence_reason(kind, story):
     missing = f'{kind} 원문에서 주체·조치 확인 불가'
     if body == title:
         return missing
+    if kind in verified.NOTES:
+        return verified.evidence_reason(kind, title, body)
     if kind in reports.NOTES:
         return reports.evidence_reason(kind, title, body)
     if not _all(body, *PROOF[kind]):
@@ -241,6 +255,7 @@ def evidence_reason(kind, story):
 
 
 NOTES = {
+    **verified.NOTES,
     **industry.NOTES,
     **reports.NOTES,
     BILL: '발의자와 법안 적용 대상을 확인한다. 재발의 의사·정식 제출·의결·시행을 구분한다. 자산을 직접 보관하는지 등 적용 조건을 생략하지 않는다.',
@@ -255,6 +270,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in verified.NOTES:
+        return verified.ENABLED_AT
     if kind in reports.NOTES:
         return reports.ENABLED_AT
     return industry.ENABLED_AT if kind in industry.PROOF else ENABLED_AT
@@ -270,6 +287,9 @@ def _announcement(title, summary=''):
     """Only unambiguous re-reports. A different stage goes to full event review."""
     title = title.replace('#', '')
     text = title + ' ' + summary.replace('#', '')
+    official = verified.announcement(title, summary.replace('#', ''))
+    if official:
+        return official
     if re.search(r'정정|번복|철회|연장|연기|가결|통과|부결|승인|시행|지급\s*완료|'
                  r'\b(?:revers\w*|revises|amends?|extended|postpon\w*|reject\w*|pass(?:es|ed)|approved|enacted|effective)\b', title, re.I):
         return None

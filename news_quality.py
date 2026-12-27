@@ -424,19 +424,37 @@ def institution_intake_reason(story):
     return reason or institution.evidence_reason(kind, story)
 
 
-def policy_event_intake_reason(story):
+def primary_policy_event(story):
     kind = events.scope(story.get('title') or '')
+    if kind in events.verified.NOTES and channel_scope_reason(story) != kind:
+        return ''  # An earlier route already governs this headline.
+    return kind
+
+
+def policy_event_intake_reason(story):
+    kind = primary_policy_event(story)
     if not kind:
         return ''
     # Apply the new intake date only to newly eligible headlines.
-    if channel_scope_reason(story) == kind:
+    if kind in events.verified.NOTES or channel_scope_reason(story) == kind:
         cutoff = events.enabled_at(kind)
         for field in ('pub', 'page_published_at'):
             if field == 'pub' or story.get(field):
                 reason = _scope_intake_reason({'pub': story.get(field)}, cutoff, kind)
                 if reason:
                     return reason
+    if kind in events.verified.NOTES:
+        reason = events.verified.startup_reason(story)
+        if reason:
+            return reason
     return events.evidence_reason(kind, story)
+
+
+def limited_rollout(story):
+    if story.get('_feed_ramp'):
+        return True
+    return (events.verified.in_startup(story)
+            and primary_policy_event(story) in events.verified.NOTES)
 
 
 def korea_intake_reason(story):
@@ -730,7 +748,9 @@ def approval_stage_tokens(text):
 
 
 def event_conflicts(cur, old):
-    for prefix in ('stage_listing_', 'stage_corporate_', 'stage_approval_', 'reference_version_', 'reference_eip_', 'reference_bip_', 'event_lab_', 'event_spain_721_', 'subject_lab_'):
+    for prefix in ('stage_listing_', 'stage_corporate_', 'stage_approval_', 'stage_bill_', 'stage_pilot_',
+                   'stage_breach_', 'reference_version_', 'reference_eip_', 'reference_bip_', 'event_lab_',
+                   'event_spain_721_', 'subject_lab_'):
         a = {t for t in cur if t.startswith(prefix)}
         b = {t for t in old if t.startswith(prefix)}
         if a and b and a.isdisjoint(b):
