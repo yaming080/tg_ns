@@ -6946,6 +6946,7 @@ def main():
 
         import news_doori_x as doori_x
         from news_policy_events import repeated_announcement
+        from news_quality import limited_rollout
         from os import getenv
         live = POST_ENABLED and not INITIAL_RUN
         token = getenv("X_BEARER_TOKEN", "").strip() if live and getenv("DOORI_X_ENABLED") == "true" else ""
@@ -7098,8 +7099,9 @@ def main():
         x_deferred = []
         rollout_sent = False
         for story in new_stories:
-            if rollout_sent and story.get('_feed_ramp'):
-                log('[신규 매체] 첫날 합산 1건 발송 완료, 추가 유료 검토 생략')
+            limited = limited_rollout(story)
+            if rollout_sent and limited:
+                log('[초기 발송 제한] 첫날 신규 매체·신규 유형 합산 1건 처리, 추가 검토 생략 | ' + story.get('title', ''))
                 continue
             is_x = doori_x.is_doori(story)
             if is_x:
@@ -7170,13 +7172,13 @@ def main():
                 save_state(STATE_FILE, state)
                 record_publication()
                 x_sent = x_sent or is_x
-                rollout_sent = rollout_sent or bool(story.get('_feed_ramp'))
+                rollout_sent = rollout_sent or limited
                 log(f"Posted: {story['title']}")
             else:
                 log(f"Failed: {story['title']}")
                 if guard.uncertain:
                     x_sent = x_sent or is_x
-                    rollout_sent = rollout_sent or bool(story.get('_feed_ramp'))
+                    rollout_sent = rollout_sent or limited
                 if guard.cooldown:
                     log(f'[텔레그램 대기] {guard.cooldown}초 제한, 이번 회차 추가 발송 보류')
                     if token:

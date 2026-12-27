@@ -14,7 +14,7 @@ import news_korea_economy as korea
 import news_dec26_scope as institution
 import news_policy_events as events
 import news_team_reports as reports
-from news_quality import policy_event_intake_reason
+from news_quality import policy_event_intake_reason, primary_policy_event
 from news_quality import overnight_intake_reason, korea_intake_reason, institution_intake_reason
 from news_sources import new_source_reason
 from news_publisher_policy import excluded_story
@@ -479,6 +479,28 @@ REPORT_CAPTION_SPECS = {
     ),
     reports.REACTION: REPORT_PERSON_SPECS,
 }
+
+
+VERIFIED_TOPICS = {
+    events.verified.MONEY: ('한국은행', '중앙은행', '지급결제', '예금토큰', '디지털화폐', 'CBDC', '결제망', '프로젝트한강'),
+    events.verified.EXEC: ('계정', '영구정지', '동결', '고객확인', 'KYC', '출금', '본인인증'),
+    events.verified.SERVICE: ('예측시장', 'AI', '지갑', '결제', '송금', '수탁', '토큰화', '개인서버', '노드', 'XRPL'),
+    events.verified.STATUTE: ('상원', '하원', '의회', '채굴', '법안', '징역', '형사처벌', '시행령'),
+    events.verified.FINDINGS: ('거래소', '해킹', '보안', '조사', '핫월렛', 'AI', '해커'),
+}
+VERIFIED_CAPTION_SPECS = {
+    kind: tuple(EntitySpec('topic', label, (label,), priority=21) for label in labels)
+    for kind, labels in VERIFIED_TOPICS.items()
+}
+VERIFIED_CAPTION_SPECS[events.verified.EXEC] += (
+    EntitySpec('person', '허이', events.verified.PEOPLE['허이'], '#HeYi', 14),
+) + REPORT_PERSON_SPECS
+VERIFIED_CAPTION_SPECS[events.verified.SERVICE] += tuple(
+    spec for spec in REPORT_PERSON_SPECS if spec.label in events.verified.BUILDERS
+)
+VERIFIED_CAPTION_SPECS[events.verified.FINDINGS] += (
+    EntitySpec('org', '파리부', ('파리부', 'Paribu'), '#Paribu', 15),
+)
 
 
 INDUSTRY_CAPTION_SPECS = tuple(
@@ -1447,6 +1469,8 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, '심슨 정전·XRP 예언 루머: 사실 뉴스로 게시하지 않음'
     if nov25_excluded_claim(title):
         return True, '공식 확인 없는 엔비디아 XRP 매입 루머'
+    if events.verified.speculative_claim(title):
+        return True, '시세·베팅 전망 또는 미확인 의결·조사 결과'
     known_event = manual_post_reason(story)
     if known_event:
         return True, known_event
@@ -2076,6 +2100,7 @@ def _event_tokens(story: dict) -> set[str]:
     tokens |= _reference_tokens(raw)
     tokens |= approval_stage_tokens(title) or approval_stage_tokens(raw)
     tokens |= precise_event_tokens(story)
+    tokens |= events.verified.stage_tokens(title)
     if 'object_digital_asset_lab' in tokens:
         tokens |= {'subject_lab_' + _normalized_entity_token(spec.label)
                    for spec in ENTITY_SPECS if spec.kind == 'org'
@@ -2459,6 +2484,8 @@ def is_semantically_duplicate(
     title = _normalize_title(str(story.get("title", "") or ""))
     words = _title_words(title)
     signature = build_story_signature(story)
+    # Even short headlines without a usable signature can specify different votes.
+    current = _split_signature(signature) | events.verified.stage_tokens(story.get('title') or '')
     # Only historical titles have a fixed input. A candidate with the same
     # headline can carry different facts in its description or article text.
     if signature_by_title is None:
@@ -2467,7 +2494,10 @@ def is_semantically_duplicate(
         if old_title not in signature_by_title:
             signature_by_title[old_title] = build_story_signature({"title": old_title})
         old_signature = signature_by_title[old_title]
-        if event_conflicts(_split_signature(signature), _split_signature(old_signature)):
+        previous = _split_signature(old_signature)
+        if current:
+            previous |= events.verified.stage_tokens(old_title)
+        if event_conflicts(current, previous):
             continue
         old = _normalize_title(old_title)
         if title and old and SequenceMatcher(None, title, old).ratio() >= 0.91:
@@ -2914,20 +2944,20 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
         extra += KOREA_CAPTION_SPECS
     if institution.scope(title):
         extra += INSTITUTION_CAPTION_SPECS
-    event_kind = events.scope(title)
+    event_kind = primary_policy_event(story)
     if event_kind:
         extra += POLICY_EVENT_SPECS
     if event_kind in events.industry.PROOF:
         extra += INDUSTRY_CAPTION_SPECS
     if event_kind == events.GUARANTEE:
         extra += KOREA_CAPTION_SPECS
-    report_specs = REPORT_CAPTION_SPECS.get(event_kind, ())
+    report_specs = REPORT_CAPTION_SPECS.get(event_kind, ()) + VERIFIED_CAPTION_SPECS.get(event_kind, ())
     for spec in report_specs + ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
-        if event_kind == reports.REACTION and spec.label.upper() in ('CEO', 'CTO', 'CFO'):
+        if event_kind in (reports.REACTION, events.verified.EXEC) and spec.label.upper() in ('CEO', 'CTO', 'CFO'):
             continue
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
-        if spec.label == "암호화폐" and not tax_context and kind != overnight.MOBILE:
+        if spec.label == "암호화폐" and not tax_context and kind != overnight.MOBILE and event_kind not in VERIFIED_TOPICS:
             continue
         if spec.label.casefold() in FOOTER_ONLY_BODY_LABELS:
             continue
@@ -3370,13 +3400,18 @@ def build_message(story: dict) -> str:
     if _summary_is_market_only(market_summary) and not coverage_scope(story):
         _log(f"[전송전 지지선·시황 제외] {story.get('title', '')}")
         return ""
-    kind = events.scope(story.get('title') or '')
-    reason = reports.caption_reason(kind, story.get('title') or '', summary)
+    kind = primary_policy_event(story)
+    reason = (reports.caption_reason(kind, story.get('title') or '', summary)
+              or events.verified.caption_reason(kind, story.get('title') or '', summary))
     if reason:
         story['_preparation_reason'] = reason
         _log(f"[발언 검토 보류] {reason}")
         return ""
-    if (_summary_has_uncertain_claim(summary)
+    # Only the name of the newly released product is exempt, never a price prediction.
+    checked_summary = summary
+    if kind == events.verified.SERVICE:
+        checked_summary = re.sub(events.verified.PREDICTION, '거래서비스', summary, flags=re.I)
+    if (_summary_has_uncertain_claim(checked_summary)
         and kind != reports.REACTION
         and not attributed_view_scope_reason(str(story.get('title', '') or ''))
         and not institutional_research_scope_reason(story)
@@ -3396,6 +3431,9 @@ def build_message(story: dict) -> str:
         return ""
     summary, selected = _inject_inline_tags(summary, story)
     summary = fix_hashtag_particles(summary)
+    if kind in VERIFIED_TOPICS and not selected:
+        story['_preparation_reason'] = '주요 기관·인물·정책의 본문 태그 확인 필요'
+        return ""
     if doori_x.is_doori(story):
         if not selected or re.search(r'https?://|t\.me/|팔로우하기', summary, re.I):
             return ""
