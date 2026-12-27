@@ -34,6 +34,31 @@ class CrossSourceConfirmedEvents(unittest.TestCase):
         for title, old in ((KO, EN), (EN, KO), (ES, ES_OLD), (ES_OLD, ES)):
             self.assertTrue(e.is_semantically_duplicate(story(title), [''], [old]))
 
+    def test_reuse_history_including_empty_signatures_and_detect_new_titles(self):
+        history = ['Unrelated headline']
+        cache = {}
+        candidate = story(KO)
+        with patch.object(e, 'build_story_signature', wraps=e.build_story_signature) as build:
+            self.assertFalse(e.is_semantically_duplicate(candidate, [], history, cache))
+            self.assertEqual(cache, {history[0]: ''})
+            history.append(EN)
+            self.assertTrue(e.is_semantically_duplicate(candidate, [], history, cache))
+            self.assertTrue(e.is_semantically_duplicate(candidate, [], history, cache))
+        historical = [c.args[0]['title'] for c in build.call_args_list if set(c.args[0]) == {'title'}]
+        self.assertEqual(historical, history)
+        self.assertNotIn(KO, cache)
+
+    def test_same_headline_with_new_evidence_rechecks_candidate(self):
+        cache = {}
+        title = 'Morgan Stanley launches digital asset lab'
+        old = title + ' in Korea'
+        first = story(title, desc='The project launches in Japan')
+        second = story(title, desc='The project launches in Korea')
+        with patch.object(e, 'build_story_signature', wraps=e.build_story_signature) as build:
+            self.assertFalse(e.is_semantically_duplicate(first, [], [old], cache))
+            self.assertTrue(e.is_semantically_duplicate(second, [], [old], cache))
+        self.assertEqual([c.args[0] for c in build.call_args_list], [first, {'title': old}, second])
+
     def test_old_partial_signature_does_not_require_state_reset(self):
         legacy = 'action_launch | entity_assetlab | entity_모건스탠리 | entity_토큰화'
         self.assertTrue(e.is_semantically_duplicate(story(KO), [legacy], [EN]))

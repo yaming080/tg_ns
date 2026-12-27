@@ -2452,14 +2452,21 @@ def is_semantically_duplicate(
     story: dict,
     seen_signatures: list[str],
     seen_titles: list[str],
+    signature_by_title: dict[str, str] | None = None,
 ) -> bool:
     if requires_contextual_comparison(story):
         return False  # Final source-backed event comparison is mandatory.
     title = _normalize_title(str(story.get("title", "") or ""))
     words = _title_words(title)
     signature = build_story_signature(story)
+    # Only historical titles have a fixed input. A candidate with the same
+    # headline can carry different facts in its description or article text.
+    if signature_by_title is None:
+        signature_by_title = {}
     for old_title in seen_titles:
-        old_signature = build_story_signature({"title": old_title})
+        if old_title not in signature_by_title:
+            signature_by_title[old_title] = build_story_signature({"title": old_title})
+        old_signature = signature_by_title[old_title]
         if event_conflicts(_split_signature(signature), _split_signature(old_signature)):
             continue
         old = _normalize_title(old_title)
@@ -2473,11 +2480,9 @@ def is_semantically_duplicate(
             if len(shared) >= 5 and len(shared) / max(1, len(union)) >= 0.64:
                 _log(f"[제목사건중복 제외] shared={shared}")
                 return True
-        if signature:
-            old_signature = build_story_signature({"title": old_title})
-            if old_signature and _same_event(signature, old_signature):
-                _log(f"[과거제목 의미중복 제외] {signature} <> {old_signature}")
-                return True
+        if signature and old_signature and _same_event(signature, old_signature):
+            _log(f"[과거제목 의미중복 제외] {signature} <> {old_signature}")
+            return True
 
     if not signature:
         return False

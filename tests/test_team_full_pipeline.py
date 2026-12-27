@@ -143,7 +143,11 @@ class PublicationLatency(unittest.TestCase):
         main = [n for n in ast.parse(path.read_text('utf8')).body if isinstance(n,ast.FunctionDef) and n.name=='main'][-1]
         events=[]; state={'posted':{}}
         stories=[dict(title=t,url='https://example.com/'+t,pub=datetime.now(timezone.utc).isoformat()) for t in ('first','second')]
-        def compare(s,*_): events.append('compare '+s['title']);return False
+        batches = []
+        def compare(s, signatures, titles, signature_by_title):
+            batches.append(signature_by_title)
+            events.append('compare ' + s['title'])
+            return False
         def prepare(s,*_,**kw): events.append('prepare '+s['title']);return dict(status='ready',caption=s['title'],image='image',attempts=[])
         def send(*args): events.append('send '+args[3]);return True
         ns=dict(log=lambda _:None,STATE_FILE='',load_state=lambda _:state,save_state=lambda *_:None,
@@ -155,8 +159,13 @@ class PublicationLatency(unittest.TestCase):
                 OPENAI_MODEL='mock',TELEGRAM_BOT_TOKEN='mock',TELEGRAM_CHANNEL_ID='mock',send_reviewed_photo=send,
                 update_posted=lambda *_:None,remember_context=lambda *_:None,time=SimpleNamespace(sleep=lambda _:None))
         exec(compile(ast.Module(body=[main],type_ignores=[]),str(path),'exec'),ns)
-        with patch('news_resume.select_resume_candidates',return_value=stories): ns['main']()
-        self.assertEqual(events,['compare first','prepare first','send first','compare second','prepare second','send second'])
+        with patch('news_resume.select_resume_candidates', return_value=stories):
+            ns['main']()
+            ns['main']()
+        self.assertEqual(events,['compare first','prepare first','send first','compare second','prepare second','send second'] * 2)
+        self.assertIs(batches[0], batches[1])
+        self.assertIs(batches[2], batches[3])
+        self.assertIsNot(batches[0], batches[2])
 
 
 if __name__ == '__main__': unittest.main()

@@ -6996,6 +6996,8 @@ def main():
 
         def candidate_stories():
             accepted_count = 0
+            # Shared only for this batch. Never persist a duplicate verdict.
+            signature_by_title: dict[str, str] = {}
             # News candidates go first so a rejected social post cannot reserve
             # a title or event ahead of a report from an established source.
             for s in sorted(filtered, key=doori_x.is_doori):
@@ -7032,7 +7034,7 @@ def main():
                     log(f"[제목/URL중복 제외] {title}")
                     continue
 
-                if is_semantically_duplicate(s, seen_signatures, seen_titles):
+                if is_semantically_duplicate(s, seen_signatures, seen_titles, signature_by_title):
                     log(f"[의미중복 제외] {title}")
                     log(f"  └ 정규화제목: {norm_title}")
                     log(f"  └ 시그니처: {signature}")
