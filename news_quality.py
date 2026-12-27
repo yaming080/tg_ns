@@ -426,7 +426,7 @@ def institution_intake_reason(story):
 
 def primary_policy_event(story):
     kind = events.scope(story.get('title') or '')
-    if kind in events.verified.NOTES and channel_scope_reason(story) != kind:
+    if kind in events.ROLLOUT and channel_scope_reason(story) != kind:
         return ''  # An earlier route already governs this headline.
     return kind
 
@@ -436,15 +436,15 @@ def policy_event_intake_reason(story):
     if not kind:
         return ''
     # Apply the new intake date only to newly eligible headlines.
-    if kind in events.verified.NOTES or channel_scope_reason(story) == kind:
+    if kind in events.ROLLOUT or channel_scope_reason(story) == kind:
         cutoff = events.enabled_at(kind)
         for field in ('pub', 'page_published_at'):
             if field == 'pub' or story.get(field):
                 reason = _scope_intake_reason({'pub': story.get(field)}, cutoff, kind)
                 if reason:
                     return reason
-    if kind in events.verified.NOTES:
-        reason = events.verified.startup_reason(story)
+    if kind in events.ROLLOUT:
+        reason = events.verified.startup_reason(story, since=events.enabled_at(kind))
         if reason:
             return reason
     return events.evidence_reason(kind, story)
@@ -453,8 +453,8 @@ def policy_event_intake_reason(story):
 def limited_rollout(story):
     if story.get('_feed_ramp'):
         return True
-    return (events.verified.in_startup(story)
-            and primary_policy_event(story) in events.verified.NOTES)
+    kind = primary_policy_event(story)
+    return kind in events.ROLLOUT and events.verified.in_startup(story, since=events.enabled_at(kind))
 
 
 def korea_intake_reason(story):
