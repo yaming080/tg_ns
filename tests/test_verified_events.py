@@ -122,6 +122,16 @@ class VerifiedEventTests(unittest.TestCase):
                 self.assertFalse(v.scope(title))
                 self.assertFalse(ed.matches_keywords(self.row(title), [], [], []))
 
+    def test_report_uses_the_same_operators_surname_in_the_next_sentence(self):
+        article = ('David Schwartz built his own XRP Ledger server, which handles 32,000 messages per second. '
+                   'On Sunday, Schwartz reported that hundreds of servers connected to it.')
+        self.assertFalse(v.evidence_reason(v.SERVICE, SERVER, article))
+        for text in (article.replace('David Schwartz', 'Someone'),
+                     article.replace('Schwartz reported', 'Buterin reported'),
+                     article.replace('Schwartz reported', 'a commentator reported'),
+                     article.replace('On Sunday,', 'Another unrelated story intervened. On Sunday,')):
+            self.assertTrue(v.evidence_reason(v.SERVICE, SERVER, text))
+
     def test_six_prohibited_publishers_still_block_approved_topics_and_citations(self):
         for domain in ('dstreet.io', 'coindeskkorea.com', 'decenter.kr', 'joind.io',
                        'blockmedia.co.kr', 'theblockpost.com'):

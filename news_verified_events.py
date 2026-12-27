@@ -84,10 +84,10 @@ NETWORKS = {
     'cardano': r'카르다노|카다노|\bCardano\b',
 }
 OWN = r'개인|직접|자체|자신의|\b(?:personal|own|self.hosted)\b'
-SERVER = r'서버|노드|허브|\b(?:server|node|hub)\b'
+SERVER = r'서버|노드|허브|\b(?:server|node|hub)s?\b'
 BUILT = r'구축|설치|운영|가동|\b(?:built|running|runs|deployed|set up|operates)\b'
 RATE = (r'초당\s*[\d,.]+(?:만|천)?\s*[\d,]*\s*(?:개|건|회|메시지|트랜잭션)|'
-        r'\b[\d,.]+\s+(?:messages|transactions|requests)\s+(?:a|per|each)\s+second\b')
+        r'\b[\d,.]+\s+(?:peer\s+)?(?:messages|transactions|requests)\s+(?:a|per|each)\s+second\b')
 
 CRYPTO = ASSET + r'|스테이블\s*코인|블록체인|\b(?:stablecoins?|blockchain)\b'
 MINING = r'채굴|\b(?:mining|miners?)\b'
@@ -254,6 +254,25 @@ def _same_subject(table, title, body):
     return not names or bool(names & _labels(table, body))
 
 
+def _attributed_server_result(title, body):
+    # A report can introduce the operator in full and attribute the result
+    # in the very next sentence using a surname. Never match a surname alone.
+    actions = SAYS + r'|\breported\b'
+    parts = re.split(r'(?<=[.!?])\s+|\n+', body)
+    for name in reports._hits(title, BUILDERS):
+        full = BUILDERS[name]
+        if _linked(body, full.pattern, actions, SERVER + '|' + RATE):
+            return True
+        surname = reports.PEOPLE[name][0].split()[-1]
+        for introduction, quote in zip(parts, parts[1:]):
+            if (full.search(introduction) and _all(introduction, SERVER, OWN, BUILT)
+                    and not has(DENIED, introduction + ' ' + quote)
+                    and has(rf'(?:^|,\s*){re.escape(surname)}\s+(?:reported|said|wrote|explained)\b', quote)
+                    and has(SERVER + '|' + RATE + r'|\b(?:peer|connection)s?\b', quote)):
+                return True
+    return False
+
+
 def evidence_reason(kind, title, body):
     if has(DENIED, body[:340]):
         return '원문이 조치 또는 발표를 부인함'
@@ -272,9 +291,8 @@ def evidence_reason(kind, title, body):
             return '원문에 거래소 책임자 발언 근거 부족'
     if kind == SERVICE:
         if _operating_result(title):
-            builders = reports._hits(title, BUILDERS)
             if (not _same_subject(NETWORKS, title, body) or not _all(body, OWN, SERVER, RATE)
-                    or not _linked(body, '|'.join(BUILDERS[n].pattern for n in builders), SAYS)
+                    or not _attributed_server_result(title, body)
                     or not _linked(body, SERVER, RATE)):
                 return '직접 운영한 개인 장비의 발언·실측 근거 부족'
             return ''
