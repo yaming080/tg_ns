@@ -105,7 +105,7 @@ jobs:
           MATCH = {
               428: (r'RLUSD|리플\s*(?:USD|달러)', r'결제|송금|거래\s*건수|payment|159\s*%'),
               6: (r'구글|딥마인드|제미나이|제미니|google|deepmind|gemini', r'암호\s*(?:체계|기술|해독|해제|해독|보호)|암호화|보안\s*조치|encryption|safeguard'),
-              260: (r'\bMiCA\b|미카|ESMA|유럽증권시장감독청', r'백서|링크|등록.{0,20}(?:오류|누락)|white.?paper|register'),
+              260: (r'\bMiCA\b|미카|ESMA|유럽증권시장감독청', r'백서|링크|등록|white.?paper|register', r'오류|잘못|누락|문제|먹통|깨진|끊|열리지|확인 불가|faulty|wrong|broken|cracks|error|missing'),
               175: (r'소액\s*해외\s*송금|송금업체|모인|MOIN\b', r'자금\s*세탁|AML\b|금감원|금융감독원|검사'),
               46: (r'미국|미\s*재무부|미\s*연방|U\.?S\.?|미\s*국가', r'국가\s*(?:부채|채무)|연방.{0,10}부채|국가채무|national debt|40[.조]|41\s*조'),
           }
