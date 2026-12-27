@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   publish:
-    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-missed-1228' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080'
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-team-1228' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -44,48 +44,48 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 1028,
-              "title": "한은 \"내년 지급결제 인프라 고도화…예금토큰 상용화 기반 마련\"",
-              "url": "https://bloomingbit.io/feed/news/127423",
-              "pub": "2026-12-27T04:46:24+00:00",
-              "photo": "https://media.bloomingbit.io/news/5dbb5af7-a7f6-4fdb-819a-a1099c75bea0.webp",
-              "sha": "73bcd80b2b2fb4782216bdc02b02180b93dff6c1694133754c4465f9a438a4db",
-              "body": "#한국은행, 2027년 #예금토큰 실거래 실험과 국고금 집행 시범사업을 단계적으로 확대할 계획\n\n• #프로젝트한강 후속 실험을 통해 예금토큰과 기관용 #디지털화폐 도입을 위한 기술적·제도적 기반을 마련할 방침",
-              "tags": "#BankOfKorea"
+              "id": 151,
+              "title": "글로벌 RWA 시장 400억弗 돌파…1년새 2배 컸다",
+              "url": "https://bloomingbit.io/feed/news/127427",
+              "pub": "2026-12-27T06:54:08+00:00",
+              "photo": "https://media.bloomingbit.io/news/0b033cb1-3703-4d70-a471-87f57ce5ac94.webp",
+              "sha": "3cd5efcf72704dcffe2406288ea5de0563872f737b31cd586da867aeb82f950b",
+              "body": "글로벌 #실물연계자산(#RWA) 시장 규모, 1년 새 약 89% 늘어 429억 달러 기록\n\n• #크립토랭크 집계에 따르면 12월 25일 기준 #토큰화 채권이 약 206억 달러로 전체의 48%를 차지\n\n• 사모대출은 약 90억 달러로 전체의 21%를 차지",
+              "tags": "#CryptoRank"
             },
             {
-              "id": 913,
-              "title": "허이 바이낸스 공동CEO \"영구정지 계정, 대부분 고위험 주소·행위와 연관\"",
-              "url": "https://bloomingbit.io/feed/news/127431",
-              "pub": "2026-12-27T08:25:52+00:00",
-              "photo": "https://media.bloomingbit.io/news/f559a0fc-c561-4a70-847e-71f8e0ec4e1d.webp?w=800",
-              "sha": "a297b378cbfb1346166615cc3e34043b58b682502fe34105877fa7a7fa5d8896",
-              "body": "#바이낸스 공동 CEO #허이, 계정 #영구정지 사례 대부분이 고위험 지갑 주소나 고위험 행위와 관련 있다고 설명\n\n• 고객확인(#KYC) 인증 정보 매매, 타인 명의 계정 사용, 허위 주소 등록 등을 예로 듦\n\n• 거래가 가능한 상태에서 추가 자료를 요청하는 건 주로 규제 요건을 충족하기 위한 절차라고 밝힘",
-              "tags": "#HeYi #Binance"
+              "id": 93,
+              "title": "'Exactly What Satoshi Designed': Scaramucci Explains Bitcoin's Built-In Shock Absorber",
+              "url": "https://u.today/exactly-what-satoshi-designed-scaramucci-explains-bitcoins-built-in-shock-absorber",
+              "pub": "2026-12-27T08:55:19+00:00",
+              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/23423423423423423.png",
+              "sha": "58203f582a2de174a2c954ab8664c1a421706527c41f44f14a375f6877a173eb",
+              "body": "#스카이브릿지캐피털 창업자 #앤서니스카라무치, 비트코인 #채굴 난이도 조정이 채굴 업계의 충격을 완화한다고 평가\n\n• 일부 채굴자가 장비 가동을 멈춰 난이도가 낮아지면 남은 채굴자들은 같은 전력으로 블록을 찾을 확률이 높아진다고 설명",
+              "tags": "#AnthonyScaramucci"
             },
             {
-              "id": 1172,
-              "title": "Ripple’s David Schwartz Built His Own XRP Ledger Server, Now It Handles 32,000 Messages a Second",
-              "url": "https://u.today/ripples-david-schwartz-built-his-own-xrp-ledger-server-now-it-handles-32000-messages-a-second",
-              "pub": "2026-12-27T13:24:45+00:00",
-              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/digital-art-xrp-logo-symbol-Depositphotos_453484730_L%20%283%29.jpg",
-              "sha": "3b4852cc99a944d82435bb6b96815113ad0f7ab7126d8d3b6ba4d5f6d38ea76d",
-              "body": "#리플 명예 최고기술책임자 #데이비드슈워츠, 직접 구축한 #XRP레저 서버가 초당 3만 2,000건의 메시지를 처리한다고 밝힘\n\n• 다른 서버 600대 이상과 동시에 연결된 개인 서버의 통신량으로, 원장 전체의 초당 거래 건수와는 다른 수치",
-              "tags": "#DavidSchwartz #XRPL"
+              "id": 70,
+              "title": "Solana Co-Founder Shares 2027 Predictions: No Fed Rate Cuts and $1 Trillion for Stablecoins",
+              "url": "https://u.today/solana-co-founder-shares-2027-predictions-no-fed-rate-cuts-and-1-trillion-for-stablecoins",
+              "pub": "2026-12-27T10:37:15+00:00",
+              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/2342421432_0.jpg",
+              "sha": "46aacefddb8ee36877854c6afb3bb603c432be79ce0b8aacdae157c8b63b5993",
+              "body": "#솔라나 공동창업자 #아나톨리야코벤코, 미국 #연준 의 2027년 금리 인하 가능성을 낮게 평가\n\n• #스테이블코인 시장 규모가 1조 달러에 이를 것이라는 기존 전망도 유지",
+              "tags": "#AnatolyYakovenko #Solana"
             }
           ]
           MATCH = {
-              1028: (r'한국은행|(?<![가-힣])한은(?!행)|Bank of Korea|\bBOK\b|한강|Hangang', r'예금\s*토큰|기관용\s*디지털|실거래|국고금|지급결제|deposit tokens?|pilot|payment infrastructure'),
-              913: (r'허\s*이|바이낸스|He Yi|Yi He|Binance', r'영구\s*정지|계정.{0,16}(?:정지|동결|차단)|고위험\s*주소|permanent\w* (?:ban|suspen)|account (?:ban|restriction)'),
-              1172: (r'슈워츠|Schwartz|XRP\s*레저|XRPL|XRP Ledger', r'개인\s*서버|32,?000|3만\s*2,?000|3만\s*2천|서버.{0,20}메시지|peer messages')
+              151: (r'실물\s*(?:연계\s*)?자산|RWA\b|real.world assets?|토큰화.{0,6}(?:자산|채권)',r'42[,.]?9\s*(?:억|billion|B\b)|89\s*%|크립토랭크|CryptoRank|400억.{0,12}돌파'),
+              93: (r'스카라무치|스카이브릿지|Scaramucci|SkyBridge',r'채굴|난이도|해시레이트|완충|충격|설계|mining|miners|difficulty|shock absorber'),
+              70: (r'야코벤코|야코뱅코|Yakovenko|솔라나.{0,10}(?:공동|창업|설립)|Solana.{0,12}founder',r'스테이블\s*코인.{0,30}1조|1조.{0,15}스테이블|연준|피벗|금리|fed\b|1\s*(?:trillion|t)\b|stablecoin.{0,20}forecast')
           }
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime(2026,12,27,19,0,tzinfo=timezone.utc):
+              if datetime.now(timezone.utc) >= datetime(2026,12,27,22,0,tzinfo=timezone.utc):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
-              if not live or max(int(key.split('/')[-1]) for key in live)<168655:
+              if not live or max(int(key.split('/')[-1]) for key in live)<168658:
                   raise RuntimeError('Channel history unavailable or stale')
               if channel.already_linked(row,posted,live) or repeated_announcement(row, posted, live, row['body']):
                   return True
@@ -120,7 +120,7 @@ jobs:
               for attempt in range(3):
                   try:
                       live=channel.channel_history()
-                      if live and max(int(k.split('/')[-1]) for k in live)>=168655:
+                      if live and max(int(k.split('/')[-1]) for k in live)>=168658:
                           return live
                   except Exception as exc:
                       print('Channel read unavailable',type(exc).__name__)
@@ -131,7 +131,7 @@ jobs:
               check_time()
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[1028,913,1172]
+              assert attempt=='1' and [p['id'] for p in POSTS]==[151,93,70]
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Do not interrupt a pending run')
               state=guard.read_json(guard.STATE)
