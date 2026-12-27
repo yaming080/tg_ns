@@ -482,6 +482,9 @@ REPORT_CAPTION_SPECS = {
 
 
 VERIFIED_TOPICS = {
+    events.insights.SIZE: ('실물연계자산', '실물자산', 'RWA', '토큰화', '국채', '채권', '사모대출', '펀드'),
+    events.insights.EXPLANATION: ('채굴', '난이도', '지갑', '결제', '수탁', '규제', '검증', '보안'),
+    events.insights.OUTLOOK: ('연준', '토큰화', '실물연계자산', 'RWA', '국채', '채권', '펀드'),
     events.verified.MONEY: ('한국은행', '중앙은행', '지급결제', '예금토큰', '디지털화폐', 'CBDC', '결제망', '프로젝트한강'),
     events.verified.EXEC: ('계정', '영구정지', '동결', '고객확인', 'KYC', '출금', '본인인증'),
     events.verified.SERVICE: ('예측시장', 'AI', '지갑', '결제', '송금', '수탁', '토큰화', '개인서버', '노드', 'XRPL'),
@@ -492,6 +495,17 @@ VERIFIED_CAPTION_SPECS = {
     kind: tuple(EntitySpec('topic', label, (label,), priority=21) for label in labels)
     for kind, labels in VERIFIED_TOPICS.items()
 }
+VERIFIED_CAPTION_SPECS[events.insights.SIZE] += (
+    EntitySpec('org', '크립토랭크', ('CryptoRank', '크립토랭크'), '#CryptoRank', 18),
+)
+for _kind in (events.insights.EXPLANATION, events.insights.OUTLOOK):
+    VERIFIED_CAPTION_SPECS[_kind] += tuple(
+        EntitySpec('person', name, aliases, '#' + aliases[0].replace(' ', ''), 14)
+        for name, aliases in events.insights.PEOPLE.items()
+    ) + (
+        EntitySpec('org', '스카이브릿지캐피털', ('SkyBridge Capital', '스카이브릿지캐피털', '스카이브리지캐피털'), '#SkyBridge', 17),
+        EntitySpec('org', '솔라나', ('Solana', '솔라나'), '#Solana', 16),
+    )
 VERIFIED_CAPTION_SPECS[events.verified.EXEC] += (
     EntitySpec('person', '허이', events.verified.PEOPLE['허이'], '#HeYi', 14),
 ) + REPORT_PERSON_SPECS
@@ -575,6 +589,14 @@ INSTITUTIONAL_CAPTION_SPECS = (
 )
 
 
+RATE_COMMENTARY_PATTERNS = (
+    r"\b(?:fed|federal reserve)\b.{0,100}\b(?:rate path|rate hike|rate cut|"
+    r"basis points?|bps?|probability|odds|hawkish|dovish)\b",
+    r"\b(?:rate hike|rate cut|probability|odds|hawkish|dovish)\b.{0,100}"
+    r"\b(?:fed|federal reserve)\b",
+    r"(?:연준|미국\s*금리).{0,90}(?:동결|인상|인하|확률|가능성|매파|비둘기파|bp)",
+    r"(?:동결|인상|인하)\s*(?:확률|가능성).{0,60}(?:연준|금리)",
+)
 EXCLUDED_MARKET_CONTENT_PATTERNS = (
     # Derivatives positioning and open-interest cards.
     r"\bopen\s+interest\b",
@@ -602,12 +624,7 @@ EXCLUDED_MARKET_CONTENT_PATTERNS = (
     r"\b(?:price|range|zone|level)\b.{0,70}\b(?:resistance|support)\b",
     r"(?<![a-z])(?:\d+\s*(?:일|주)?\s*)?EMA(?![a-z])|이동평균선|피보나치|되돌림|저항(?:선|대|구간|을)|"
     r"강제\s*청산|가격\s*구간|변동성.{0,20}(?:집중|확대)",
-    r"\b(?:fed|federal reserve)\b.{0,100}\b(?:rate path|rate hike|rate cut|"
-    r"basis points?|bps?|probability|odds|hawkish|dovish)\b",
-    r"\b(?:rate hike|rate cut|probability|odds|hawkish|dovish)\b.{0,100}"
-    r"\b(?:fed|federal reserve)\b",
-    r"(?:연준|미국\s*금리).{0,90}(?:동결|인상|인하|확률|가능성|매파|비둘기파|bp)",
-    r"(?:동결|인상|인하)\s*(?:확률|가능성).{0,60}(?:연준|금리)",
+    *RATE_COMMENTARY_PATTERNS,
     # Old proposals without a current vote, launch, approval, or adoption.
     r"\b(?:proposed|proposal)\b.{0,130}\b(?:in\s+20\d{2}|not yet decided|"
     r"undecided|no decision|adoption remains uncertain)\b",
@@ -1551,7 +1568,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         # The quote can cite a moving average in passing. A trend headline,
         # other excluded metrics and chart-driven briefs stay subject to review.
         chart_text = title + '\n' + re.sub(r'이동평균선|\bmoving average\b', '', chart_text, flags=re.I)
-    if _matches(chart_text, EXCLUDED_MARKET_CONTENT_PATTERNS):
+    if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     if _matches(raw, LOW_VALUE_MARKET_METRIC_PATTERNS):
         return True, "거래소 수급·거래량·보유량 단순 지표"
@@ -2953,13 +2970,17 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
         extra += KOREA_CAPTION_SPECS
     report_specs = REPORT_CAPTION_SPECS.get(event_kind, ()) + VERIFIED_CAPTION_SPECS.get(event_kind, ())
     for spec in report_specs + ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
-        if event_kind in (reports.REACTION, events.verified.EXEC) and spec.label.upper() in ('CEO', 'CTO', 'CFO'):
+        if event_kind in (reports.REACTION, events.verified.EXEC, events.insights.EXPLANATION,
+                          events.insights.OUTLOOK) and spec.label.upper() in ('CEO', 'CTO', 'CFO'):
             continue
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
         if spec.label == "암호화폐" and not tax_context and kind != overnight.MOBILE and event_kind not in VERIFIED_TOPICS:
             continue
         if spec.label.casefold() in FOOTER_ONLY_BODY_LABELS:
+            continue
+        # Standalone metal tags must not turn the particle after a new tag into #은.
+        if spec.label in ('은', '금') and not _has_precious_metal_context(raw, {'금': 'gold', '은': 'silver'}[spec.label]):
             continue
         if spec.label in seen:
             continue
@@ -3373,11 +3394,16 @@ publish=true일 때 body_entities 배열에 요약 본문에 실제로 쓰인 �
     return approved
 
 
-def _summary_is_market_only(summary: str) -> bool:
-    return _matches(summary, TECHNICAL_SUMMARY_PATTERNS) or _matches(
-        summary,
-        EXCLUDED_MARKET_CONTENT_PATTERNS,
-    )
+def _excluded_market_content(story, text):
+    patterns = EXCLUDED_MARKET_CONTENT_PATTERNS
+    if (primary_policy_event(story) == events.insights.OUTLOOK
+            and events.insights.accompanying_rates(story.get('title') or '', text)):
+        patterns = tuple(p for p in patterns if p not in RATE_COMMENTARY_PATTERNS)
+    return _matches(text, patterns)
+
+
+def _summary_is_market_only(summary: str, story=None) -> bool:
+    return _matches(summary, TECHNICAL_SUMMARY_PATTERNS) or _excluded_market_content(story or {}, summary)
 
 
 def build_message(story: dict) -> str:
@@ -3397,11 +3423,12 @@ def build_message(story: dict) -> str:
         _log(f"[전송전 제외:{outside}] {story.get('title', '')}")
         return ""
     market_summary = overnight.market_check_text(overnight.scope(story.get('title') or ''), summary)
-    if _summary_is_market_only(market_summary) and not coverage_scope(story):
+    if _summary_is_market_only(market_summary, story) and not coverage_scope(story):
         _log(f"[전송전 지지선·시황 제외] {story.get('title', '')}")
         return ""
     kind = primary_policy_event(story)
     reason = (reports.caption_reason(kind, story.get('title') or '', summary)
+              or events.insights.caption_reason(kind, story.get('title') or '', story.get('article_text') or '', summary)
               or events.verified.caption_reason(kind, story.get('title') or '', summary))
     if reason:
         story['_preparation_reason'] = reason
@@ -3412,7 +3439,7 @@ def build_message(story: dict) -> str:
     if kind == events.verified.SERVICE:
         checked_summary = re.sub(events.verified.PREDICTION, '거래서비스', summary, flags=re.I)
     if (_summary_has_uncertain_claim(checked_summary)
-        and kind != reports.REACTION
+        and kind not in (reports.REACTION, events.insights.OUTLOOK)
         and not attributed_view_scope_reason(str(story.get('title', '') or ''))
         and not institutional_research_scope_reason(story)
         and not coverage_scope(story)

@@ -225,21 +225,23 @@ def scope(title):
     return ''
 
 
-def in_startup(story):
+def in_startup(story, *, since=None):
+    since = since or ENABLED_AT
     stamp = publication_time(story)
-    return bool(stamp and ENABLED_AT < stamp <= ENABLED_AT + STARTUP)
+    return bool(stamp and since < stamp <= since + STARTUP)
 
 
-def startup_reason(story, now=None):
+def startup_reason(story, now=None, *, since=None):
+    since = since or ENABLED_AT
     now = now or datetime.now(timezone.utc)
-    if now < ENABLED_AT:
+    if now < since:
         return '신규 심사 유형 적용 시각 전'
     for field in ('pub', 'page_published_at'):
         stamp = publication_time({'pub': story.get(field)})
         if stamp and stamp > now + timedelta(minutes=5):
             return '신규 심사 유형 발행 시각이 미래임'
-        if stamp and ENABLED_AT < stamp <= ENABLED_AT + STARTUP:
-            if now - stamp > FRESH or now > ENABLED_AT + STARTUP:
+        if stamp and since < stamp <= since + STARTUP:
+            if now - stamp > FRESH or now > since + STARTUP:
                 return '신규 심사 유형 초기 보류분 재발송 방지'
     return ''
 
