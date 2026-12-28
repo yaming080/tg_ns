@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair1]
+        options: [pair2]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,39 +51,39 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 1,
-              "body": "#고팍스, 보안 위협으로 중단했던 일부 #가상자산 입출금과 매매 서비스 재개\n\n• 12월 28일 매도 주문부터 다시 받고, 원화마켓에서는 비트코인과 #XRP 등 8종의 매수 주문도 재개함",
-              "tags": "#Gopax",
-              "title": "고팍스, 한 달여 만에 가상자산 입출금·매도 주문 재개",
-              "url": "https://news.kbs.co.kr/news/view.do?ncd=8749732",
-              "photo": "https://news.kbs.co.kr/data/news/2026/12/28/20261228_ePxuE2.jpg",
-              "sha": "340cfd39365cd88dcd8a2a6e75afb53b39415df3eef04cf2ed2c020c2adf29de",
-              "pub": "2026-12-28T16:18:30+09:00",
+              "id": 3,
+              "body": "#금융위원회, 금융권의 #양자내성암호 전환을 단계적으로 추진\n\n• 전자금융공동망과 대형 금융사의 #인터넷뱅킹 · #카드결제 시스템부터 적용할 계획",
+              "tags": "#PQC",
+              "title": "금융권, 양자컴퓨터 해킹 막는 새 암호 기술 도입…대형사부터 적용",
+              "url": "https://news.kbs.co.kr/news/view.do?ncd=8749676",
+              "photo": "https://news.kbs.co.kr/data/news/2026/12/28/20261228_udU8Zn.jpg",
+              "sha": "8273800a64e88b54ce5beeb7eae00ebe860dda0fdc441d2f0e848174fd0bd642",
+              "pub": "2026-12-28T15:00:23+09:00",
               "topic": [
-                "고팍스|gopax",
-                "재개|정상화|다시.{0,7}(열|받|시작)|복구|resume|reopen|restor",
-                "매매|거래|입출금|매수|매도|trading|withdraw|deposit"
+                "금융위|금융당국|금감원|금융감독원|전자금융공동망|인터넷.?뱅킹|카드.?결제|financial (?:services commission|regulator)|banking system|금융권.{0,26}(?:전환|의무화)",
+                "양자|PQC|quantum",
+                "내성.?암호|공동망|카드.?결제|인터넷.?뱅킹|전환|cryptograph|migration"
               ]
             },
             {
-              "id": 2,
-              "body": "#재정경제부 와 #한국은행, #국민연금 과 650억 달러 한도의 #외환스와프 계약을 2027년 말까지 1년 연장하기로 합의\n\n• 국민연금이 해외투자에 필요한 달러를 외환시장에서 직접 사는 대신 외환당국에 원화를 맡기고 빌리는 방식",
-              "tags": "#BankOfKorea #NPS",
-              "title": "외환당국, 국민연금과 외환 스와프 1년 연장",
-              "url": "https://news.kbs.co.kr/news/view.do?ncd=8749668",
-              "photo": "https://news.kbs.co.kr/data/news/2026/12/28/20261228_dDl9xV.jpg",
-              "sha": "d9cb9ff21ae71638245b18e39e551197fadb78fb1abb6a3a08af77c7cf546258",
-              "pub": "2026-12-28T14:39:33+09:00",
+              "id": 4,
+              "body": "#한국은행, 2027년에도 #물가상승률 이 상당 기간 목표치인 2%를 웃돌 것으로 전망\n\n• 고유가로 인한 비용 부담에 소비 회복에 따른 수요 압력까지 더해졌다고 설명\n\n• 물가 안정을 위해 경제 상황을 종합적으로 고려해 #기준금리 를 결정하겠다고 밝힘",
+              "tags": "#BankOfKorea",
+              "title": "한은 “상당 기간 물가상승률 2% 웃돌 것”",
+              "url": "https://news.kbs.co.kr/news/view.do?ncd=8749007",
+              "photo": "https://news.kbs.co.kr/data/news/title_image/newsmp4/news12/2026/12/27/50_8749007.jpg",
+              "sha": "206a9f4fc98c89893bcec0d124fc8af1399b9801c1b575cad4986979e4836d0b",
+              "pub": "2026-12-27T12:04:43+09:00",
               "topic": [
-                "국민연금|national.?pension|\\bnps\\b",
-                "스[와왑]프?|swap",
-                "연장|재계약|갱신|2027|extend|renew"
+                "한국은행|한은(?!행)|금통위|bank of korea|\\bbok\\b",
+                "(?:물가|inflation)",
+                "웃돌|상회|고물가|목표치|기준금리|통화정책|over.{0,5}2%|above"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-28T18:44:38+00:00').timestamp()
-          FLOOR = 168720
+          EARLIEST = datetime.fromisoformat('2026-12-28T19:19:35+00:00').timestamp()
+          FLOOR = 168722
 
           def check_time():
               if datetime.now(timezone.utc) >= datetime(2026,12,28,22,30,tzinfo=timezone.utc):
@@ -159,8 +159,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[1,2]
-              assert group=='pair1'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[3,4]
+              assert group=='pair2'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
