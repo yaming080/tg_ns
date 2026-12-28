@@ -134,12 +134,38 @@ def _country(text):
     return match.lastgroup if match else ''
 
 
+DEAL_TARGETS = {
+    'laser-digital': r'레이저\s*디지털|\bLaser Digital\b',
+    'bitstamp': r'비트스탬프|\bBitstamp\b',
+    'coincheck': r'코인체크|\bCoincheck\b',
+    'metaco': r'메타코|\bMetaco\b',
+    'bitgo': r'비트고|\bBitGo\b', 'fireblocks': r'파이어블록스|\bFireblocks\b',
+    'dunamu': r'두나무|\bDunamu\b',
+}
+
+
+def _named_deal(title):
+    # An abbreviated headline can omit the sector. Require a named financial
+    # institution as well as a direct sale of the named company or its shares.
+    # PROOF still requires the sector, business unit, parties and transaction.
+    if not _has(SALE, title) or not _first(BANK_ALIASES, title):
+        return False
+    target = _first(DEAL_TARGETS, title)
+    if not target:
+        return False
+    company = '(?:' + DEAL_TARGETS[target] + ')'
+    return _has(r'\b(?:sell[s]?|sold|acquire[ds]?|buys?|bought|sale of|acquisition of)\s+'
+                r'(?:its\s+|a stake in\s+)?' + company +
+                r'(?!\s+(?:crypto |custody |brokerage )?(?:tokens?|coins?|products?|services?|wallets?|funds?|bonds?))', title) or _has(
+                    company + r'(?:의)?\s*(?:지분\s*(?:전량|일부|\d+(?:\.\d+)?%)?\s*)?(?:을|를)?\s*(?:매각|인수)', title)
+
+
 @lru_cache(maxsize=4096)
 def scope(title):
     if not title or _has(EXCLUDE + '|' + DENIED, title):
         return ''
     for kind, patterns in RULES.items():
-        if not _all(title, *patterns):
+        if not _all(title, *patterns) and not (kind == DEAL and _named_deal(title)):
             continue
         if kind in (SERVICE, RESUME, RELEASE, DEAL) and _has(
                 r'재개\s*(?:요청|예정|계획)|검토|추측|준비\s*중|기대|전망|회복세|매수세|매도세|가격|배포\s*예정|출시\s*예정|'
@@ -291,12 +317,6 @@ def caption_reason(kind, title, body, text):
 
 # Only explicit subject, stage and counterparty/version keys can suppress an
 # article before semantic review. Ambiguous cases continue to the usual review.
-DEAL_TARGETS = {
-    'laser-digital': r'레이저\s*디지털|\bLaser Digital\b',
-    'bitstamp': r'비트스탬프|\bBitstamp\b',
-    'coincheck': r'코인체크|\bCoincheck\b',
-    'metaco': r'메타코|\bMetaco\b',
-}
 UPGRADES = {
     'glamsterdam': r'글[램렘]스터담|\bGlamsterdam\b',
     'fusaka': r'푸사카|\bFusaka\b', 'hegota': r'헤고타|\bHegot[aá]\b',

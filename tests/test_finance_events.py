@@ -159,6 +159,26 @@ class FinancialAnnouncements(TestCase):
                 self.assertTrue(finance.evidence_reason(kind, title, other))
                 self.assertTrue(finance.caption_reason(kind, title, body, wrong))
 
+    def test_company_names_only_need_verified_business_context(self):
+        kind = finance.DEAL
+        title = 'Nomura Agrees to Sell Laser Digital to Marex'
+        detail = 'Nomura agrees to sell its crypto subsidiary Laser Digital to Marex.'
+        self.assertEqual(quality.primary_policy_event(self.story(title)), kind)
+        self.assertFalse(editor._is_hard_blocked(self.story(title, article_text=detail))[0])
+        for missing in ('Nomura agreed to sell Laser Digital to Marex.',
+                        'Nomura agrees to sell a digital asset subsidiary named OtherCo.',
+                        'Nomura denies the sale of crypto subsidiary Laser Digital.'):
+            self.assertTrue(quality.policy_event_intake_reason(self.story(title, article_text=missing)))
+        first = self.story(CASES[kind][0])
+        self.assertTrue(events.repeated_announcement(self.story(title), {'existing': dict(first, ts=first['pub'])}))
+        self.assertTrue(delivery_keys(first) & delivery_keys(self.story(title)))
+        for other in ('Fidelity buys BitGo', '신한은행, 두나무 지분 일부 인수', '노무라, 레이저디지털 지분 전량 매각'):
+            self.assertEqual(finance.scope(other), kind)
+        for excluded in ('Nomura sells shares through Laser Digital', 'Fidelity sells BitGo tokens', 'Fidelity sells BitGo custody services',
+                         'Fidelity considers acquisition of Fireblocks', '노무라, 레이저디지털 매각 검토',
+                         '신한은행, 두나무 연계 대출 상품 매각', 'Nomura buys a technology company'):
+            self.assertFalse(finance.scope(excluded))
+
     def test_same_development_other_outlet_and_delivery_hold(self):
         for kind, other in (
             (finance.SERVICE, 'NH NongHyup Bank launches crypto portfolio tracker'),
