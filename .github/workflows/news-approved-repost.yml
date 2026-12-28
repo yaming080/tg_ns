@@ -126,12 +126,30 @@ jobs:
               for attempt in range(3):
                   try:
                       live=channel.channel_history()
-                      if live and max(int(k.split('/')[-1]) for k in live)>=168716:
+                      if live and max(int(k.split('/')[-1]) for k in live)>=168717:
                           return live
                   except Exception as exc:
                       print('Channel read unavailable',type(exc).__name__)
                   time.sleep(3)
               raise RuntimeError('Cannot confirm channel history')
+
+          def final_channel():
+              live=read_channel()
+              newest=max(int(key.split('/')[-1]) for key in live)
+              page=channel.ChannelPage()
+              page.feed(channel.fetch_bytes(channel.CHANNEL+'?before='+str(newest+21),2*1024*1024).decode('utf8'))
+              if not page.rows or not any(int(item['id'])==newest for item in page.rows):
+                  raise RuntimeError('Public channel views disagree, hold publication')
+              for item in page.rows:
+                  body=''.join(item['text']).split('🌐')[0].strip()
+                  if not body:
+                      continue
+                  current=live.get('channel/'+item['id'])
+                  link=next((u for u in item['urls'] if channel.post_url(u)),None)
+                  link=link or (item['urls'][-1] if item['urls'] else 'https://t.me/Doorinews/'+item['id'])
+                  if not current or body[:600]!=current['summary'] or link!=current['url']:
+                      raise RuntimeError('New or edited channel post, review before proceeding')
+              return live
 
           def main():
               check_time()
@@ -161,7 +179,7 @@ jobs:
                   delay=max(prior)+1800-time.time()
                   if delay>125:
                       raise SystemExit('Too early for the next group')
-                  time.sleep(max(0,delay))
+                  time.sleep(max(0,delay-10))
                   live=read_channel()
               items=POSTS[:1] if group=='cuba' else POSTS[1:]
               queue=[]
@@ -186,11 +204,14 @@ jobs:
                       keys=delivery_keys(row,sig)
                       if held(state,keys) or cooling_down(state):
                           raise SystemExit('Delivery hold or cooldown')
-                      last=read_channel()
+                      if group=='ukraine':
+                          time.sleep(max(0,max(prior)+1800-time.time()))
+                          check_time()
+                      last=final_channel()
                       if duplicate(row,posted,last) or channel.channel_changed(row,posted,live,last):
                           print('SKIP_DUPLICATE_OR_CHANGED',row['id'])
                           continue
-                      delivery=DeliveryGuard(row,keys,state,posted,last,read_channel,
+                      delivery=DeliveryGuard(row,keys,state,posted,last,final_channel,
                                              lambda:guard.write_json(guard.STATE,state),print)
                       ok=send_reviewed_photo(os.environ['TELEGRAM_BOT_TOKEN'],'@Doorinews',image,caption,print,delivery)
                       if not ok:
