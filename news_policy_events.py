@@ -388,7 +388,8 @@ def repeated_announcement(story, posted, channel=None, summary=''):
                 stamp = publication_time({'pub': row.get('source_pub') or row.get('ts')})
                 if stamp and abs((when - stamp).total_seconds()) <= 72 * 3600:
                     other = _announcement(row.get('title') or '', row.get('summary') or '')
-                    if key == other or (isinstance(key, (Release, insights.Claim))
-                                        and type(other) is type(key) and key.agrees(other)):
+                    if (key == other or finance.already_covered(key, other)
+                            or (isinstance(key, (Release, insights.Claim))
+                                and type(other) is type(key) and key.agrees(other))):
                         return True
     return False

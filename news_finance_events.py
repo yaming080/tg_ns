@@ -350,6 +350,15 @@ def _release_id(title, text):
     return None
 
 
+def already_covered(candidate, published):
+    """A narrower reprint adds no news. The opposite order can be a new stage."""
+    if not (isinstance(candidate, tuple) and len(candidate) == 3 and candidate[0] == RESUME
+            and isinstance(published, tuple) and len(published) == 3 and candidate[:2] == published[:2]):
+        return False
+    return (candidate[2] == 'transfers' and published[2] == 'transfers+orders'
+            or candidate[2] == 'limited-service' and published[2] in ('transfers', 'transfers+orders'))
+
+
 def announcement(title, summary=''):
     """Identity only for specific repeated announcements. Other pairs get full review."""
     title = title.replace('#', '')
@@ -363,8 +372,15 @@ def announcement(title, summary=''):
     if kind == RESUME and actor:
         if _has(r'전면|모든\s*종목|fully|all (?:services|assets)', title):
             return kind, actor, 'full'
+        # A particular asset or a later rollout needs a fresh event comparison.
+        if _has(r'추가|확대|신규|변경|2차|원화|비트코인|이더리움|테더|'
+                r'\b(?:BTC|ETH|XRP|USDT|KRW|USD|Bitcoin|Ethereum|additional|more|expands?)\b', title):
+            return None
         if _all(title, TRANSFER, r'가상자산|암호화폐|일부|부분|서비스|보안|위협|한\s*달|해킹|crypto|partial|after \d+-day'):
-            return kind, actor, 'transfers+orders' if _has(TRADE, title) else 'transfers'
+            orders = _has(TRADE, title) and not _has(r'추후|나중에|아직|제외|trading (?:remains|still|to follow)', title)
+            return kind, actor, 'transfers+orders' if orders else 'transfers'
+        if _all(title, SERVICE_RESTART, r'일부|부분|limited|partial', r'중단|해킹|위협|hack|threat|halt|suspension'):
+            return kind, actor, 'limited-service'
     if kind == SERVICE and actor and _has(TRACK, title):
         return kind, actor, 'portfolio'
     if kind == FX and _all(title, r'국민연금|National Pension|NPS', r'연장|갱신|extend|renew'):

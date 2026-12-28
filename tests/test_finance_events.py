@@ -179,6 +179,24 @@ class FinancialAnnouncements(TestCase):
                          '신한은행, 두나무 연계 대출 상품 매각', 'Nomura buys a technology company'):
             self.assertFalse(finance.scope(excluded))
 
+    def test_resume_subset_cannot_suppress_a_real_new_stage(self):
+        title = CASES[finance.RESUME][0]
+        broad = dict(self.story(title), ts=self.now.isoformat())
+        for t in ('고팍스, 해킹 위협 이후 입출금 부분 재개',
+                  'Binance-owned GOPAX resumes limited service after hack threat',
+                  'GOPAX partially resumes crypto services after 17-day halt',
+                  'GOPAX partially resumes crypto deposits and withdrawals after 17-day halt',
+                  '고팍스, 일부 가상자산 입출금 재개…매매 서비스는 추후 안내'):
+            with self.subTest(t=t):
+                self.assertTrue(events.repeated_announcement(self.story(t), {}, {'channel': broad}))
+                narrow = dict(self.story(t), ts=self.now.isoformat())
+                self.assertFalse(events.repeated_announcement(self.story(title), {'older': narrow}))
+        for t in ('고팍스, 가상자산 입출금 전면 재개', '고팍스, 비트코인 입출금 재개',
+                  '업비트, 일부 가상자산 입출금 재개', '고팍스, 입출금 추가 재개'):
+            self.assertFalse(events.repeated_announcement(self.story(t), {'older': broad}))
+        old = dict(broad, ts=(self.now - timedelta(hours=73)).isoformat())
+        self.assertFalse(events.repeated_announcement(self.story('고팍스, 일부 가상자산 입출금 재개'), {'old': old}))
+
     def test_same_development_other_outlet_and_delivery_hold(self):
         for kind, other in (
             (finance.SERVICE, 'NH NongHyup Bank launches crypto portfolio tracker'),
