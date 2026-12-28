@@ -109,6 +109,20 @@ ATTACK = re.compile(
     r'군사\s*작전\s*(?:개시|돌입|감행)|침공|선전\s*포고|'
     r'\b(?:air[ -]?strikes?|air raids?|(?:military|missile|drone|precision|retaliatory) (?:strikes?|attacks?)|'
     r'bomb(?:s|ed|ing)|invad(?:es?|ed)|invasion|declares? war)\b', re.I)
+# A bare '타격' can mean economic damage. Require an explicit military target.
+_SITE = r'(?:(?:군사|미사일|드론|해군|공군)\s*(?:시설|기지|공장|조선소)|군\s*기지)'
+SITE_STRIKE = re.compile(
+    rf'{_SITE}(?:을|를|에)?\s*(?:직접\s*)?(?:타격|폭격|공격)(?!용|력)|'
+    rf'(?:타격|폭격)\s*(?:…|⋯|\.{{3}})\s*{_SITE}.{{0,16}}(?:파괴|폭파)|'
+    rf"\b(?:strikes|struck|bombs|bombed)\s+(?:on\s+)?(?:the\s+)?(?:{_PARTY}(?:['’]s)?\s+)?"
+    r'(?:military|missile|naval|air|drone)\s+(?:bases?|sites?|facilit(?:y|ies)|targets?|plants?)\b', re.I)
+PENDING_ACTION = re.compile(
+    r'(?:공습|타격|폭격|공격)\s*(?:준비|예정|대비|연습|할\s*수|전망)|'
+    r'끝나(?:면|기\s*전)|끝난다면|(?:종료|만료|파기)(?:를)?\s*(?:앞두|예정|되면|되기\s*전|전\b|시\b|까지)|'
+    r'\b(?:will (?:resume|strike|bomb|end|expire|attack|launch)|prepares? to|before the (?:truce|ceasefire) ends)\b', re.I)
+RENEWED_FIGHTING = re.compile(
+    r'\b(?:resum(?:e[sd]?|ing)\s+(?:fighting|attacks|hostilities|clashes)|'
+    r'(?:fighting|attacks|hostilities|clashes)\s+resum(?:e[sd]?|ing))\b', re.I)
 TRUCE = re.compile(r'휴전|종전|정전\s*(?:협정|합의)|평화협정|\b(?:cease[ -]?fire|truce|peace deal)\b', re.I)
 SUPPLY = re.compile(r'원유|송유관|유전\s*생산|석유\s*(?:생산|공급|수출)|\b(?:crude|oil|petroleum)\b', re.I)
 RATE_WORD = re.compile(r'금리|대출우대금리|\b(?:rates?|LPR|federal funds target)\b', re.I)
@@ -131,9 +145,9 @@ class Event(NamedTuple):
 
 
 def _conflict(text):
-    attack = ATTACK.search(text)
+    attack = ATTACK.search(text) or SITE_STRIKE.search(text)
     truce = TRUCE.search(text)
-    if not attack and not truce:
+    if not (attack or truce) or PENDING_ACTION.search(text):
         return None
     # "러·우" names both parties. A broker is not a party to their truce.
     text = re.sub(r'(?<![가-힣])러\s*[·ㆍ‧/-]\s*우(?=$|[\s,·"”]|[가의는와])', '러시아·우크라이나', text)
@@ -142,7 +156,12 @@ def _conflict(text):
     parties = _found(PARTIES, text)
     if len(parties) != 2 or re.search(r'무역\s*휴전|공습\s*(?:대비|경보|훈련|가능|계획|제한적)|'
                                       r'공습.{0,6}(?:며칠|일|년)\s*(?:후|만)|보복\s*시|확전\s*피|'
-                                      r'\b(?:drill|trade truce|after|following)\b', text, re.I):
+                                      r'\b(?:drill|trade truce|bombs (?:found|discovered|seized))\b', text, re.I):
+        return None
+    # A report after a strike is normally background. A truce expiring and
+    # the parties resuming combat is itself a distinct stage.
+    if re.search(r'\b(?:after|following)\b', text, re.I) and not (
+            truce and TRUCE_ACTIONS['ended'].search(text) and RENEWED_FIGHTING.search(text)):
         return None
     if truce:
         for stage, pat in TRUCE_ACTIONS.items():
@@ -162,7 +181,7 @@ def _conflict(text):
 
 
 TRUCE_ACTIONS = _patterns({
-    'ended': r'파기|종료|만료|끝나|붕괴|\b(?:collapse[sd]?|expired?|expires|ends?|ended)\b',
+    'ended': r'파기|종료|만료|끝나|끝난|끝났|붕괴|\b(?:collapse[sd]?|expired?|expires|ends?|ended)\b',
     'extended': r'연장|\bextend(?:s|ed)?\b',
     'effective': r'발효|돌입|시작|\b(?:begins?|began|takes? effect|enters? into force)\b',
     'deal': r'합의|타결|서명|체결|\b(?:agree[sd]?|sign(?:ed|s)?|reach(?:ed|es)?)\b',
