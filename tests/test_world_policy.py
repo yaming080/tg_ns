@@ -155,6 +155,43 @@ class WorldPolicyTests(TestCase):
                 other['_channel_history'] = {'team': dict(prior, ts=self.now.isoformat())}
                 self.assertEqual(editor.review_article_event(other, same, {})['status'], 'duplicate')
 
+    def test_site_strikes_and_expired_truces_follow_the_same_event_across_sources(self):
+        end = '러시아·우크라이나, 성탄 휴전 종료 직후 교전 재개'
+        for original, headline, body in (
+            (STRIKE, '트럼프 “쿠바 타격…군사 시설·해군 조선소 파괴”',
+             '도널드 트럼프 대통령은 미군이 쿠바 군사시설을 타격했다고 밝혔다.'),
+            (STRIKE, '미군, 쿠바 미사일 기지 폭격', '미국이 쿠바 군 기지를 폭격했다.'),
+            (STRIKE, 'US strikes Cuban military facilities', 'US forces struck missile sites in Cuba.'),
+            (end, '러·우, 성탄 휴전 끝난 뒤 공방 재개', '러시아와 우크라이나의 성탄 휴전이 끝났다. 양측은 다시 교전을 벌였다.'),
+            (end, 'Russia and Ukraine resume fighting after Christmas ceasefire ends',
+             'Fighting resumed between Russia and Ukraine after the truce expired.'),
+        ):
+            with self.subTest(headline=headline):
+                row = self.row(headline, article_text=body, _source_kind='article_body')
+                self.assertEqual(quality.primary_policy_event(row), world.CONFLICT)
+                self.assertFalse(quality.policy_event_intake_reason(row))
+                self.assertFalse(world.caption_reason(world.CONFLICT, headline, body, original))
+                prior = {'team': {'title': '🚨', 'ts': self.now.isoformat(),
+                                  'summary': '🚨\\n#' + original}}
+                self.assertTrue(events.repeated_announcement(row, {}, prior))
+                bot = {'bot': dict(row, ts=self.now.isoformat())}
+                self.assertTrue(events.repeated_announcement(self.row(original), bot))
+                self.assertFalse(delivery_keys(row).isdisjoint(delivery_keys(self.row(original))))
+
+    def test_site_and_truce_wording_alone_is_not_confirmation(self):
+        for title in ('미국 제재로 쿠바 경제 타격', '미군, 쿠바 군사 시설 타격 훈련',
+                      '미군, 쿠바 미사일 기지 폭격 검토', '미국, 쿠바 군사시설 타격 준비',
+                      '미국, 쿠바 군사시설 타격 부인', '미국, 쿠바 군사시설 타격할 수도',
+                      '미국, 쿠바 미사일 기지 폭격 예정', '미국의 쿠바 군사시설 타격에 유가 급등',
+                      'US could strike Cuban military sites', 'Will the US strike Cuban military bases?',
+                      'US strikes deal on Cuban military bases', 'US bombs found near Cuban military sites',
+                      'Russia and Ukraine resume talks after ceasefire ends',
+                      'Russia and Ukraine will resume fighting after the ceasefire ends',
+                      '러·우, 휴전이 끝나면 공습 재개', '러·우, 휴전 종료 앞두고 긴장',
+                      '러·우 휴전이 끝나기 전 협상 재개', '러·우 휴전이 끝난다면 교전 재개'):
+            with self.subTest(title=title):
+                self.assertFalse(world.scope(title))
+
     def test_channel_banner_is_not_the_headline(self):
         for banner in ('📝📝📝📝', '🚨', '[속보]', 'BREAKING NEWS', ''):
             with self.subTest(banner=banner):
