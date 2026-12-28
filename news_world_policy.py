@@ -62,6 +62,11 @@ PARTIES = _patterns({
     'tr': r'튀르키예|터키|\b(?:Turkey|Türkiye|Turkish)\b',
     'nato': r'나토|북대서양조약기구|\bNATO\b',
 })
+_PARTY = '(?:' + '|'.join(p.pattern for p in PARTIES.values()) + ')'
+MEDIATOR = re.compile(
+    rf'{_PARTY}(?:\s*(?:대통령|정부|총리|국무부|외교부))?[이가의]?\s*중재(?:로|한|하에|를\s*통해|로써|아래)|'
+    rf'{_PARTY}\.?[- ](?:brokered|mediated)\b|\b(?:brokered|mediated) by (?:the )?{_PARTY}', re.I)
+BANNER = re.compile(r'[\W_]*(?:긴급속보|속보|특보|긴급|breaking(?: news)?|alert|urgent)?[\W_]*', re.I)
 BANKS = _patterns({
     'fed': r'연준|연방준비제도|연방공개시장위원회|\b(?:Fed|Federal Reserve|FOMC)\b',
     'ecb': r'유럽중앙은행|\b(?:ECB|European Central Bank)\b',
@@ -127,14 +132,19 @@ class Event(NamedTuple):
 
 def _conflict(text):
     attack = ATTACK.search(text)
-    if not attack and not TRUCE.search(text):
+    truce = TRUCE.search(text)
+    if not attack and not truce:
         return None
+    # "러·우" names both parties. A broker is not a party to their truce.
+    text = re.sub(r'(?<![가-힣])러\s*[·ㆍ‧/-]\s*우(?=$|[\s,·"”]|[가의는와])', '러시아·우크라이나', text)
+    if truce:
+        text = MEDIATOR.sub(' ', text)
     parties = _found(PARTIES, text)
     if len(parties) != 2 or re.search(r'무역\s*휴전|공습\s*(?:대비|경보|훈련|가능|계획|제한적)|'
                                       r'공습.{0,6}(?:며칠|일|년)\s*(?:후|만)|보복\s*시|확전\s*피|'
                                       r'\b(?:drill|trade truce|after|following)\b', text, re.I):
         return None
-    if TRUCE.search(text):
+    if truce:
         for stage, pat in TRUCE_ACTIONS.items():
             if pat.search(text):
                 return Event(CONFLICT, '-'.join(sorted(parties)), stage)
@@ -222,7 +232,12 @@ def _event(text):
 
 @lru_cache(maxsize=2048)
 def announcement(title, summary=''):
-    text = (title or summary.split('\n')[0]).replace('#', '').strip()
+    text = title.replace('#', '').strip()
+    # Channel history uses the first line as its title, including emoji-only
+    # banners. Only skip banners. Never mine body paragraphs for a different event.
+    if summary and BANNER.fullmatch(text):
+        text = next((line for line in summary.replace('#', '').splitlines()[:4]
+                     if not BANNER.fullmatch(line)), '').strip()
     if not text or REACTION.search(text) or re.search(
             r'(?:…|⋯|\.{3})\s*["“‘]?(?:전망|관측|가능성|부인|계획|미확인|사실무근|오보|논의|불발)', text):
         return None

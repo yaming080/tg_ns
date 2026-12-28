@@ -155,6 +155,28 @@ class WorldPolicyTests(TestCase):
                 other['_channel_history'] = {'team': dict(prior, ts=self.now.isoformat())}
                 self.assertEqual(editor.review_article_event(other, same, {})['status'], 'duplicate')
 
+    def test_channel_banner_is_not_the_headline(self):
+        for banner in ('📝📝📝📝', '🚨', '[속보]', 'BREAKING NEWS', ''):
+            with self.subTest(banner=banner):
+                team = {'title': banner, 'ts': self.now.isoformat(),
+                        'summary': banner + '\n\n#미국 이 #쿠바 군사시설을 #공습 했다고 발표'}
+                self.assertTrue(events.repeated_announcement(self.row(STRIKE), {}, {'post': team}))
+                self.assertFalse(events.repeated_announcement(self.row('쿠바, 미국에 보복 공습'), {}, {'post': team}))
+        for title in ('유럽 증시 하락', '📝'):
+            self.assertIsNone(world.announcement(title, '유럽 증시 하락\n미국 쿠바 공습은 배경으로 거론'))
+
+    def test_mediator_does_not_change_parties_or_hide_a_new_stage(self):
+        start = '트럼프 중재로 러·우 성탄절 휴전 돌입…48시간 교전 중단'
+        prior = {'post': {'title': start, 'ts': self.now.isoformat()}}
+        for title in ('러시아·우크라이나, 휴전 발효', '러시아와 우크라이나, 미국 중재로 휴전 시작',
+                      'US-brokered ceasefire between Russia and Ukraine begins',
+                      'Russia and Ukraine begin ceasefire mediated by the US'):
+            with self.subTest(title=title):
+                self.assertTrue(events.repeated_announcement(self.row(title), prior))
+        for title in ('성탄 휴전 끝나자 공방 재개…우크라서 러 공습', '러시아·미국 휴전 발효'):
+            self.assertTrue(world.scope(title))
+            self.assertFalse(events.repeated_announcement(self.row(title), prior))
+
     def test_caption_has_relevant_body_tags_and_unchanged_footer(self):
         for title, (body, summary) in CASES.items():
             row = self.row(title, article_text=body, _source_kind='article_body')
