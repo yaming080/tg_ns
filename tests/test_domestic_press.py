@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 import doorinews_editor as ed
 import news_domestic_press as press
+import news_doori_x as channel
+import news_event_review as review
 import news_korea_economy as korea
 import news_sources as feeds
 from news_source_cleanup import extract_article_text
@@ -23,6 +25,36 @@ EPOCH_URL = 'https://www.epochtimes.kr/2026/12/781123.html'
 
 def story(title, **extra):
     return dict(dict(title=title, url='https://www.newsis.com/view/NISX20261226_123', pub=SAMPLE.isoformat()), **extra)
+
+
+class ArticleIdentity(TestCase):
+    def test_kbs_identity_keeps_the_article_number_across_channel_and_bot(self):
+        key = 'news.kbs.co.kr/news/view.do?ncd=123'
+        published = {'url': key, 'title': RATE, 'ts': SAMPLE.isoformat()}
+        history = {'previous': published}
+        for url in (KBS_URL, key, KBS_URL + '&utm_source=news#top',
+                    'http://news.kbs.co.kr/news/mobile/view/view.do?ref=home&ncd=123',
+                    'https://news.kbs.co.kr/news/pc/view/view.do?ncd=123&track=1'):
+            with self.subTest(url=url):
+                candidate = story(RATE, url=url)
+                self.assertEqual(review.url_key(url), key)
+                self.assertTrue(channel.already_linked(candidate, history, {}))
+                self.assertTrue(channel.already_linked(candidate, {}, history))
+                self.assertEqual(review.review_event(candidate, BODY, history, None)['status'], 'duplicate')
+        other = story('일본은행, 정책금리 인상', url=KBS_URL.replace('123', '456'))
+        self.assertFalse(channel.already_linked(other, history, history))
+        self.assertFalse(channel.already_linked(other, {'old': dict(published, url=key.split('?')[0])}, {}))
+        self.assertTrue(channel.channel_changed(other, history, {}, {'team': other}))
+        records = review.history_records({**history, 'another': other})
+        self.assertEqual(len({r['id'] for r in records if 'news.kbs.co.kr/' in r['url']}), 2)
+
+    def test_invalid_or_tracking_parameters_do_not_become_kbs_article_ids(self):
+        base = 'news.kbs.co.kr/news/view.do'
+        for suffix in ('?source=123', '?ncd=abc', '?ncd=123&ncd=456'):
+            self.assertEqual(review.url_key(base + suffix), base)
+        self.assertEqual(review.url_key('https://example.org/news/view.do?ncd=123'), 'example.org/news/view.do')
+        self.assertEqual(review.url_key('https://bloomingbit.io/feed/news/42?utm_campaign=test'),
+                         'bloomingbit.io/feed/news/42')
 
 
 class Banking(TestCase):

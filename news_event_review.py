@@ -115,7 +115,16 @@ MANUAL_EVENTS = MANUAL_EVENTS + NOV25_MANUAL_EVENTS
 def url_key(url):
     value = str(url or '').strip()
     p = urlsplit(value if '://' in value else 'https://' + value)
-    return (p.netloc.lower().removeprefix('www.') + p.path.rstrip('/')) if value else ''
+    host = p.netloc.lower().removeprefix('www.')
+    path = p.path.rstrip('/')
+    if host == 'news.kbs.co.kr' and p.scheme in ('http', 'https'):
+        # KBS shares one path across articles. Use the feed parser's ID rules
+        # for channel shares, mobile links and scheme-less stored history too.
+        from news_domestic_press import article_url
+        link = article_url(p._replace(scheme='https', netloc=host, path=path).geturl())
+        if link:
+            return link.removeprefix('https://')
+    return host + path if value else ''
 
 
 def caption_body(caption):
