@@ -10,6 +10,7 @@ import urllib.request
 from news_event_review import caption_body
 from news_sources import url_key
 from news_review_cache import fingerprint
+import news_world_policy as world
 
 MAX_ATTEMPTS = 3
 MAX_WAIT = 60
@@ -34,6 +35,10 @@ def delivery_keys(story, signature=''):
             ('title', ' '.join((story.get('title') or '').casefold().split()))]
     if signature and len(signature.split('|')) >= 3:
         keys.append(('signature', signature))
+    event = world.announcement(story.get('title') or '')
+    if event:
+        # An uncertain outcome must hold reprints even with a different URL.
+        keys.append(('world', event))
     keys.extend(('x', str(i)) for i in story.get('_x_ids', []))
     return {fingerprint(pair) for pair in keys if pair[1]}
 

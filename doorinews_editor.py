@@ -483,6 +483,7 @@ REPORT_CAPTION_SPECS = {
 
 
 VERIFIED_TOPICS = {
+    **events.world.TOPICS,
     events.digital.POLICY: ('금융당국', '금융위원회', '금융위', '금융감독원', '국세청', '중앙은행', '재무부',
                             '디지털자산', '가상자산', '암호화폐', '스테이블코인', 'CBDC', '토큰증권', '예금토큰',
                             '시민권', '영주권', '법정화폐', '상장심사', '상장', '감독', '과세', '법안', '정보교환', 'CARF',
@@ -2168,7 +2169,9 @@ def _signature_is_meaningful(tokens: set[str]) -> bool:
 
 
 def build_story_signature(story: dict) -> str:
-    if requires_contextual_comparison(story):
+    # A token bag can confuse a blockade with its removal. These stories use
+    # the subject/action check against actual deliveries and channel history.
+    if events.world.scope(story.get('title') or '') or requires_contextual_comparison(story):
         return ""
     tokens = _event_tokens(story)
     if not _signature_is_meaningful(tokens):
@@ -2531,6 +2534,7 @@ def is_semantically_duplicate(
 ) -> bool:
     if requires_contextual_comparison(story):
         return False  # Final source-backed event comparison is mandatory.
+    world_event = events.world.announcement(story.get('title') or '')
     title = _normalize_title(str(story.get("title", "") or ""))
     words = _title_words(title)
     signature = build_story_signature(story)
@@ -2541,6 +2545,10 @@ def is_semantically_duplicate(
     if signature_by_title is None:
         signature_by_title = {}
     for old_title in seen_titles:
+        if world_event and events.world.announcement(old_title):
+            # repeated_announcement already checked both histories. A title in
+            # this batch can still be an unsent item with an unusable source.
+            continue
         if old_title not in signature_by_title:
             signature_by_title[old_title] = build_story_signature({"title": old_title})
         old_signature = signature_by_title[old_title]
@@ -3251,7 +3259,7 @@ def _rewrite_summary(story: dict) -> str:
         story['_preparation_reason'] = reason
         _log("[원문 제외:" + reason + "] " + title)
         return ""
-    if primary_policy_event(enriched) in (*events.public.NOTES, *events.digital.NOTES):
+    if primary_policy_event(enriched) in (*events.public.NOTES, *events.digital.NOTES, *events.world.NOTES):
         story['_report_source'] = source_text
     # Fetch and check the current source BEFORE consulting completed outcomes.
     # The policy identity includes the deployed editor and all policy modules.
@@ -3432,8 +3440,9 @@ publish=true일 때 body_entities 배열에 요약 본문에 실제로 쓰인 �
 
 def _excluded_market_content(story, text):
     patterns = EXCLUDED_MARKET_CONTENT_PATTERNS
-    if (primary_policy_event(story) == events.insights.OUTLOOK
-            and events.insights.accompanying_rates(story.get('title') or '', text)):
+    kind = primary_policy_event(story)
+    if kind == events.world.RATE or (kind == events.insights.OUTLOOK
+                                     and events.insights.accompanying_rates(story.get('title') or '', text)):
         patterns = tuple(p for p in patterns if p not in RATE_COMMENTARY_PATTERNS)
     return _matches(text, patterns)
 
@@ -3467,6 +3476,7 @@ def build_message(story: dict) -> str:
         return ""
     kind = primary_policy_event(story)
     reason = (reports.caption_reason(kind, story.get('title') or '', summary)
+              or events.world.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.public.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.digital.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.insights.caption_reason(kind, story.get('title') or '', story.get('article_text') or '', summary)
