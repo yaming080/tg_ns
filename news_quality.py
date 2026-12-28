@@ -603,6 +603,9 @@ def channel_scope_reason(story):
     to publish: exclusions and source review still run.
     """
     title = str(story.get('title', '') or '')
+    international = events.world.scope(title)
+    if international:
+        return international
     expanded = coverage_scope(story)
     if expanded:
         return expanded

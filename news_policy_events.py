@@ -13,8 +13,10 @@ import news_public_reports as public
 import news_digital_policy as digital
 import news_team_reports as reports
 import news_verified_events as verified
+import news_world_policy as world
 
-ROLLOUT = verified.NOTES.keys() | insights.NOTES.keys() | public.NOTES.keys() | digital.NOTES.keys()
+ROLLOUT = (verified.NOTES.keys() | insights.NOTES.keys() | public.NOTES.keys()
+           | digital.NOTES.keys() | world.NOTES.keys())
 
 ENABLED_AT = datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc)
 
@@ -152,6 +154,9 @@ def same_release(title, body):
 
 @lru_cache(maxsize=2048)
 def scope(title):
+    international = world.scope(title)
+    if international:
+        return international
     # Existing categories keep their own source requirements and release dates.
     prior = _existing_scope(title)
     if prior:
@@ -226,6 +231,8 @@ def evidence_reason(kind, story):
     missing = f'{kind} 원문에서 주체·조치 확인 불가'
     if body == title:
         return missing
+    if kind in world.NOTES:
+        return world.evidence_reason(kind, title, body)
     if kind in verified.NOTES:
         return verified.evidence_reason(kind, title, body)
     if kind in insights.NOTES:
@@ -266,6 +273,7 @@ def evidence_reason(kind, story):
 
 
 NOTES = {
+    **world.NOTES,
     **public.NOTES,
     **digital.NOTES,
     **insights.NOTES,
@@ -284,6 +292,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in world.NOTES:
+        return world.ENABLED_AT
     if kind in digital.NOTES:
         return digital.ENABLED_AT
     if kind in public.NOTES:
@@ -313,6 +323,9 @@ def _announcement(title, summary=''):
     """Only unambiguous re-reports. A different stage goes to full event review."""
     title = title.replace('#', '')
     text = title + ' ' + summary.replace('#', '')
+    international = world.announcement(title, summary)
+    if international:
+        return international
     official = verified.announcement(title, summary.replace('#', ''))
     if official:
         return official

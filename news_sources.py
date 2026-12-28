@@ -28,12 +28,16 @@ STARTUP_FRESHNESS = timedelta(hours=2)
 
 
 def domestic_economy(title):
-    # Domestic-only sources remain limited to Korean economic policy and data.
     return (bool(korea.scope(title)) or institution.scope(title) == institution.BOND
             or events.digital.domestic(title)
             or events.scope(title) == events.GUARANTEE
             or (events.scope(title) == events.verified.MONEY
                 and events.verified.has(events.verified.BANKS['한국은행'], title)))
+
+
+def _press_candidate(title):
+    # All-section domestic feeds still admit only explicitly selected topics.
+    return domestic_economy(title) or bool(events.world.scope(title))
 
 
 def rollout_candidates(stories, feed_url, state, now):
@@ -44,7 +48,7 @@ def rollout_candidates(stories, feed_url, state, now):
     host = urlsplit(feed_url).hostname
     result = []
     for story in stories:
-        if feed_url in DOMESTIC_URLS and (not domestic_economy(story['title']) or
+        if feed_url in DOMESTIC_URLS and (not _press_candidate(story['title']) or
                                          now - timestamp(story['pub']) > STARTUP_FRESHNESS):
             continue
         parsed = urlsplit(story['url'])
@@ -72,10 +76,10 @@ def new_source_reason(story):
         return '신규 매체 원문 미확보'
     value = story.get('page_published_at')
     if story['_new_publisher'] in press.HOSTS:
-        if not domestic_economy(story.get('title', '')):
-            return '국내 경제 전용 매체 범위 밖'
+        if not _press_candidate(story.get('title', '')):
+            return '국내 매체 허용 주제 밖'
         if story.get('article_text') and not value:
-            return '국내 경제 기사 원발행 시각 미확인'
+            return '국내 매체 기사 원발행 시각 미확인'
     if value:
         pub = timestamp(story.get('pub') or '')
         page_time = timestamp(value)
@@ -86,7 +90,7 @@ def new_source_reason(story):
         cutoff = timestamp(story.get('_feed_cutoff') or '')
         if (story['_new_publisher'] in press.HOSTS and page_time and pub
                 and abs(page_time - pub) > timedelta(hours=2)):
-            return '국내 경제 기사 발행 시각 불일치'
+            return '국내 매체 기사 발행 시각 불일치'
         if not cutoff or not page_time or page_time <= cutoff:
             return '신규 매체 기존 기사 또는 원문 날짜 불명확'
     return ''
@@ -231,7 +235,7 @@ def collect_new_sources(state, fetch, save, log=print, now=None):
         if feed_url in DOMESTIC_URLS and not initialized:
             state.setdefault('source_baselines', {})[feed_url] = {
                 'activated_at': observed.isoformat(),
-                'baseline_urls': sorted({url_key(s['url']) for s in stories if domestic_economy(s['title'])})}
+                'baseline_urls': sorted({url_key(s['url']) for s in stories if _press_candidate(s['title'])})}
         candidates = after_baseline(state, feed_url, stories, observed)
         candidates = rollout_candidates(candidates, feed_url, state, observed)
         # Persist the cutoff before a candidate can enter the sending pipeline.

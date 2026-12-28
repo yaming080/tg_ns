@@ -76,9 +76,8 @@ class Article(HTMLParser):
         super().__init__()
         self.host = host
         self.meta = {}
-        self.parts = []
+        self.sections = []
         self.depth = 0
-        self.count = 0
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -90,10 +89,10 @@ class Article(HTMLParser):
             elif ((self.host == 'news.kbs.co.kr' and a.get('id') == 'cont_newstext') or
                   (self.host == 'news.tvchosun.com' and 'text-box' in (a.get('class') or '').split()) or
                   (self.host == 'www.epochtimes.kr' and a.get('class') == 'content')):
-                self.count += 1
+                self.sections.append([])
                 self.depth = 1
         if self.depth and tag in ('br', 'p'):
-            self.parts.append('\n')
+            self.sections[-1].append('\n')
 
     def handle_endtag(self, tag):
         if self.depth and tag == 'div':
@@ -101,7 +100,7 @@ class Article(HTMLParser):
 
     def handle_data(self, data):
         if self.depth:
-            self.parts.append(data)
+            self.sections[-1].append(data)
 
 
 def confirmed_body(cleaned_source, url, title):
@@ -114,9 +113,17 @@ def confirmed_body(cleaned_source, url, title):
     if (not canonical or not title or article_url(parser.meta.get('og:url') or '') != canonical
             or _plain(parser.meta.get('og:title')) != _plain(title)):
         return ''
-    if parser.count != 1 or parser.depth:
+    if parser.depth:
         return ''
-    body = '\n'.join(_plain(line) for line in ''.join(parser.parts).splitlines() if _plain(line))
+    sections = [''.join(parts).strip() for parts in parser.sections]
+    # A TV Chosun broadcast can split one transcript into anchor and report.
+    # Two unmarked containers (or extra related reports) remain ambiguous.
+    if len(sections) != 1 and not (
+            host == 'news.tvchosun.com' and len(sections) == 2
+            and re.match(r'^\[앵커\]\s+\S', sections[0])
+            and re.match(r'^\[리포트\]\s+\S', sections[1])):
+        return ''
+    body = '\n'.join(_plain(line) for part in sections for line in part.splitlines() if _plain(line))
     return body[:12000] if len(body) >= 180 else ''
 
 
