@@ -484,6 +484,7 @@ REPORT_CAPTION_SPECS = {
 
 VERIFIED_TOPICS = {
     **events.world.TOPICS,
+    **events.finance.TOPICS,
     events.digital.POLICY: ('금융당국', '금융위원회', '금융위', '금융감독원', '국세청', '중앙은행', '재무부',
                             '디지털자산', '가상자산', '암호화폐', '스테이블코인', 'CBDC', '토큰증권', '예금토큰',
                             '시민권', '영주권', '법정화폐', '상장심사', '상장', '감독', '과세', '법안', '정보교환', 'CARF',
@@ -1589,9 +1590,16 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # For a narrowly qualified attributed preference, background chart language
     # is reviewed in context by the source gate instead of blocking the quote.
     research = institutional_research_scope_reason(story)
-    market_text = title if attributed_view_scope_reason(title) or research else raw
+    price_text = raw
+    if primary_policy_event(story) == events.finance.TAX:
+        # The tax base 'capital gains' can otherwise match two market filters
+        # when 'shares' appears nearby. Keep price moves and all non-market checks.
+        price_text = re.sub(r'\bcapital[ -]gains\b(?!\s*[+-]?\d)', 'taxable profit', raw, flags=re.I)
+    market_text = title if attributed_view_scope_reason(title) or research else price_text
     chart_text = overnight.market_check_text(overnight_kind, market_text)
     chart_text = events.public.market_check_text(primary_policy_event(story), story.get('article_text'), chart_text)
+    if primary_policy_event(story) == events.finance.FX:
+        chart_text = events.finance.swap_background(title, chart_text)
     if events.scope(title) == reports.REACTION:
         # The quote can cite a moving average in passing. A trend headline,
         # other excluded metrics and chart-driven briefs stay subject to review.
@@ -1619,7 +1627,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, "거래소 수익·예치 상품"
     # A corporate IPO report can cite competitors' share performance in its
     # background. Price-led headlines remain excluded; source review still runs.
-    equity_text = title if crypto_ipo_scope_reason(story) or overnight_kind == overnight.STAKE else raw
+    equity_text = title if crypto_ipo_scope_reason(story) or overnight_kind == overnight.STAKE else price_text
     if _matches(equity_text, EQUITY_MARKET_PATTERNS):
         return True, "주식 주가·장중 변동성"
 
@@ -2811,6 +2819,10 @@ def _clean_summary(text: str) -> str:
     text = re.sub(r'리플\s+프라임', '리플프라임', text)
     text = re.sub(r"(?im)^\s*(?:요약|제목|출처)\s*[:：]\s*", "", text)
     text = re.sub(r"(?i)\bfirst appeared on\b.*$", "", text)
+    # Fix only standalone particles, preserving compounds such as 가상자산과세.
+    particles = {"은": "는", "이": "가", "을": "를", "과": "와", "으로": "로"}
+    text = re.sub(r"가상자산(으로|[은이을과])(?=\s|[.,!?…]|$)",
+                  lambda m: "암호화폐" + particles[m[1]], text)
     text = text.replace("가상자산", "암호화폐")
     text = re.sub(r"\b엑스(?=\s*(?:계정|게시물|플랫폼|에서|에|의))", "X", text)
     text = re.sub(r"(?i)\bmilestone\b", "마일스톤", text)
@@ -3168,8 +3180,9 @@ def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec
     # Preserve job titles and Bitcoin in prose without consuming a body tag.
     for surface in ("비트코인", "BTC", "Bitcoin", *PLAIN_ROLES):
         tagged = re.sub(_hashed_surface_pattern(surface), lambda m: m.group(0)[1:], tagged, flags=re.I)
+    limit = min(6, MAX_INLINE_TAGS) if primary_policy_event(story) in events.finance.NOTES else MAX_INLINE_TAGS
     for spec in _candidate_specs(tagged, story):
-        if len(selected) >= MAX_INLINE_TAGS:
+        if len(selected) >= limit:
             break
         tagged, replaced = _replace_surface_with_tag(tagged, spec)
         if replaced:
@@ -3259,7 +3272,7 @@ def _rewrite_summary(story: dict) -> str:
         story['_preparation_reason'] = reason
         _log("[원문 제외:" + reason + "] " + title)
         return ""
-    if primary_policy_event(enriched) in (*events.public.NOTES, *events.digital.NOTES, *events.world.NOTES):
+    if primary_policy_event(enriched) in (*events.public.NOTES, *events.digital.NOTES, *events.world.NOTES, *events.finance.NOTES):
         story['_report_source'] = source_text
     # Fetch and check the current source BEFORE consulting completed outcomes.
     # The policy identity includes the deployed editor and all policy modules.
@@ -3476,6 +3489,7 @@ def build_message(story: dict) -> str:
         return ""
     kind = primary_policy_event(story)
     reason = (reports.caption_reason(kind, story.get('title') or '', summary)
+              or events.finance.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.world.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.public.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.digital.caption_reason(kind, story.get('title') or '', report_body, summary)
@@ -3489,6 +3503,9 @@ def build_message(story: dict) -> str:
     checked_summary = summary
     if kind == events.verified.SERVICE:
         checked_summary = re.sub(events.verified.PREDICTION, '거래서비스', summary, flags=re.I)
+    if kind == events.finance.POLICY:
+        # Only the central bank's own inflation assessment, never a rate forecast.
+        checked_summary = re.sub(r'(물가[^.!?\n]{0,55}?)(?:전망|내다[봤봐]|것으로\s*보)', r'\1판단', checked_summary)
     if (_summary_has_uncertain_claim(checked_summary)
         and kind not in (reports.REACTION, events.insights.OUTLOOK)
         and not attributed_view_scope_reason(str(story.get('title', '') or ''))

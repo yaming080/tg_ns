@@ -459,6 +459,9 @@ def limited_rollout(story):
 
 def korea_intake_reason(story):
     title = story.get('title') or ''
+    if events.scope(title) == events.finance.POLICY:
+        # A formal policy report has its own source checks. It is not a CPI print.
+        return ''
     denied = korea.reject_headline(title)
     if denied:
         return denied
@@ -606,6 +609,9 @@ def channel_scope_reason(story):
     international = events.world.scope(title)
     if international:
         return international
+    kind = events.scope(title)
+    if kind in events.finance.NOTES:
+        return kind
     expanded = coverage_scope(story)
     if expanded:
         return expanded

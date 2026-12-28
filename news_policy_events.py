@@ -14,9 +14,10 @@ import news_digital_policy as digital
 import news_team_reports as reports
 import news_verified_events as verified
 import news_world_policy as world
+import news_finance_events as finance
 
 ROLLOUT = (verified.NOTES.keys() | insights.NOTES.keys() | public.NOTES.keys()
-           | digital.NOTES.keys() | world.NOTES.keys())
+           | digital.NOTES.keys() | world.NOTES.keys() | finance.NOTES.keys())
 
 ENABLED_AT = datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc)
 
@@ -162,9 +163,8 @@ def scope(title):
     if prior:
         return prior
     official = verified.scope(title) or insights.scope(title) or public.scope(title) or digital.scope(title)
-    if official and not coverage_scope({'title': title}):
-        return official
-    return ''
+    candidate = official or finance.scope(title)
+    return candidate if candidate and not coverage_scope({'title': title}) else ''
 
 
 def _existing_scope(title):
@@ -231,6 +231,8 @@ def evidence_reason(kind, story):
     missing = f'{kind} 원문에서 주체·조치 확인 불가'
     if body == title:
         return missing
+    if kind in finance.NOTES:
+        return finance.evidence_reason(kind, title, body)
     if kind in world.NOTES:
         return world.evidence_reason(kind, title, body)
     if kind in verified.NOTES:
@@ -274,6 +276,7 @@ def evidence_reason(kind, story):
 
 NOTES = {
     **world.NOTES,
+    **finance.NOTES,
     **public.NOTES,
     **digital.NOTES,
     **insights.NOTES,
@@ -292,6 +295,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in finance.NOTES:
+        return finance.ENABLED_AT
     if kind in world.NOTES:
         return world.ENABLED_AT
     if kind in digital.NOTES:
@@ -326,6 +331,9 @@ def _announcement(title, summary=''):
     international = world.announcement(title, summary)
     if international:
         return international
+    financial = finance.announcement(title, summary)
+    if financial:
+        return financial
     official = verified.announcement(title, summary.replace('#', ''))
     if official:
         return official
