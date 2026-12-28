@@ -1652,7 +1652,13 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
             ),
         )
     )
-    if aggregate_security_report:
+    # A listing rule can mention a future half-year and loss prevention in
+    # separate paragraphs. Keep loss-led headlines subject to the report rule.
+    if aggregate_security_report and not (
+        primary_policy_event(story) == events.digital.POLICY
+        and events.digital.MEASURES['listing'].search(title)
+        and not re.search(r'손실|피해|사고|집계|통계|\b(?:loss(?:es)?|lost|incidents?|damage|statistics)\b', title, re.I)
+    ):
         return True, "일반 보안·사기 피해 집계"
 
     kazakhstan_mining_power = (
