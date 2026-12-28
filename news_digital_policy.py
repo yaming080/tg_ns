@@ -25,10 +25,10 @@ AUTHORITY = re.compile(
     r'정부|금융\s*당국|규제\s*당국|금융청|금융정보분석(?:원|센터)|금융위(?:원회)?|금융감독원|금감원|국세청|세무당국|국회|의회|상원|하원|'
     r'내각|중앙은행|한국은행|한은|재무부|재정경제부|법무부|통화청|대통령|집행위원회|경제협력개발기구|'
     r'\b(?:government|authorities|parliament|congress|senate|lawmakers?|central bank|ministry|treasury|'
-    r'president|regulators?|European Commission|OECD|FATF|FSC|FSA|SEC|CFTC|IRS|HMRC|ECB|AUSTRAC)\b|(?<![A-Za-z])FIU(?![A-Za-z])', re.I)
+    r'president|regulators?|European Commission|Financial Services Commission|OECD|FATF|FSC|FSA|SEC|CFTC|IRS|HMRC|ECB|AUSTRAC)\b|(?<![A-Za-z])FIU(?![A-Za-z])', re.I)
 # Country-only headlines (e.g. citizenship programmes) still need a public measure.
 PLACES = {
-    'sv': r'엘살바도르|\bEl Salvador\b', 'kr': r'한국|대한민국|\bSouth Korea\b',
+    'sv': r'엘살바도르|\bEl Salvador\b', 'kr': r'한국|대한민국|\bSouth Korea(?:n)?\b',
     'jp': r'일본|\bJapan\b', 'cn': r'중국|\bChina\b', 'in': r'인도(?!네시아)|\bIndia\b',
     'eu': r'유럽연합|\b(?:EU|European Union)\b', 'uk': r'영국|\b(?:UK|Britain|United Kingdom)\b',
     'us': r'미국|\b(?:U\.?S\.?|United States)\b', 'ru': r'러시아|\bRussia\b',
@@ -51,7 +51,10 @@ TOPICS = {
     'reporting': r'정보\s*(?:자동\s*)?교환|신고\s*(?:제|의무|기준|대상)|외환\s*신고|세무\s*보고|'
                  r'CARF|reporting|exchange of information|shar\w* (?:\d{4} )?(?:trading|tax) (?:records|data)',
     'tax': r'과세|세금|면세|세율|세제|소득세|부가세|tax(?:es|ation)?\b',
-    'listing': r'상장\s*(?:심사|요건|기준)|거래\s*지원\s*(?:심사|기준|모범사례)|listing (?:rules?|standards?|requirements?)',
+    'listing': r'상장\s*(?:심사|요건|기준|보안\s*검사)|거래\s*지원\s*(?:심사|기준|모범사례)|'
+               r'\blisting[ -](?:security )?(?:rules?|standards?|requirements?|reviews?|screening|checks?|assessments?)\b|'
+               r'\b(?:checks?|screening|reviews?|assessments?) (?:for|on|of|before|into) (?:new )?'
+               r'(?:crypto(?:currency)?|(?:digital|virtual)[ -]asset|token) listings?\b',
     'controls': r'거래\s*(?:제한|허용|금지|감시)|송금\s*(?:제한|허용|금지)|외환|자금세탁|'
                 r'결제\s*(?:제도|허용|금지)|동결|법정\s*화폐|법정통화|legal tender|monitoring|surveillance|'
                 r'\b(?:ban|restrictions?|limits?|freeze|AML)\b',
@@ -62,6 +65,7 @@ TOPICS = {
                  r'mandate|disclosure|guidelines?|reserves?|legal status|pilot)\b',
 }
 MEASURES = {key: re.compile(pat, re.I) for key, pat in TOPICS.items()}
+LISTING_ACTION = re.compile(r'\b(?:incorporat(?:e[sd]?|ing)|add(?:s|ed|ing)?|impos(?:e[sd]?|ing))\b|반영(?:한다|할|하기로|했다)', re.I)
 CHANGE = re.compile(
     r'추진|입법예고|공포|확정|서명|등록을?\s*취소|영업을?\s*정지|차단을?\s*(?:요청|결정|명령|시행|완료|조치)|'
     r'검토\s*착수|도입\s*검토|의무를?\s*(?:부과|신설)|신설|(?:대상|체계|제도)에?\s*편입|'
@@ -94,12 +98,16 @@ def _topic(text):
     return next((key for key, pattern in MEASURES.items() if pattern.search(text)), '')
 
 
+def _action(text, topic):
+    return CHANGE.search(text) or (topic == 'listing' and LISTING_ACTION.search(text))
+
+
 @lru_cache(maxsize=2048)
 def scope(title):
-    if not ASSET.search(title) or not CHANGE.search(title) or UNSUPPORTED.search(title):
+    if not ASSET.search(title) or UNSUPPORTED.search(title):
         return ''
     topic = _topic(title)
-    if not topic:
+    if not topic or not _action(title, topic):
         return ''
     if AUTHORITY.search(title):
         return POLICY
@@ -136,7 +144,9 @@ def evidence_reason(title, body):
     subject = MEASURES[topic]
     place = PLACE.search(title)
     for part in _passages(body):
-        if not (ASSET.search(part) and subject.search(part) and CHANGE.search(part)):
+        if not (ASSET.search(part) and subject.search(part) and _action(part, topic)):
+            continue
+        if topic == 'listing' and PRIVATE.search(part) and not AUTHORITY.search(part):
             continue
         if UNSUPPORTED.search(part) or (ENDING.search(title) and not ENDING.search(part)):
             continue
@@ -185,11 +195,34 @@ def reporting_key(text):
     return None
 
 
+def _listing_plan(title, summary):
+    """Pair a translated plan only when jurisdiction, distinctive test and target year agree."""
+    if not (ASSET.search(title) and MEASURES['listing'].search(title) and TENTATIVE.search(title)):
+        return None
+    if UNSUPPORTED.search(title) or re.search(
+            r'연기|유예|철회|번복|확정|시행|통과|승인|취소|앞당|'
+            r'\b(?:delay\w*|postpon\w*|withdraw\w*|revers\w*|approv\w*|enact\w*|effective|takes? effect)\b',
+            title, re.I):
+        return None
+    if not re.search(r'양자(?:컴퓨|내성|보안|대응)|\bquantum\b', title, re.I):
+        return None
+    places = {m.lastgroup for m in PLACE.finditer(title)}
+    if not places and re.search(r'금융위원회|금융위\b', title + ' ' + summary.split('\n', 1)[0]):
+        places = {'kr'}
+    years = set(re.findall(r'(?<!\d)20\d{2}(?!\d)', title + ' ' + summary))
+    if len(places) == 1 and len(years) == 1:
+        return POLICY, 'listing-quantum-plan', places.pop(), years.pop()
+    return None
+
+
 def announcement(title, summary=''):
     """Require distinctive facts and matching stages. Other pairs use normal event review."""
     reporting = reporting_key(title + ' ' + summary)
     if reporting:
         return reporting
+    listing = _listing_plan(title, summary)
+    if listing:
+        return listing
     for lead in (title, summary.split('\n', 1)[0]):
         if not lead or not ASSET.search(lead) or UNSUPPORTED.search(lead):
             continue

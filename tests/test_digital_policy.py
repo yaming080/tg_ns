@@ -25,6 +25,11 @@ BLOCKING = ('FIU, 미신고 가상자산 업체 9곳 접속 차단 요청',
 EN_VISA = ('El Salvador plans to end its crypto citizenship program',
            'El Salvador informed the commission of plans to end its cryptocurrency citizenship program.',
            '엘살바도르, 암호화폐 투자 시민권 제도 종료 계획')
+EN_LISTING = ('South Korea plans to introduce quantum security checks for crypto listings in 2027',
+              "South Korea's Financial Services Commission plans to incorporate quantum security "
+              "assessments into cryptocurrency listing reviews in the second half of 2027. "
+              "Another measure aims to limit potential losses.",
+              '한국 금융위원회, 2027년 가상자산 상장 심사에 양자컴퓨터 보안 기준 도입 추진')
 
 
 class DigitalPolicyTests(unittest.TestCase):
@@ -38,7 +43,7 @@ class DigitalPolicyTests(unittest.TestCase):
                      'pub': self.now.isoformat(), 'url': 'https://crypto.news/policy-news/'}, **changes)
 
     def test_feed_and_article_gates_without_ticker(self):
-        for case in (VISA, EN_VISA, LISTING, BLOCKING,
+        for case in (VISA, EN_VISA, LISTING, BLOCKING, EN_LISTING,
                      ('정부, 해외 가상자산사업자 등록 의무 신설', '정부가 해외 가상자산사업자 등록 의무를 신설했다.'),
                      ('미국, 스테이블코인 준비금 기준 강화', '미국 정부는 스테이블코인 준비금 기준을 강화했다.'),
                      ('브라질, 가상자산 해외송금 외환신고 대상에 편입', '브라질이 가상자산 해외송금을 외환신고 대상에 편입한다.'),
@@ -93,6 +98,39 @@ class DigitalPolicyTests(unittest.TestCase):
         self.assertTrue(sources.domestic_economy('금융위원회, 가상자산 상장 심사 기준 개정 추진'))
         self.assertFalse(sources.domestic_economy(VISA[0]))
 
+    def test_public_listing_review_must_have_evidence_and_not_be_a_loss_tally(self):
+        for title in ('Canada adds security checks for digital asset listings',
+                      'Japan proposes new cryptocurrency listing reviews',
+                      'EU regulators impose screening before crypto listings'):
+            self.assertEqual(digital.scope(title), digital.POLICY)
+        for title in ('South Korean exchange introduces crypto listing checks',
+                      'South Korea could introduce security checks for crypto listings',
+                      'South Korea launches new crypto listings'):
+            self.assertFalse(digital.scope(title))
+        for changes in (
+            {'article_text': 'A South Korean exchange introduces its own crypto listing checks.'},
+            {'article_text': 'Japan plans to introduce security checks for crypto listings.'},
+            {'_source_kind': 'rss_description'},
+            {'url': 'https://www.blockmedia.co.kr/crypto'},
+            {'title': EN_LISTING[0] + ' as annual losses mount'},
+        ):
+            with self.subTest(changes=changes):
+                self.assertTrue(editor._is_hard_blocked(self.row(EN_LISTING, **changes))[0])
+
+    def test_listing_reprint_requires_same_measure_jurisdiction_year_and_stage(self):
+        title = EN_LISTING[0]
+        previous = {'a': {'title': '금융당국, 가상자산 상장 심사에 양자컴퓨터 대응력 반영 추진',
+                          'summary': '#금융위원회, #가상자산 상장 심사 보안 요건 도입 추진\n\n• 2027년 하반기 적용 계획',
+                          'ts': self.now.isoformat()}}
+        self.assertTrue(events.repeated_announcement(self.row(EN_LISTING), previous))
+        self.assertTrue(events.repeated_announcement(self.row(EN_LISTING), {}, previous))
+        for other in (title.replace('South Korea', 'Japan'), title.replace('2027', '2028'),
+                      title.replace('quantum', 'liquidity'), title.replace('in 2027', ''),
+                      title.replace('plans to introduce', 'introduces'),
+                      title.replace('plans to introduce', 'plans to delay')):
+            with self.subTest(title=other):
+                self.assertFalse(events.repeated_announcement(self.row(title=other), previous))
+
     def test_older_approval_routes_keep_their_own_cutoff_and_get_terms_guidance(self):
         old = self.row(title='美 재무부, 주 정부 차원 스테이블코인 감독 규정 확정')
         self.assertNotEqual(quality.channel_scope_reason(old), digital.POLICY)
@@ -128,7 +166,7 @@ class DigitalPolicyTests(unittest.TestCase):
         self.assertFalse(events.repeated_announcement(row, {}, previous))
 
     def test_stage_and_final_tags(self):
-        for case in (VISA, EN_VISA, LISTING, BLOCKING):
+        for case in (VISA, EN_VISA, LISTING, BLOCKING, EN_LISTING):
             with self.subTest(title=case[0]), patch.object(editor, '_rewrite_summary', return_value=case[2]):
                 caption = editor.build_message(self.row(case))
                 self.assertTrue(caption)

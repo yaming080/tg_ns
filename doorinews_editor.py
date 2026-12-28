@@ -95,6 +95,7 @@ MAX_INLINE_TAGS = 10
 MAX_ARTICLE_TAGS = 12
 MAX_TOTAL_TAGS = 28
 FOOTER_ONLY_BODY_LABELS = frozenset({'비트코인', 'btc', 'bitcoin'})
+PLAIN_ROLES = ('CEO', 'CTO', 'CFO')
 TARGET_SUMMARY_CHARS = 180
 HARD_SUMMARY_CHARS = 320
 
@@ -1652,7 +1653,13 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
             ),
         )
     )
-    if aggregate_security_report:
+    # A listing rule can mention a future half-year and loss prevention in
+    # separate paragraphs. Keep loss-led headlines subject to the report rule.
+    if aggregate_security_report and not (
+        primary_policy_event(story) == events.digital.POLICY
+        and events.digital.MEASURES['listing'].search(title)
+        and not re.search(r'손실|피해|사고|집계|통계|\b(?:loss(?:es)?|lost|incidents?|damage|statistics)\b', title, re.I)
+    ):
         return True, "일반 보안·사기 피해 집계"
 
     kazakhstan_mining_power = (
@@ -2996,8 +3003,7 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
         extra += KOREA_CAPTION_SPECS
     report_specs = REPORT_CAPTION_SPECS.get(event_kind, ()) + VERIFIED_CAPTION_SPECS.get(event_kind, ())
     for spec in report_specs + ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
-        if event_kind in (reports.REACTION, events.verified.EXEC, events.insights.EXPLANATION,
-                          events.insights.OUTLOOK) and spec.label.upper() in ('CEO', 'CTO', 'CFO'):
+        if spec.label.upper() in PLAIN_ROLES:
             continue
         if event_kind == events.public.USAGE and spec.label == 'XRP' and 'XRP레저' in compact_summary:
             continue
@@ -3151,8 +3157,8 @@ def fix_hashtag_particles(
 def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec]]:
     selected = []
     tagged = _normalize_clarity_text(summary, clarity_context=_is_clarity_story(story))
-    # Bitcoin is plain text in the body, even if a model emitted a hashtag.
-    for surface in ("비트코인", "BTC", "Bitcoin"):
+    # Preserve job titles and Bitcoin in prose without consuming a body tag.
+    for surface in ("비트코인", "BTC", "Bitcoin", *PLAIN_ROLES):
         tagged = re.sub(_hashed_surface_pattern(surface), lambda m: m.group(0)[1:], tagged, flags=re.I)
     for spec in _candidate_specs(tagged, story):
         if len(selected) >= MAX_INLINE_TAGS:

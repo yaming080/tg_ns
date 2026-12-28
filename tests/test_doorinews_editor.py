@@ -1,6 +1,7 @@
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -537,6 +538,19 @@ class DoorinewsEditorTests(unittest.TestCase):
         self.assertIn("#크리스틴스미스 는", tagged)
         self.assertIn("#데이비드솔로몬 이", tagged)
         self.assertNotIn("#CEO", tagged)
+
+    def test_runtime_role_aliases_do_not_displace_names_or_become_footer_tags(self):
+        roles = {"CEO": "CEO", "CFO": "CFO", "CTO": "CTO"}
+        story = {"title": "Goldman Sachs CEO David Solomon meets CTO and CFO"}
+        with patch.object(editor, "_manual_translation_map", return_value=roles):
+            for label in roles:
+                with self.subTest(role=label):
+                    text = f"골드만삭스 {label} 데이비드 솔로몬이 #{label} 회의에 참석함"
+                    tagged, chosen = editor._inject_inline_tags(text, story)
+                    self.assertIn("#데이비드솔로몬 이", tagged)
+                    self.assertEqual(tagged.count(label), 2)
+                    self.assertNotIn("#" + label, tagged)
+                    self.assertNotIn("#" + label, editor._build_footer_tags(story, chosen))
 
     def test_clarity_is_korean_in_body_and_footer(self):
         story = {
