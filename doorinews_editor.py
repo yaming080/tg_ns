@@ -482,6 +482,10 @@ REPORT_CAPTION_SPECS = {
 
 
 VERIFIED_TOPICS = {
+    events.digital.POLICY: ('금융당국', '금융위원회', '금융위', '금융감독원', '국세청', '중앙은행', '재무부',
+                            '디지털자산', '가상자산', '암호화폐', '스테이블코인', 'CBDC', '토큰증권', '예금토큰',
+                            '시민권', '영주권', '법정화폐', '상장심사', '상장', '감독', '과세', '법안', '정보교환', 'CARF',
+                            '금융정보분석원', 'FIU', '디지털자산거래소공동협의체', 'DAXA', '미신고', '접속차단'),
     events.public.USAGE: ('스테이블코인', 'RLUSD', 'USDC', 'USDT', 'PYUSD', 'EURC', 'JPYC', 'XRP레저', '결제', '송금', '정산'),
     events.public.SAFETY: ('구글', '딥마인드', '제미나이', '앤트로픽', '오픈AI', '애플', '마이크로소프트', 'AI', '암호화', '양자내성암호', '보안'),
     events.public.REGISTER: ('유럽연합', '미카', 'MiCA', '금융당국', '유럽증권시장감독청', 'ESMA', '백서', '가상자산', '등록부'),
@@ -3241,7 +3245,7 @@ def _rewrite_summary(story: dict) -> str:
         story['_preparation_reason'] = reason
         _log("[원문 제외:" + reason + "] " + title)
         return ""
-    if primary_policy_event(enriched) in events.public.NOTES:
+    if primary_policy_event(enriched) in (*events.public.NOTES, *events.digital.NOTES):
         story['_report_source'] = source_text
     # Fetch and check the current source BEFORE consulting completed outcomes.
     # The policy identity includes the deployed editor and all policy modules.
@@ -3458,6 +3462,7 @@ def build_message(story: dict) -> str:
     kind = primary_policy_event(story)
     reason = (reports.caption_reason(kind, story.get('title') or '', summary)
               or events.public.caption_reason(kind, story.get('title') or '', report_body, summary)
+              or events.digital.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.insights.caption_reason(kind, story.get('title') or '', story.get('article_text') or '', summary)
               or events.verified.caption_reason(kind, story.get('title') or '', summary))
     if reason:

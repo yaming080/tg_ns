@@ -30,6 +30,7 @@ STARTUP_FRESHNESS = timedelta(hours=2)
 def domestic_economy(title):
     # Domestic-only sources remain limited to Korean economic policy and data.
     return (bool(korea.scope(title)) or institution.scope(title) == institution.BOND
+            or events.digital.domestic(title)
             or events.scope(title) == events.GUARANTEE
             or (events.scope(title) == events.verified.MONEY
                 and events.verified.has(events.verified.BANKS['한국은행'], title)))
