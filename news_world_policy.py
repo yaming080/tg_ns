@@ -87,14 +87,14 @@ UNCERTAIN = re.compile(
     r'협박|위협|위기설|협의|협상\s*중|부인|사실무근|보류|미확인|미정|무산|불발|임박|오보|없[어다을고]|아니[다라]|'
     r'훈련|공습\s*(?:대비|준비|예정)|합의\s*(?:실패|불발)|결렬|결정\s*앞두|철회\s*요청|'
     r'하지\s*않|한\s*적\s*없|한다면|할\s*(?:경우|듯|수|전망|것|예정)|할까|하나(?:\s|$)|[?？]|'
-    r'요구|제안|논의|예고|추측|추진|고려|기대감|베팅|무게|여부|요청|가능[한해]|불투명|사실이\s*아|하지\s*못|'
+    r'요구|제안|논의|예고|추측|추진|고려|기대|낙관|비관|베팅|무게|여부|요청|가능[한해]|불투명|사실이\s*아|하지\s*못|'
     r'(?<!\w)안\s*(?:해|했|한|함|하)|않[는았겠아을]|가능\s*성|불가능|가짜\s*뉴스|가정하|시나리오|'
     r'\b(?:could|would|may|might|if|should|likely|possible|plans?|looks? to|considers?|weighs?|'
     r'expect\w*|forecast\w*|odds|chances?|probabilit\w*|pric(?:es?|ed|ing) in|bets?|warn\w*|urge[sd]?|threat\w*|rumou?rs?|unconfirmed|den(?:y|ies|ied)|'
-    r'discuss\w*|propos\w*|hints?|signals?|hopes?|ahead of|fears?|uncertain\w*|potential|risks?|demands?|pressure\w*|'
+    r'discuss\w*|propos\w*|hints?|signals?|hopes?|optimis\w*|pessimis\w*|speculat\w*|ahead of|fears?|uncertain\w*|potential|risks?|demands?|pressure\w*|'
     r'no|not|never|rules? out|yet to|set to|poised to|predic\w*)\b', re.I)
 REACTION = re.compile(
-    r'시황|증시|주가|주식|금융시장|환율|애프터마켓|코스피|비트코인|국채\s*금리|'
+    r'시황|증시|주가|주식|금융시장|환율|원[·ㆍ/-]?달러|\bNDF\b|애프터마켓|코스피|비트코인|국채\s*금리|'
     r'(?:유가|시장|원유값|선물|채권).{0,12}(?:상승|하락|강세|약세|급등|폭등|폭락|급락|달러|반등|치솟|급변|출렁)|'
     r'규탄|반발|비판|항의|불법|위반|후폭풍|파장|영향|노림수|격분|논란|사설|칼럼|해설|기고|되짚|정당한\s*이유|'
     r'전문가|애널리스트|관련주|수혜주|여파|[↑↓]|(?<!\w)왜\s|평가|지지\s*표명|비난|'

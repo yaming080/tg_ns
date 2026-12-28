@@ -80,6 +80,8 @@ class WorldPolicyTests(TestCase):
             'Fed rate cuts priced in', 'Bitcoin reaction as Fed raises rates',
             '연준, 금리 인상에 시장 급락', '이란, 호르무즈 해협 봉쇄 안 해',
             '이란 호르무즈 해협 봉쇄에 유가 5% 치솟아',
+            '호르무즈 재개방 기대감 커져', '이란 호르무즈 해협 봉쇄 해제 낙관론',
+            'Optimism grows over reopening the Strait of Hormuz',
             '미국 기준금리 인하', '저축은행, 예금금리 인상', '금리 인상에 은행주가 급등',
         ):
             with self.subTest(title=title):
