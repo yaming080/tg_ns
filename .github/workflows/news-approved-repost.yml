@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair3]
+        options: [pair4]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,39 +51,40 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 5,
-              "body": "#NH농협은행, #NH올원뱅크 에 국내외 거래소의 #가상자산 통합 조회 기능 도입\n\n• #코인원 · #바이낸스 · #OKX 등에 보유한 가상자산과 연도별 실현손익을 한눈에 확인할 수 있음",
-              "tags": "#NongHyupBank",
-              "title": "NH농협은행, 가상자산 통합 조회 서비스 출시…코인원·바이낸스 등 연동",
-              "url": "https://bloomingbit.io/feed/news/127474",
-              "photo": "https://media.bloomingbit.io/news/5a876232-25f4-412e-9ec9-cd8e0671e362.webp",
-              "sha": "baf14e5a702fbbf06fd5a10e8c332e33c75d1f71033d936f9881a81d156aeaf3",
-              "pub": "Mon, 28 Dec 2026 10:28:19 +0400",
+              "id": 7,
+              "body": "#영국 국세청(#HMRC), #토큰화 펀드 지분 양도 시 0.5% 거래세(#SDRT) 면제 조건 명확화\n\n• 펀드 운용사에 거래 사실을 알리고 공식 보유자 명부에 새 소유자를 반영하면 해당 세금을 면제받을 수 있음",
+              "tags": "#UK",
+              "title": "UK Clarifies 0.5% Transfer Tax Rules for Tokenized Funds",
+              "url": "https://cointelegraph.com/news/uk-tokenized-fund-tax-rules-05-transfer-tax",
+              "photo": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAY2GCERNXRVFSCSED3Q245G/hi-how-you-could-save-money-when-reporting-crypto-taxes.jpg",
+              "sha": "039fee6c462324658f859213421b4f96fbbeddb2e00275956695aaa56cc54d31",
+              "pub": "2026-12-28T11:56:31.502Z",
               "topic": [
-                "농협|올원뱅크|nong.?hyup|all.?one.?bank",
-                "가상.?자산|디지털.?자산|거래소|코인원|암호화폐|crypto",
-                "조회|포트폴리오|한눈에|연동|자산.{0,6}확인|portfolio|track|asset.?view"
+                "영국|HMRC|\\bUK\\b|britain|united.kingdom",
+                "토큰화|tokeni[sz]|디지털.?펀드|온체인",
+                "거래세|세금|과세|인지세|면제|SDRT|tax|stamp.duty"
               ]
             },
             {
-              "id": 6,
-              "body": "#일본 #노무라홀딩스, 가상자산 자회사 #레이저디지털 지분 100%를 #영국 금융사 #마렉스 에 매각할 방침이라고 니혼게이자이신문이 보도\n\n• 가상자산 보유에 따른 자기자본 부담과 거래 손실로 수익성 확보가 어렵다고 판단한 것으로 전해짐",
-              "tags": "#Nomura #LaserDigital #Marex",
-              "title": "日 노무라, 가상자산 자회사 레이저디지털 지분 전량 매각키로",
-              "url": "https://bloomingbit.io/feed/news/127477",
-              "photo": "https://media.bloomingbit.io/news/f7348303-16a1-466e-b90e-11af3ae358db.webp",
-              "sha": "918e94e2bf967b2bed7aede5558831947f5cde5441397984d9582114a44f1c97",
-              "pub": "Mon, 28 Dec 2026 10:47:33 +0400",
+              "id": 8,
+              "body": "#이더리움, #글램스터담 업그레이드를 앞두고 8개 개발팀이 #클라이언트 업데이트 배포\n\n• 12월 21일부터 27일까지 새 버전을 공개했으며, #메인넷 적용 목표일은 2027년 1월 26일",
+              "tags": "#Ethereum #ETH #Glamsterdam",
+              "title": "Ethereum developers release eight client updates ahead of January 26 upgrade",
+              "url": "https://crypto.news/ethereum-glamsterdam-upgrade-quantum-security-2027/",
+              "photo": "https://media.crypto.news/2026/07/Ethereum1.webp",
+              "sha": "2d903a7fd27b49084e4a899a856a208862a0244d1aab63d496b27b1d5c7162e7",
+              "pub": "2026-12-28T13:09:06+00:00",
               "topic": [
-                "노무라|nomura|마렉스|marex",
-                "레이저.?디지털|laser.?digital|가상.?자산.{0,8}자회사|crypto.{0,10}subsidiary",
-                "매각|인수|넘기|넘긴|sale|sell|sold|acquir|takeover"
+                "이더리움|ethereum|\\bETH\\b|glamsterdam|글[램렘]스",
+                "클라이언트|소프트웨어|clients?|software|개발팀|업데이트",
+                "배포|공개|업데이트|출시|releas|updates?|ship",
+                "8개|8종|eight|8 client|글[램렘]스|glamsterdam|1월.?26|jan(?:uary)?.?26"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-28T19:49:54+00:00').timestamp()
-          FLOOR = 168724
+          EARLIEST = datetime.fromisoformat('2026-12-28T20:20:12+00:00').timestamp()
+          FLOOR = 168726
 
           def check_time():
               if datetime.now(timezone.utc) >= datetime(2026,12,28,22,30,tzinfo=timezone.utc):
@@ -159,8 +160,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[5,6]
-              assert group=='pair3'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[7,8]
+              assert group=='pair4'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
