@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair3]
+        options: [pair4]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 5,
-              "body": "#아제르바이잔 의회, #암호화폐 결제 금지와 #디지털자산 서비스 사업자 인가제를 담은 법안 의결\n\n• 법안은 암호화폐 매매와 보유는 허용하되 상품이나 서비스의 결제 수단으로 사용하는 것은 금지하는 내용",
-              "tags": "#Azerbaijan",
-              "title": "Azerbaijan moves to ban crypto payments as parliament approves new law",
-              "url": "https://crypto.news/azerbaijan-crypto-payments-ban-new-law/",
-              "photo": "https://meclis.gov.az/photos/1esasWhatsApp%20Image%202026-12-28%20at%2016.29.56%20%281%29_1798466348.jpeg",
-              "sha": "6f411c531ce4c6bb343023ea08ec6e9288d6767ddab103ec6d18ad10466b4af6",
-              "pub": "2026-12-28T18:18:54+00:00",
+              "id": 7,
+              "body": "#스텔라, 올해 #토큰화 펀드 증가액 42억 달러로 #XRP레저 보다 16억 달러 많아\n\n• #RWA재단 이 공개한 #토큰터미널 집계에 따르면 같은 기간 XRP레저의 토큰화 펀드 증가액은 26억 달러",
+              "tags": "#Stellar #XLM #XRPL",
+              "title": "Stellar (XLM) Just Beat XRP Ledger by $1.6 Billion in 2026 Tokenized Fund Growth",
+              "url": "https://u.today/stellar-xlm-just-beat-xrp-ledger-by-16-billion-in-2026-tokenized-fund-growth",
+              "photo": "https://cdn.sanity.io/images/e2r40yh6/production-i18n/5785042cb10fbc41189f5e008065bd83c6ca238a-1920x1080.png?rect=0%2C36%2C1920%2C1008&w=1200&h=630&v=2",
+              "sha": "4876c36444acb99fea10a811e059fb62ce571625f44f5806c55d9a40092c39ad",
+              "pub": "2026-12-28T15:10:30+0000",
               "topic": [
-                "아제르바이잔|Azerbaijan",
-                "가상자산|암호화폐|디지털자산|크립토|crypto",
-                "결제|지불|payment|결재|인가제|licens"
+                "스텔라|stellar|\\bXLM\\b",
+                "토큰화.{0,13}펀드|tokeni[sz]ed.{0,18}fund",
+                "XRP.?레저|XRPL|XRP.?Ledger|42\\s*억|4\\.2\\s*b"
               ]
             },
             {
-              "id": 6,
-              "body": "#금융위원회, #저축은행 구조조정 특별계정 운영 기한을 2027년 12월 31일까지 1년 연장하는 #예금자보호법 개정안이 #국회 본회의를 통과했다고 밝힘\n\n• 은행과 보험사 등 금융권이 납부하는 예금보험료 일부를 활용해 남은 결손을 메울 예정",
-              "tags": "#FSC",
-              "title": "예금자보호법 개정안 국회 통과…저축은행 특별계정 1년 연장",
-              "url": "https://www.etoday.co.kr/news/view/2666498",
-              "photo": "https://image.ajunews.com/content/image/2026/12/29/20261229154712533379.png",
-              "sha": "6e310e6b31744dea117908b6e96501dad7712241a3f4b2e6652cabc635f2376e",
-              "pub": "2026-12-29T15:54:00+09:00",
+              "id": 8,
+              "body": "#금융감독원, #금융권 사이버 #위협정보 공유 플랫폼 시범 운영 계획 발표\n\n• 대형 금융사와 전자금융업체 등 52곳이 우선 참여해 각사가 탐지한 해킹 의심 정보를 금융보안 통합관제시스템(#FIRST)으로 실시간 공유할 예정",
+              "tags": "#FSS",
+              "title": "해킹 정보 실시간 공유…금감원, '위협정보 공유 플랫폼' 가동",
+              "url": "https://www.newsis.com/view/NISX20261229_0003927244",
+              "photo": "https://img1.newsis.com/2026/03/11/NISI20260311_0021204516_web.jpg",
+              "sha": "605d58df7ced279ed94ec7f26bbcf9ea14f73600e7ae75783b33ccca7a94018c",
+              "pub": "2026-12-29T14:02:24+09:00",
               "topic": [
-                "저축\\s*은행|예금자\\s*보호법|예보법",
-                "특별\\s*계정|구조\\s*조정",
-                "1\\s*년|2027|연장"
+                "금융감독원|금감원|금융권|\\bFIRST\\b|FSS",
+                "위협\\s*정보|해킹.{0,10}정보|공격\\s*정보|threat.information|threat.intelligence",
+                "공유|공동.{0,10}대응|shar(?:e|ing)"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T11:27:59.417+00:00').timestamp()
-          FLOOR = 168778
+          EARLIEST = datetime.fromisoformat('2026-12-29T11:58:14.946+00:00').timestamp()
+          FLOOR = 168780
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T11:47:59.417000+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T12:18:14.946000+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -161,8 +161,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[5, 6]
-              assert group=='pair3'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[7, 8]
+              assert group=='pair4'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
