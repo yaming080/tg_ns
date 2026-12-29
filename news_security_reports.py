@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from functools import lru_cache
 import re
+from urllib.parse import urlsplit
 
 from news_dec26_scope import ASSET, _all
 import news_digital_policy as digital
@@ -18,12 +19,14 @@ TESTNET = '주요 네트워크의 보안 시험망 가동'
 NOTES = {
     ASSESSMENT: '기관이 발표한 새 평가의 출처, 대상, 기간, 탈취액과 통화를 보존한다. '
                 '추산은 기관의 추산으로 쓰고 기간 표현은 원문을 따른다. 같은 사건 누계나 단순 피해액 수정은 제외한다.',
-    TIMELINE: '원문에 실명이 있는 분석 기관에 귀속해 거래소와 사고 전 활동 기간을 쓴다. '
+    TIMELINE: '원문에 실명이 있는 분석 기관에 귀속해 거래소와 사고 전 활동을 쓴다. '
+              '기간이 명시된 제목이면 원문에 근거해 기간을 보존한다. 기간 대신 다른 거래소가 명시된 유형은 '
+              '해당 거래소명과 실제 피해 정황이 발견되지 않았다는 한계를 밝히고 기간을 계산하지 않는다. '
               '사전 활동을 실제 침해 기간이나 다른 거래소 피해로 바꾸지 않는다. '
               '제목보다 본문이 덜 정밀하면 본문의 보수적인 기간과 최소·약 등의 조건을 쓴다. 공격 절차는 쓰지 않는다.',
     TRIAL: '어느 당국이 금융사에 허용하려는 블록체인 시범 업무인지, 신청·심사·추진 단계를 명시한다. '
            '스테이블코인 제외 등 제한을 보존하고 전면 허용이나 시행 완료로 쓰지 않는다.',
-    TESTNET: '실제로 가동한 시험망의 이름과 네트워크, 보안 테스트 목적을 명시한다. 테스트넷을 메인넷으로 '
+    TESTNET: '실제로 가동한 시험망의 이름과 네트워크, 보안 테스트 목적을 명시한다. 검증자 수는 제목의 반올림 대신 본문 수치로 쓴다. 테스트넷을 메인넷으로 '
              '쓰거나 기술의 안전성이 입증됐다고 표현하지 않는다. 검증자 수를 이용자 수로 쓰지 않는다.',
 }
 TOPICS = {
@@ -55,9 +58,12 @@ MULTIPLIER = {'만': 10**4, '억': 10**8, '조': 10**12, 'million': 10**6, 'bill
 REPORT = (r'평가|조사|집계|분석|밝[혔힘]|보고서|공개|발표|확인|따르면|추산|'
           r'\b(?:says?|said|according to|found|reports?|reported|estimates?|investigation|analysis|analytics|traced|identified|confirmed)\b')
 EXCHANGES = {**finance.ACTORS, **verified.EXCHANGES, '쿠코인': r'쿠코인|\bKuCoin\b'}
+EXCHANGES.pop('OKX', None)  # The Korean key already includes this alias.
 HACK = verified.INCIDENT + r'|해커|공격|\bhackers?\b'
-BEFORE = (r'(?:공격|해킹|사고|침해|범행).{0,8}(?:이전|전|준비)|사전\s*(?:활동|탐색|조사|준비)|'
+BEFORE = (r'(?:공격|해킹|사고|침해|범행).{0,8}(?:이전|전|준비)|(?:공격|범행|해킹)에?\s*앞서|사전\s*(?:활동|탐색|조사|준비|공격\s*시도)|'
           r'\b(?:before|prior to|ahead of|prepar(?:e[ds]?|ing|ations?)|prepp(?:ing|ed)|probed|pre-attack)\b')
+NO_OTHER_LOSS = (r'(?:피해|탈취).{0,16}(?:정황|징후|증거)(?:이|가|은|는)?\s*(?:없|발견되지\s*않|확인되지\s*않)|'
+                 r'\bno (?:signs?|evidence) of (?:theft|loss|damage)\b')
 DURATION = re.compile(r'(?<![\d.])(\d{1,3})[ -]?(개월|달|주간?|일간|년간|years?\b|months?\b|weeks?\b|days?\b)', re.I)
 BANKS = r'금융(?:권|사|회사|기관|위|당국)|은행|\b(?:banks?|banking|financial (?:institutions?|firms?))\b'
 BLOCKCHAIN = r'블록체인|\bblockchain\b'
@@ -68,7 +74,9 @@ EXEMPT = (r'스테이블\s*코인.{0,38}(?:제외|포함되지\s*않|대상.{0,7
           r'\bstablecoins?\b.{0,85}\b(?:exclud\w*|outside|not included)\b')
 SEPARATION = r'망\s*분리|network (?:separation|segmentation)'
 TEST = r'테스트\s*(?:넷|네트워크)|시험망|개발망|데브넷|\b(?:devnet|testnet|test network)\b'
-LIVE = r'가동|출시|개시|오픈|공개|출범|\b(?:launch(?:es|ed)?|goes live|went live|deploy(?:s|ed)|rolls? out)\b'
+LIVE = r'가동|출시|개시|오픈|공개|출범|\b(?:launch(?:es|ed)?|goes live|went live|is live|deploy(?:s|ed)|rolls? out)\b'
+ACTIVE_TEST = (r'\btests?\b.{0,85}\b(?:new|live)\b.{0,55}\b(?:testnet|devnet)\b|'
+               r'(?:신규|새\s*).{0,18}(?:개발망|시험망|테스트넷).{0,25}(?:검증|실험|시험)\s*(?:착수|시작|돌입)')
 SECURITY = r'보안|양자\s*(?:내성|컴퓨)|\b(?:security(?!\s+tokens?)|post.quantum|quantum.safe|quantum.resistant)\b'
 NOT_LIVE = (verified.PENDING + r'|(?:가동|출범|개시|출시|오픈)\s*(?:할\s*)?(?:계획|예정|추진|준비|예고|연기)|'
             r'\b(?:launch (?:planned|expected|scheduled)|has yet to|not live|to go live|will go live)\b')
@@ -130,6 +138,21 @@ def _assessment(title):
             and _name(GROUPS, title) and _name(AGENCIES, title))
 
 
+def _other_venues(text):
+    # Only the exchange whose incident is explicitly attributed is the subject.
+    main = _name(EXCHANGES, text)
+    if not main:
+        return ()
+    if not _has(r'(?:' + EXCHANGES[main] + r')(?:의|를|을)?\s*(?:해커|해킹|공격|hack|attacker)', text):
+        return ()
+    return tuple(sorted(name for name, pattern in EXCHANGES.items()
+                        if name != main and _has(pattern, text)))
+
+
+def _venue_report(title):
+    return _has(NO_OTHER_LOSS, title) and len(_other_venues(title)) >= 2
+
+
 def _sandbox(title):
     if not _all(title, BANKS, BLOCKCHAIN, RELIEF):
         return False
@@ -140,17 +163,22 @@ def _sandbox(title):
                 and _has(verified.PILOT + r'|결제|송금|\b(?:payments?|remittances?)\b', title))
 
 
+def _strip_no_loss(text):
+    # A negative finding about secondary venues is not a denial of the report.
+    return re.sub(NO_OTHER_LOSS, '', text, flags=re.I) if _has(HACK, text) else text
+
+
 @lru_cache(maxsize=4096)
 def scope(title):
-    if not title or _has(finance.EXCLUDE + '|' + DENIED + '|' + FOLLOWUP, title):
+    if not title or _has(finance.EXCLUDE + '|' + DENIED + '|' + FOLLOWUP, _strip_no_loss(title)):
         return ''
     if _assessment(title):
         return ASSESSMENT
-    if _all(title, HACK, BEFORE) and _duration(title) and _name(EXCHANGES, title):
+    if _all(title, HACK, BEFORE) and _name(EXCHANGES, title) and (_duration(title) or _venue_report(title)):
         return TIMELINE
     if _sandbox(title) and not digital.UNSUPPORTED.search(title):
         return TRIAL
-    if (_all(title, TEST, LIVE, SECURITY) and _name(finance.NETWORKS, title)
+    if (_all(title, TEST, LIVE + '|' + ACTIVE_TEST, SECURITY) and _name(finance.NETWORKS, title)
             and not _has(NOT_LIVE + r'|예정|추진|취약점|결함|에어드롭|\b(?:flaw|vulnerability|incentivized)\b', title)):
         return TESTNET
     return ''
@@ -178,13 +206,32 @@ def _test_id(text):
 def _validator_count(text):
     # Only compare numbers explicitly linked to validators.
     matches = re.search(r'(?:검증자(?:가|는|수는|가\s*총)?\s*([\d,만]+)|'
-                        r'([\d,만]+)\s*(?:명|개)?(?:의)?\s*(?:검증자|validators?\b))', text, re.I)
+                        r'([\d,만]+)\s*(?:명|개)?(?:의)?[ -]*(?:검증자|validators?\b))', text, re.I)
     if matches:
         count = (matches[1] or matches[2]).replace(',', '')
         parts = re.fullmatch(r'(?:(\d{1,4})만)?(\d{0,12})', count)
         if parts and any(parts.groups()):
             return int(parts[1] or 0) * 10000 + int(parts[2] or 0)
     return None
+
+
+def _validator_evidence(title, body):
+    reported = _validator_count(body)
+    rounded = re.search(r'\b(\d{1,4})k[ -]+validators?\b', title, re.I)
+    if rounded:
+        return reported is not None and abs(reported - int(rounded[1]) * 1000) <= 500
+    exact = _validator_count(title)
+    return exact is None or exact == reported
+
+
+def loss_check_text(story, raw):
+    # Keep the full source and its digest. Omit only the publisher's liability
+    # phrase for this one metric, never a separate incident or loss sentence.
+    if (scope(story.get('title') or '') == TESTNET
+            and urlsplit(story.get('url') or '').hostname in ('coinedition.com', 'www.coinedition.com')):
+        return re.sub(r'\bCoin Edition is not responsible for any losses incurred as a result of\b',
+                      '', raw, flags=re.I)
+    return raw
 
 
 def _analyst(title, body):
@@ -217,8 +264,20 @@ def _period_agrees(title, body, caption=''):
     return _duration(caption) == source and _qualifier(caption) == qualifier
 
 
+def _timeline_evidence(title, part, caption=''):
+    if _duration(title):
+        return _period_agrees(title, part, caption)
+    if not _venue_report(title):
+        return False
+    venues = [EXCHANGES[name] for name in _other_venues(title)]
+    if not _all(part, *venues, NO_OTHER_LOSS):
+        return False
+    return not caption or (not _duration(caption) and _all(caption, *venues, NO_OTHER_LOSS))
+
+
 def evidence_reason(kind, title, body):
-    if _has(DENIED, body[:380]):
+    denial_text = _strip_no_loss(body[:380]) if kind == TIMELINE else body[:380]
+    if _has(DENIED, denial_text):
         return '원문이 해당 발표나 사실을 부인함'
     lead = body[:1600]
     if kind == ASSESSMENT:
@@ -231,9 +290,11 @@ def evidence_reason(kind, title, body):
     if kind == TIMELINE:
         exchange = _name(EXCHANGES, title)
         analyst = _analyst(title, lead)
+        # The no-loss qualification often follows the attribution as a third sentence.
+        passages = finance._passages(lead) if _duration(title) else (lead[:500],)
         if exchange and analyst and any(
                 _all(part, EXCHANGES[exchange], ANALYSTS[analyst], REPORT, HACK, BEFORE + r'|working on an attack|준비')
-                and _period_agrees(title, part) for part in finance._passages(lead)):
+                and _timeline_evidence(title, part) for part in passages):
             return ''
     if kind == TRIAL:
         place = _jurisdiction(title)
@@ -247,11 +308,13 @@ def evidence_reason(kind, title, body):
             return ''
     if kind == TESTNET:
         network = _name(finance.NETWORKS, title)
+        version = _test_id(title) or _test_id(lead[:700])
         if (network and _has(SECURITY, lead)
-                and (_validator_count(title) is None or _validator_count(title) == _validator_count(lead))
+                and _validator_evidence(title, lead)
+                and (_has(LIVE, title) or version)
                 and any(_all(part, finance.NETWORKS[network], TEST, LIVE)
                         and not _has(NOT_LIVE, part)
-                        and (not _test_id(title) or _test_id(title) == _test_id(part))
+                        and (not version or version == _test_id(part))
                         for part in finance._passages(lead))):
             return ''
     return f'{kind} 원문에서 주체·조치·핵심 근거 확인 불가'
@@ -268,8 +331,8 @@ def caption_reason(kind, title, body, text):
             return '탈취 평가의 기관·대상·기간·금액 확인 필요'
     if kind == TIMELINE:
         if (not _all(text, EXCHANGES[_name(EXCHANGES, title)], ANALYSTS[_analyst(title, body[:1600])], HACK, BEFORE)
-                or not _period_agrees(title, body, text)):
-            return '분석기관·거래소·사전 활동 기간 확인 필요'
+                or not _timeline_evidence(title, body, text)):
+            return '분석기관·거래소·사전 활동 근거와 피해 여부 확인 필요'
     if kind == TRIAL:
         place = _jurisdiction(title) or 'kr'  # Unnamed place required Korean regulator evidence above.
         if (not _matches_place(place, text) or not _all(text, BLOCKCHAIN, BANKS)
@@ -280,10 +343,11 @@ def caption_reason(kind, title, body, text):
             return '실증 특례의 주체·단계·제외 조건 확인 필요'
     if kind == TESTNET:
         count = _validator_count(text)
+        version = _test_id(title) or _test_id(body[:700])
         if (not _all(text, finance.NETWORKS[_name(finance.NETWORKS, title)], TEST, LIVE, SECURITY)
                 or _has(NOT_LIVE, text)
                 or (count is not None and count != _validator_count(body))
-                or (_test_id(title) and _test_id(title) != _test_id(text))
+                or (version and version != _test_id(text))
                 or _has(r'메인넷.{0,9}(?:도입|적용|가동|출시)|안전성\s*(?:확인|입증)', text)):
             return '시험망 명칭·실제 가동 단계 확인 필요'
     return ''
@@ -294,14 +358,26 @@ def announcement(title, summary=''):
     """Use stable facts across feeds and channel headlines, not shared coin names."""
     lead = (title or '').replace('#', '')
     if not lead or _has(DENIED + '|' + FOLLOWUP + r'|철회|취소|재개|수정|연기|개정|중단|거부|반박|착수|승인|시행|정식\s*가동|운영\s*개시|확대|'
-                         r'\b(?:denies|reverses|withdraws|approv(?:es?|ed|al)|revises?|starts?|effective|rejects?|expands?)\b', lead):
+                         r'\b(?:denies|reverses|withdraws|approv(?:es?|ed|al)|revises?|starts?|effective|rejects?|expands?)\b', _strip_no_loss(lead)):
         return None
     if _assessment(lead):
         return ASSESSMENT, _name(AGENCIES, lead), _name(GROUPS, lead), _year(lead), _amount(lead)
-    if _all(lead, HACK, BEFORE) and _duration(lead) and _name(EXCHANGES, lead):
-        return TIMELINE, _name(EXCHANGES, lead), _duration(lead)
-    if _all(lead, LIVE, TEST) and _test_id(lead) and _name(finance.NETWORKS, lead) and not _has(NOT_LIVE, lead):
-        return TESTNET, _name(finance.NETWORKS, lead), _test_id(lead)
+    if _all(lead, HACK, BEFORE) and _name(EXCHANGES, lead):
+        if _duration(lead):
+            return TIMELINE, _name(EXCHANGES, lead), _duration(lead)
+        if _venue_report(lead):
+            return TIMELINE, _name(EXCHANGES, lead), ('venues', _other_venues(lead))
+    if _has(TEST, lead) and not _has(NOT_LIVE, lead):
+        network = _name(finance.NETWORKS, lead)
+        if network and _has(LIVE, lead) and _test_id(lead):
+            return TESTNET, network, _test_id(lead)
+        # A rounded validator count is never the event key. A feed that omits
+        # the version in its title must name the live network in its own lead.
+        if network and scope(lead) == TESTNET and not _test_id(lead):
+            intro = (summary or '').replace('#', '')[:360]
+            if (_all(intro, finance.NETWORKS[network], TEST, LIVE) and not _has(NOT_LIVE + '|' + DENIED, intro)
+                    and len(set(TEST_ID.findall(intro.lower()))) == 1):
+                return TESTNET, network, _test_id(intro)
     if (_all(lead, BANKS, BLOCKCHAIN, RELIEF) and _jurisdiction(lead) == 'kr'
             and not _has(r'신청\s*(?:개시|접수)|최종|다시|시범.{0,12}(?:실시|돌입)|\b(?:grants?|granted|went live)\b', lead)
             and not _has(r'허용을?\s*확정|허용했|확정|개시|시작|\b(?:launched|begins?|finalizes?|enacts?)\b', lead)):
@@ -310,3 +386,15 @@ def announcement(title, summary=''):
                 or _all(lead, r'banking restrictions', r'payments?', r'remittances?')):
             return TRIAL, 'kr', 'blockchain-sandbox-plan'
     return None
+
+
+
+def same_timeline(key, other, title, old_title):
+    # Match a cross-exchange timeline with the narrower report naming the
+    # secondary venues. Two differing dates or two lists need a fresh review.
+    if not all(isinstance(k, tuple) and len(k) == 3 and k[0] == TIMELINE for k in (key, other)):
+        return False
+    if key[1] != other[1] or (key[2][0] == 'venues') == (other[2][0] == 'venues'):
+        return False
+    dated = old_title if key[2][0] == 'venues' else title
+    return _has(r'거래소.{0,14}(?:탐색|조사|시도)|\b(?:other |crypto )?exchanges\b', dated)

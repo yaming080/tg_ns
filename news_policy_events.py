@@ -386,6 +386,8 @@ def repeated_announcement(story, posted, channel=None, summary=''):
     from news_resume import publication_time
     title = story.get('title') or ''
     key = _announcement(title, summary)
+    if not key and security.scope(title) == security.TESTNET:
+        key = security.announcement(title, story.get('desc') or '')
     if not key and digital.scope(title):
         key = digital.reporting_key(title + ' ' + (story.get('desc') or ''))
     if not key:
@@ -398,6 +400,7 @@ def repeated_announcement(story, posted, channel=None, summary=''):
                 if stamp and abs((when - stamp).total_seconds()) <= 72 * 3600:
                     other = _announcement(row.get('title') or '', row.get('summary') or '')
                     if (key == other or finance.already_covered(key, other)
+                            or security.same_timeline(key, other, title, row.get('title') or '')
                             or (isinstance(key, (Release, insights.Claim))
                                 and type(other) is type(key) and key.agrees(other))):
                         return True

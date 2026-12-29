@@ -100,6 +100,62 @@ class SecurityReports(TestCase):
                 self.assertTrue(reports.evidence_reason(kind, title, body.replace(before, after)))
                 self.assertTrue(reports.caption_reason(kind, title, body, summary.replace(change, '99')))
 
+    def test_publisher_disclaimer_is_not_an_incident_statistic(self):
+        title = 'Ethereum tests network security with new 12K-validator devnet'
+        _, body, brief, _ = CASES[reports.TESTNET]
+        context = body + ' A separate roadmap covers the first half of next year.'
+        article = context + ' Coin Edition is not responsible for any losses incurred as a result of using this site.'
+        source = self.row(title, url='https://coinedition.com/sample/', article_text=article)
+        self.assertEqual(quality.primary_policy_event(source), reports.TESTNET)
+        self.assertEqual(editor._is_hard_blocked(source), (False, ''))
+        self.assertEqual(source['article_text'], article)
+        self.assertFalse(reports.caption_reason(reports.TESTNET, title, article, brief))
+        for wrong in (brief.replace('1만2345', '1만2000'), brief.replace('alpha-devnet-2', '다른 시험망')):
+            self.assertTrue(reports.caption_reason(reports.TESTNET, title, article, wrong))
+        for wrong in (article.replace('12,345', '14,345'), article.replace('launched', 'will launch'),
+                      article.replace('alpha-devnet-2', 'for research')):
+            self.assertTrue(reports.evidence_reason(reports.TESTNET, title, wrong))
+        for changed in (dict(source, url='https://coinedition.com.example.net/story'),
+                        dict(source, article_text=article + ' The annual report documents actual losses.')):
+            self.assertEqual(editor._is_hard_blocked(changed)[1], '일반 보안·사기 피해 집계')
+
+    def test_other_exchange_report_must_preserve_absence_of_evidence(self):
+        title = '크라켄 해커, 업비트·코빗도 사전 공격 시도…피해 정황 없어'
+        body = ('크라켄 해커가 범행에 앞서 다른 거래소에서도 사전 활동을 했다. '
+                '체이널리시스는 크라켄 해커가 업비트와 코빗을 대상으로 활동했다고 밝혔다. '
+                '두 거래소에서는 피해 정황이 확인되지 않았다.')
+        text = '체이널리시스는 크라켄 해커가 공격 전 업비트·코빗에서도 사전 활동을 했으나 피해 정황은 발견되지 않았다고 밝힘'
+        report = self.row(title, article_text=body)
+        self.assertEqual(quality.primary_policy_event(report), reports.TIMELINE)
+        self.assertEqual(editor._is_hard_blocked(report), (False, ''))
+        self.assertFalse(reports.caption_reason(reports.TIMELINE, title, body, text))
+        for bad in (text.split('피해')[0], text.replace('코빗', '빗썸'), text.replace('공격 전', '공격 전 9개월간')):
+            self.assertTrue(reports.caption_reason(reports.TIMELINE, title, body, bad))
+        for bad in (body.split('두 거래소')[0], body.replace('체이널리시스', '익명의 계정')):
+            self.assertTrue(reports.evidence_reason(reports.TIMELINE, title, bad))
+        team = self.row('Kraken hacker probed crypto exchanges for 7 months before attack',
+                        ts=self.now.isoformat(), url='https://example.net/earlier')
+        self.assertTrue(events.repeated_announcement(report, {}, {'team': team}))
+        self.assertTrue(events.repeated_announcement(team, {'past': dict(report, ts=report['pub'])}))
+        self.assertFalse(events.repeated_announcement(report, {'other': dict(team, title=team['title'].replace('Kraken', 'Binance'))}))
+        self.assertFalse(events.repeated_announcement(report, {'other': dict(team, title=CASES[reports.TIMELINE][0])}))
+
+    def test_short_title_needs_a_matching_version_for_cross_outlet_hold(self):
+        title = 'Ethereum tests network security with new 12K-validator devnet'
+        _, intro, brief, _ = CASES[reports.TESTNET]
+        original = self.row(title, desc=intro)
+        other = self.row('#이더리움 #테스트넷 alpha-devnet-2 출시', url='https://example.net/alt',
+                         ts=self.now.isoformat())
+        self.assertTrue(events.repeated_announcement(original, {}, {'team': other}))
+        self.assertTrue(events.repeated_announcement(dict(original, desc=''), {'team': other}, summary=brief))
+        self.assertTrue(delivery_keys(original) & delivery_keys(other))
+        for desc in ('', intro.replace('alpha-devnet-2', 'alpha-devnet-3'),
+                     intro.replace('launched', 'will launch'), intro.replace('Ethereum', 'Solana'),
+                     intro + ' The earlier version was alpha-devnet-1.'):
+            candidate = dict(original, desc=desc)
+            self.assertFalse(events.repeated_announcement(candidate, {}, {'team': other}))
+            self.assertFalse(delivery_keys(candidate) & delivery_keys(other))
+
     def test_same_types_other_subjects_and_names(self):
         for kind, title in (
             (reports.ASSESSMENT, 'FBI says DPRK hackers stole $230 million in cryptocurrency last year'),

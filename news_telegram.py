@@ -44,7 +44,9 @@ def delivery_keys(story, signature=''):
     financial = finance.announcement(story.get('title') or '')
     if financial:
         keys.append(('finance', financial))
-    finding = security.announcement(story.get('title') or '')
+    title = story.get('title') or ''
+    intro = (story.get('desc') or '') if security.scope(title) == security.TESTNET else ''
+    finding = security.announcement(title, intro)
     if finding:
         keys.append(('security', finding))
     keys.extend(('x', str(i)) for i in story.get('_x_ids', []))
