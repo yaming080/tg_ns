@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair10]
+        options: [pair11]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 19,
-              "body": "#한국은행, 11월 은행 #주택담보대출 #금리 가 신규 취급액 기준 연 4.96%로 7개월 만에 하락 전환했다고 발표\n\n• 주택담보대출 금리는 전월보다 0.02%포인트 내렸지만 전체 #가계대출 금리는 연 5.02%에서 5.11%로 상승",
-              "tags": "#BankOfKorea",
-              "title": "11월 은행 주담대금리 4.96%…7개월 만에 하락 전환",
-              "url": "https://www.newsis.com/view/NISX20261229_0003927487",
-              "photo": "https://img.etoday.co.kr/pto_db/2026/08/20260816073405_2373858_1199_578.jpg",
-              "sha": "f679ad5d75bbd9764ce913e3b08531485caac5555f80eab630144f86aa846283",
-              "pub": "2026-12-29T13:56:25+09:00",
+              "id": 21,
+              "body": "비트코인, 하루 #온체인 #거래 건수 사상 처음 100만 건 돌파\n\n• #코인메트릭스 집계에 따르면 12월 28일(UTC) 100만 7,961건을 기록해 11월 15일의 종전 최고치 96만 6,414건을 넘어섬\n\n• 일반 송금 외에 토큰 관련 거래도 포함한 수치",
+              "tags": "#CoinMetrics",
+              "title": "Bitcoin Breaks Historic Milestone With 1 Million Daily Transactions",
+              "url": "https://u.today/bitcoin-breaks-historic-milestone-with-1-million-daily-transactions",
+              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/Depositphotos_738022044_L%20%281%29.jpg",
+              "sha": "bdecc543a901fe7b08a5f93285754f0f77b45e7291ec6459d32881946522b301",
+              "pub": "2026-12-29T16:11:08+0000",
               "topic": [
-                "주택담보대출|주담대|가계대출|mortgage|household loans",
-                "금리|이자|rate",
-                "4\\.96|5\\.11|11월|7개월|November"
+                "비트코인|bitcoin|\\bBTC\\b",
+                "거래|트랜잭션|transaction",
+                "100만|1,?00[057],?\\d{3}|million"
               ]
             },
             {
-              "id": 20,
-              "body": "#한국 정부, 2026년 12월부터 2027년 1월까지 #원유 도입 물량을 2025년 평균의 약 90% 수준으로 확보\n\n• 정부는 12월 29일 브리핑에서 같은 기간 #나프타 확보 물량이 예상 수요의 100%를 넘었다고 밝힘",
-              "tags": "#Korea",
-              "title": "원유 도입물량 90% 확보…나프타는 내달 수요 웃돌아",
-              "url": "https://www.newsis.com/view/NISX20261229_0003927458",
-              "photo": "https://img.etoday.co.kr/pto_db/2020/11/20201103093644_1533961_653_490.png",
-              "sha": "2ad31d390d3f16bd20fef59125f54f9e13d5b7d40c1f7d22fb151416593f30c3",
-              "pub": "2026-12-29T14:40:24+09:00",
+              "id": 22,
+              "body": "#XRP레저 의 #토큰화 #실물자산(#RWA) 규모, 연초 1억 7,200만 달러에서 30억 4,000만 달러로 약 1,667% 증가\n\n• RWA재단이 공개한 집계에서 #스테이블코인 은 제외됐으며, 전체 금액의 약 80%는 전력 계약을 토큰화한 자산이 차지",
+              "tags": "#XRPL #XRP",
+              "title": "Home of Ripple's 'North Star' XRP Hits $3.04 Billion in Tokenized RWAs After 1,667% Surge",
+              "url": "https://u.today/home-of-ripples-north-star-xrp-hits-304-billion-in-tokenized-rwas-after-1667-surge",
+              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/digital-art-xrp-logo-symbol-Depositphotos_453484730_L%20%284%29.jpg",
+              "sha": "3b4852cc99a944d82435bb6b96815113ad0f7ab7126d8d3b6ba4d5f6d38ea76d",
+              "pub": "2026-12-29T16:38:15+0000",
               "topic": [
-                "원유|나프타|납사|crude oil|naphtha",
-                "도입|확보|비축|수급|수요|공급|수입|import|supply",
-                "90\\s*%|90퍼센트|100\\s*%|나프타|납사|naphtha"
+                "XRP|리플레저|리플 레저",
+                "RWA|실물|토큰화|tokenized",
+                "30억|3\\.04|1,?667|실물연계자산.{0,18}증가"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T15:39:59+00:00').timestamp()
-          FLOOR = 168793
+          EARLIEST = datetime.fromisoformat('2026-12-29T19:44:48+00:00').timestamp()
+          FLOOR = 168799
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T16:02:59+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T19:56:48+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -108,6 +108,8 @@ jobs:
               assert row in POSTS and row['id'] in MATCH
               assert not excluded_story(row) and not excluded_publisher(row['photo'])
               from news_publisher_images import placeholder_url, placeholder_bytes
+              from news_images import outside_coin_art, _BLOCKED_COVERS
+              assert not outside_coin_art(row['photo']) and row['sha'] not in _BLOCKED_COVERS
               assert not placeholder_url(row['photo'])
               assert not freshness_reason(row)
               body=row['body']
@@ -168,8 +170,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[19, 20]
-              assert group=='pair10'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[21, 22]
+              assert group=='pair11'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
