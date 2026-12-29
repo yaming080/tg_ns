@@ -485,6 +485,7 @@ REPORT_CAPTION_SPECS = {
 VERIFIED_TOPICS = {
     **events.world.TOPICS,
     **events.finance.TOPICS,
+    **events.security.TOPICS,
     events.digital.POLICY: ('금융당국', '금융위원회', '금융위', '금융감독원', '국세청', '중앙은행', '재무부',
                             '디지털자산', '가상자산', '암호화폐', '스테이블코인', 'CBDC', '토큰증권', '예금토큰',
                             '시민권', '영주권', '법정화폐', '상장심사', '상장', '감독', '과세', '법안', '정보교환', 'CARF',
@@ -1664,7 +1665,11 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     )
     # A listing rule can mention a future half-year and loss prevention in
     # separate paragraphs. Keep loss-led headlines subject to the report rule.
-    if aggregate_security_report and not (
+    # These titles require a new attributed finding or an official trial above.
+    # Background incident figures alone never make an article eligible.
+    if aggregate_security_report and primary_policy_event(story) not in (
+        events.security.ASSESSMENT, events.security.TIMELINE, events.security.TRIAL
+    ) and not (
         primary_policy_event(story) == events.digital.POLICY
         and events.digital.MEASURES['listing'].search(title)
         and not re.search(r'손실|피해|사고|집계|통계|\b(?:loss(?:es)?|lost|incidents?|damage|statistics)\b', title, re.I)
@@ -3272,7 +3277,8 @@ def _rewrite_summary(story: dict) -> str:
         story['_preparation_reason'] = reason
         _log("[원문 제외:" + reason + "] " + title)
         return ""
-    if primary_policy_event(enriched) in (*events.public.NOTES, *events.digital.NOTES, *events.world.NOTES, *events.finance.NOTES):
+    if primary_policy_event(enriched) in (*events.public.NOTES, *events.digital.NOTES, *events.world.NOTES,
+                                           *events.finance.NOTES, *events.security.NOTES):
         story['_report_source'] = source_text
     # Fetch and check the current source BEFORE consulting completed outcomes.
     # The policy identity includes the deployed editor and all policy modules.
@@ -3489,6 +3495,7 @@ def build_message(story: dict) -> str:
         return ""
     kind = primary_policy_event(story)
     reason = (reports.caption_reason(kind, story.get('title') or '', summary)
+              or events.security.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.finance.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.world.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.public.caption_reason(kind, story.get('title') or '', report_body, summary)

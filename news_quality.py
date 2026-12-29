@@ -610,7 +610,7 @@ def channel_scope_reason(story):
     if international:
         return international
     kind = events.scope(title)
-    if kind in events.finance.NOTES:
+    if kind in events.finance.NOTES or kind in events.security.NOTES:
         return kind
     expanded = coverage_scope(story)
     if expanded:
