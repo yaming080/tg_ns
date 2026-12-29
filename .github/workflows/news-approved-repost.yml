@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair9]
+        options: [pair10]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 17,
-              "body": "#홍콩 #금융관리국(#HKMA), #자금세탁방지 의무 위반으로 RD월렛 테크놀로지스에 140만 홍콩달러 과징금 부과\n\n• 2023년 11월부터 2025년 3월까지 고객 확인과 거래 모니터링, 경영진의 관리와 감독 등에서 미비점 확인",
-              "tags": "#RDWallet #AML",
-              "title": "Hong Kong fines RD Wallet HK$1.4 million over anti-money laundering failures",
-              "url": "https://crypto.news/hong-kong-fines-rd-wallet-aml-violations/",
-              "photo": "https://media.crypto.news/2025/08/crypto-news-Hong-Kong-option06.webp",
-              "sha": "78ef1be2da283082584b54f61fe294ac54fe8cc044dc7736a3c3bdb9f2fe0532",
-              "pub": "2026-12-29T10:00:04+00:00",
+              "id": 19,
+              "body": "#한국은행, 11월 은행 #주택담보대출 #금리 가 신규 취급액 기준 연 4.96%로 7개월 만에 하락 전환했다고 발표\n\n• 주택담보대출 금리는 전월보다 0.02%포인트 내렸지만 전체 #가계대출 금리는 연 5.02%에서 5.11%로 상승",
+              "tags": "#BankOfKorea",
+              "title": "11월 은행 주담대금리 4.96%…7개월 만에 하락 전환",
+              "url": "https://www.newsis.com/view/NISX20261229_0003927487",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/08/20260816073405_2373858_1199_578.jpg",
+              "sha": "f679ad5d75bbd9764ce913e3b08531485caac5555f80eab630144f86aa846283",
+              "pub": "2026-12-29T13:56:25+09:00",
               "topic": [
-                "홍콩|Hong Kong|HKMA",
-                "RD.?월렛|알디.?월렛|RD.?Wallet|140만\\s*홍콩|1\\.4\\s*m",
-                "과징금|벌금|제재|자금세탁|AML|penalt|fine|laundering"
+                "주택담보대출|주담대|가계대출|mortgage|household loans",
+                "금리|이자|rate",
+                "4\\.96|5\\.11|11월|7개월|November"
               ]
             },
             {
-              "id": 18,
-              "body": "#서클, #시큐리타이즈 가 지난 11월 #토큰화 #애플 주식 보유자에게 분기 배당금을 #USDC 로 지급한 과정 공개\n\n• 블록체인 분석업체 비트쿼리에 따르면 지갑 20개에 총 43.14달러가 지급됨",
-              "tags": "#Securitize #Apple #Circle",
-              "title": "Apple dividend paid in USDC on Solana as Circle reveals how it worked",
-              "url": "https://crypto.news/apple-dividend-usdc-solana-securitize/",
-              "photo": "https://media.crypto.news/2024/10/crypto-news-Apple-AI-option05.webp",
-              "sha": "1eda9754243d4e8904408bb697d22e7d09708ef26a15533dfb25c3225f536efe",
-              "pub": "2026-12-28T20:36:54+00:00",
+              "id": 20,
+              "body": "#한국 정부, 2026년 12월부터 2027년 1월까지 #원유 도입 물량을 2025년 평균의 약 90% 수준으로 확보\n\n• 정부는 12월 29일 브리핑에서 같은 기간 #나프타 확보 물량이 예상 수요의 100%를 넘었다고 밝힘",
+              "tags": "#Korea",
+              "title": "원유 도입물량 90% 확보…나프타는 내달 수요 웃돌아",
+              "url": "https://www.newsis.com/view/NISX20261229_0003927458",
+              "photo": "https://img.etoday.co.kr/pto_db/2020/11/20201103093644_1533961_653_490.png",
+              "sha": "2ad31d390d3f16bd20fef59125f54f9e13d5b7d40c1f7d22fb151416593f30c3",
+              "pub": "2026-12-29T14:40:24+09:00",
               "topic": [
-                "애플|Apple|AAPL",
-                "배당|dividend",
-                "USDC|스테이블코인|솔라나|토큰화|solana|Securitize|tokenized"
+                "원유|나프타|납사|crude oil|naphtha",
+                "도입|확보|비축|수급|수요|공급|수입|import|supply",
+                "90\\s*%|90퍼센트|100\\s*%|나프타|납사|naphtha"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T15:09:52+00:00').timestamp()
-          FLOOR = 168790
+          EARLIEST = datetime.fromisoformat('2026-12-29T15:39:59+00:00').timestamp()
+          FLOOR = 168793
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T15:32:52+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T16:02:59+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -168,8 +168,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[17, 18]
-              assert group=='pair9'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[19, 20]
+              assert group=='pair10'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
