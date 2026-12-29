@@ -20,6 +20,10 @@ def sample(title, text='', **kwargs):
 
 # Names, amounts, dates and places intentionally differ from the channel examples.
 CASES = {
+    up.RESERVE: (
+        '브라질, 자국에서 채굴한 비트코인 일부를 국가 준비자산으로 편입',
+        '브라질 정부는 채굴한 비트코인의 일부를 국가 준비자산으로 비축한다고 발표했다.',
+        '브라질 정부가 자국에서 채굴한 비트코인 일부를 국가 준비자산으로 편입하기로 함'),
     up.SUPPLY: (
         'Circle adds $2.1 billion in stablecoin supply this year',
         'Data from the issuer shows Circle added $2.1 billion in new USDC supply this year.',
@@ -52,6 +56,38 @@ CASES = {
 
 
 class OfficialUpdates(TestCase):
+    def test_mining_policy_is_not_a_market_metric(self):
+        title = 'Brazil launches Bitcoin mining program to replenish national crypto reserve'
+        text = ('Brazil launched a strategic mining program to allocate a portion of mined Bitcoin '
+                'to its national reserve. The bank also disclosed its foreign exchange holdings.')
+        sample_en = sample(title, text)
+        self.assertEqual(ed._is_hard_blocked(sample_en), (False, ''))
+        self.assertTrue(ed._is_hard_blocked(dict(sample_en, article_text=text.replace('foreign ', '')))[0])
+        self.assertTrue(ed._is_hard_blocked(dict(sample_en, article_text=(
+            'Brazil launched a private mining program to allocate a portion of mined Bitcoin to its national reserve.')))[0])
+        ko = sample(*CASES[up.RESERVE][:2])
+        ko['url'] += '/ko'
+        self.assertTrue(delivery_keys(sample_en) & delivery_keys(ko))
+        self.assertTrue(events.repeated_announcement(sample_en, {}, {'m': dict(
+            title='#브라질 정부가 채굴한 비트코인 일부를 국가 #준비자산 으로 편입하기로 함', ts=ko['pub'])}))
+        self.assertFalse(events.repeated_announcement(sample_en, {}, {'m': dict(
+            title=ko['title'].replace('브라질', '러시아'), ts=ko['pub'])}))
+        self.assertFalse(up.announcement(ko['title'] + ' 완료'))
+        before = (up.RESERVE_ENABLED_AT - timedelta(seconds=2)).isoformat()
+        self.assertTrue(ed._is_hard_blocked(dict(sample_en, page_published_at=before))[0])
+
+    def test_national_reserve_requires_linked_action(self):
+        title, text, copy = CASES[up.RESERVE]
+        for bad in ('브라질의 채굴 전기 요금 인하', '미국 정부가 비트코인 일부를 국가 준비자산으로 편입',
+                    '브라질 정부가 채굴한 비트코인을 공개했다. 국가 준비자산 일부를 편입한다고 발표했다.',
+                    text.replace('브라질', '미국'), text.replace('비축한다고', '비축하지 않는다고')):
+            self.assertTrue(up.evidence_reason(up.RESERVE, title, bad), bad)
+        for bad in (title + ' 검토', title + ' 예정', title + ' 철회', 'Kazakhstan raises electricity fees for Bitcoin mining',
+                    '브라질, 비트코인 채굴 업체의 국가 준비자산 편입 제안', '브라질, 비트코인 준비금 평가액 급등'):
+            self.assertNotEqual(up.scope(bad), up.RESERVE, bad)
+        for bad in (copy.replace('일부', '전량'), copy.replace('브라질', '미국'), copy + ' 후 100 BTC 매수'):
+            self.assertTrue(up.caption_reason(up.RESERVE, title, text, bad))
+
     def test_admission_requires_source_and_retains_body_tags(self):
         for kind, (title, body, copy) in CASES.items():
             with self.subTest(kind=kind):

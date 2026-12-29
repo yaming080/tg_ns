@@ -4,11 +4,13 @@ from functools import lru_cache
 import re
 
 from news_dec26_scope import _all
-from news_digital_policy import payment_vote
+from news_digital_policy import PLACE, payment_vote
 from news_industry_evidence import AMOUNT, _amounts
 from news_world_policy import PARTIES, RATE_WORD, RATE_ACTIONS
 
 ENABLED_AT = datetime(2026, 12, 29, 10, 24, tzinfo=timezone.utc)
+RESERVE_ENABLED_AT = datetime(2026, 12, 29, 12, 11, tzinfo=timezone.utc)
+RESERVE = '국가의 채굴분 준비자산 편입 정책'
 SUPPLY = '주요 발행사의 스테이블코인 공급 증감'
 FUNDS = '네트워크별 토큰화 펀드 증감'
 TIES = '국가 간 공식 외교관계 변경'
@@ -17,6 +19,7 @@ SHARING = '금융당국의 위협정보 공동 대응'
 DEFENCE = '정부의 핵심 시스템 보안 조치'
 CREDIT = '정부의 금융권 대출제도 검토 지시'
 NOTES = {
+    RESERVE: '정부가 채굴한 비트코인 일부를 국가 준비자산으로 배정하는 정책을 확인한다. 사업 개시와 실제 적립 완료를 구별한다. 매수, 실제 보유량, 초기 출자액으로 해석하지 않는다. 배분율·채굴량·전기료는 생략한다.',
     SUPPLY: '주요 발행사가 발행한 결제용 스테이블코인의 기간별 실제 공급 변화를 심사한다. 리플의 RLUSD 등은 발행사와 직접 연결된 사업 지표다. 지정 코인 여부만으로 제외하지 않는다. 출처와 기간, 증가액을 밝히고 잔액·거래액·가격과 구분한다. 발행사 전체 수치를 한 상품 수치로 추정하지 않는다.',
     FUNDS: '집계 주체·기간과 네트워크별 토큰화 펀드 증감액을 보존한다. 성장액과 두 네트워크 간 격차, 잔액, 코인 시세는 각각 다르다. 매수나 가격 해석은 제외한다.',
     TIES: '당사국과 공식 단교·복교를 명시한다. 선행 군사행동의 재보도와 별개다. 협상 여부나 배경 평가는 발언자에 귀속하며 결렬·단교 예고는 확정으로 쓰지 않는다.',
@@ -26,6 +29,8 @@ NOTES = {
     CREDIT: '대출제도 검토를 지시한 주체와 대상을 쓴다. 확정·시행이나 개별 주담대 상품 안내로 쓰지 않는다.',
 }
 TOPICS = {
+    RESERVE: ('카자흐스탄', '엘살바도르', '러시아', '미국', '브라질', '파키스탄', '아르헨티나',
+              '준비자산', '준비금', '채굴', '정부', '중앙은행'),
     SUPPLY: ('리플', 'RLUSD', '테더', 'USDT', '서클', 'USDC', '페이팔', 'PYUSD', '스테이블코인', '토큰터미널'),
     FUNDS: ('스텔라', 'XLM', 'XRP레저', 'XRPL', '이더리움', '토큰화', '펀드', '실물자산', 'RWA', '토큰터미널'),
     TIES: ('외교관계', '단교', '복교', '미국', '쿠바', '이란', '러시아', '우크라이나', '외교부'),
@@ -79,6 +84,27 @@ NO_PURCHASE = re.compile(
     r'(?:비트코인|BTC).{0,14}(?:매수|매입|구매)(?:를|는|은|이|가)?\s*(?:없|중단|멈|쉬|0개|하지\s*않)', re.I)
 
 
+MINED = r'채굴|\b(?:mining|mined)\b'
+BTC = r'비트코인|(?<![a-z])(?:bitcoin|btc)(?![a-z])'
+SOVEREIGN = (r'국가\s*(?:전략\s*)?(?:비트코인|디지털\s*자산|가상자산|암호화폐)?\s*(?:준비자산|준비금|비축금)|'
+             r'\b(?:national|sovereign|state) (?:strategic )?(?:crypto(?:currency)? |bitcoin |BTC |digital asset )?reserves?\b')
+ALLOCATE = (r'비축|편입|귀속|적립|배정|배분|이관|'
+            r'\b(?:launch(?:es|ed)?|grow|replenish\w*|allocat\w*|channel\w*|rout(?:e|es|ed|ing)|earmark\w*|taking)\b')
+RESERVE_HOLD = (r'검토|예상|구상|제안|무산|부인|계획만|않|가능성|중단|철회|취소|업체|거래소|예측|사실무근|'
+                r'\b(?:not|never|denies|halts?|proposal|plans? to|reportedly|considers?|seeks?|company|'
+                r'private|could|might|may|should|crypto exchange)\b')
+
+
+def reserve_country(text):
+    """Match an allocation policy, not the value of a treasury or the cost of mining."""
+    if not re.search(SOVEREIGN, text, re.I) or not _all(text, MINED, BTC, ALLOCATE):
+        return ''
+    if re.search(RESERVE_HOLD, text, re.I):
+        return ''
+    places = {m.lastgroup for m in PLACE.finditer(text)}
+    return places.pop() if len(places) == 1 else ''
+
+
 def _keys(patterns, text):
     return frozenset(k for k, p in patterns.items() if re.search(p, text, re.I))
 
@@ -110,6 +136,10 @@ def _direction(text):
 def scope(title):
     if not title or NOISE.search(title):
         return ''
+    if reserve_country(title) and not re.search(
+            r'계획|예정|보유량|잔액|변경|확대|전기료|전력|전기요금|매입|매수|'
+            r'\b(?:electricity|power|tariff|fees?|energy|holdings?|balance|buys?|purchases?)\b', title, re.I):
+        return RESERVE
     if _all(title, PERIOD, CHANGE) and _amounts(title):
         if _issuers(title) and _all(title, STABLE + r'|RLUSD|USDC|USDT|PYUSD',
                                     ISSUANCE + r'|발행사|\bissuers?\b'):
@@ -200,6 +230,12 @@ def _network_values(text):
 
 
 def _supports(kind, title, part):
+    if kind == RESERVE:
+        country = reserve_country(title)
+        return (bool(country) and country == reserve_country(part)
+                and _all(part, r'일부|비율|\d+\s*%|\b(?:portion|share|part|fraction)\b',
+                         r'착수|시작|가동|발표|밝혔|시행|확정|\b(?:launched|announced|confirmed|started|began)\b',
+                         r'비축|편입|귀속|적립|배정|배분|이관|\b(?:replenish\w*|allocat\w*|channel\w*|earmark\w*|into)\b'))
     if kind in (SUPPLY, FUNDS):
         if not (_all(part, PERIOD, CHANGE, SOURCE) and _amounts(part)):
             return False
@@ -228,6 +264,12 @@ def _supports(kind, title, part):
 
 
 def evidence_reason(kind, title, body):
+    if kind == RESERVE:
+        # A mining headline and unrelated reserve paragraph cannot be joined.
+        if not any(p.strip() != title.strip() and _supports(kind, title, p)
+                   for p in re.split(r'(?<=[.!?])\s+|\n+', body[:6000])):
+            return '국가 채굴분 편입 조치의 주체·배분 근거 부족'
+        return ''
     if not any(_supports(kind, title, p) for p in _passages(title, body)):
         return kind + ' 원문에서 주체·기간·조치 확인 불가'
     return ''
@@ -237,6 +279,11 @@ def caption_reason(kind, title, body, text):
     if kind not in NOTES:
         return ''
     text = text.replace('#', '')
+    if kind == RESERVE:
+        if (not reserve_country(title) or reserve_country(title) != reserve_country(text)
+                or not re.search('일부', text)
+                or re.search(r'매수|매입|전액|전량|완료|적립했|편입했|비축했|보유량|\d[\d,.]*\s*(?:%|달러|원|개|BTC)', text, re.I)):
+            return '채굴분 일부 편입 방침과 실제 매입·비축량 구분 필요'
     if kind in (SUPPLY, FUNDS):
         subjects = _issuers if kind == SUPPLY else lambda s: _keys(NETWORKS, s)
         if not subjects(title) <= subjects(text):
@@ -336,6 +383,10 @@ def announcement(title, summary='', year=None):
     if ties:
         return ties
     kind = scope(lead)
+    if kind == RESERVE and not re.search(
+            r'완료|입금|조정|비율\s*(?:인상|인하)|실적|첫\s*이체|'
+            r'\b(?:deposited|received|credited|revised|transferred|changes?)\b', lead, re.I):
+        return kind, reserve_country(lead), 'btc-mining-allocation'
     # The same unusually specific public quote can recur in translated coverage.
     # A general request, a decision, or a later retraction is not that quote.
     if kind == REQUEST and _all(lead, r'트럼프|\bTrump\b', r'연준|연방준비제도|\bFed(?:eral Reserve)?\b',
