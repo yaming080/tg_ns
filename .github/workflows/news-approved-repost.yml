@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair14]
+        options: [pair15]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,41 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 27,
-              "body": "#트럼프 #미국 대통령, #이란 과의 협상이 타결에 가까워졌지만 미국 내 정치적 분열이 합의를 가로막고 있다고 주장\n\n• 트루스소셜에서 이란이 합의를 원하고 있다며 #민주당 과 #공화당 이 단결하면 전쟁을 끝낼 수 있다고 밝힘",
-              "tags": "#DonaldTrump #Iran",
-              "title": "트럼프 \"이란, 협상 타결 간절히 원해…민주·공화당 단결하면 전쟁 즉각 종식\"",
-              "url": "https://bloomingbit.io/feed/news/127607",
-              "photo": "https://media.bloomingbit.io/news/1615be5a-5fe0-4fe3-b794-0fa678d16f15.webp",
-              "sha": "9b659ac8517ea3fe95c6a4b3973b6f592a9f291d2a2926aa04a7a933ebeec1de",
-              "pub": "2026-12-29T18:30:40+04:00",
+              "id": 29,
+              "body": "#아르테미스, #가상자산 데이터 분석 서비스 4년 반 만에 종료\n\n• 해당 사업을 인수한 #토큰터미널 의 데이터를 활용해 소셜 투자 플랫폼 ‘아르테미스 인베스트’로 사업을 이어갈 예정",
+              "tags": "#Artemis #TokenTerminal",
+              "title": "아르테미스, 토큰터미널에 인수된 후 가상자산 데이터 사업 종료",
+              "url": "https://bloomingbit.io/feed/news/127582",
+              "photo": "https://media.bloomingbit.io/news/b4ae70d3-d273-4909-bce5-69d39cc53698.webp",
+              "sha": "7a6344b81367755e41201b36340a633de8da90baa25d631af9994ea0c2e12b5c",
+              "pub": "2026-12-29T12:23:56+04:00",
               "topic": [
-                "트럼프|trump",
-                "이란|iran",
-                "타결|합의|협상|종전|negotiation|deal"
+                "아르테미스|아테미스|artemis",
+                "토큰\\s*터미널|token.?terminal|사업\\s*종료|shut|wind.?down"
               ]
             },
             {
-              "id": 28,
-              "body": "#중국, 내수 진작을 위해 #대출이자 지원 정책 4가지를 2027년 말까지 연장\n\n• #재정부 와 #인민은행 등 6개 부처가 공동 발표한 조치로, #중소기업 과 영세기업 대출, 설비 교체 대출, 서비스업 대출, 개인 소비 대출의 이자 일부를 지원",
-              "tags": "#China #PBOC",
-              "title": "[올댓차이나] 中, 4개 대출이자 보조 정책 2027년 말까지 연장…내수 진작",
-              "url": "https://www.newsis.com/view/NISX20261229_0003928451",
-              "photo": "https://img1.newsis.com/2022/03/17/NISI20220317_0018602742_web.jpg",
-              "sha": "054d42442e680f5289bb0fded1c880c2fce0d102092260ebb41e8d9aa2e46a39",
-              "pub": "2026-12-29T22:59:46+09:00",
+              "id": 30,
+              "body": "#비트겟월렛 의 #AI 에이전트 도구를 사칭한 악성 소프트웨어 발견\n\n• 비트겟월렛은 파이썬 패키지 저장소에 올라온 사칭 프로그램 4개가 격리됐으며 공식 #지갑 앱과 서버, 코드 저장소는 침해되지 않았다고 밝힘",
+              "tags": "#BitgetWallet",
+              "title": "Bitget Wallet denies breach after discovery of fake AI agent tools",
+              "url": "https://cointelegraph.com/news/bitget-wallet-denies-breach-discovery-fake-ai-agent-tools",
+              "photo": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAZ5JS0HKNFAFYF7ZADZPX2N/hi-can-ai-bots-verify-you.png",
+              "sha": "834b4bd1ddecc5686a9a7087c56838c9b444679a75611482b995965aec0a0b93",
+              "pub": "2026-12-28T21:14:45.871Z",
               "topic": [
-                "중국|中|china",
-                "대출|loan",
-                "이자\\s*(보조|지원)|interest subsid|이차보전"
+                "비트겟|bitget",
+                "사칭|가짜|악성|위장|fake|impersonat",
+                "도구|에이전트|패키지|agent|tools|AI"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T21:16:56+00:00').timestamp()
-          FLOOR = 168805
+          EARLIEST = datetime.fromisoformat('2026-12-29T21:47:10+00:00').timestamp()
+          FLOOR = 168807
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T21:28:56+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T21:59:10+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -170,8 +169,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[27, 28]
-              assert group=='pair14'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[29, 30]
+              assert group=='pair15'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
