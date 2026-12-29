@@ -12,6 +12,7 @@ from news_sources import url_key
 from news_review_cache import fingerprint
 import news_world_policy as world
 import news_finance_events as finance
+import news_security_reports as security
 
 MAX_ATTEMPTS = 3
 MAX_WAIT = 60
@@ -43,6 +44,9 @@ def delivery_keys(story, signature=''):
     financial = finance.announcement(story.get('title') or '')
     if financial:
         keys.append(('finance', financial))
+    finding = security.announcement(story.get('title') or '')
+    if finding:
+        keys.append(('security', finding))
     keys.extend(('x', str(i)) for i in story.get('_x_ids', []))
     return {fingerprint(pair) for pair in keys if pair[1]}
 
