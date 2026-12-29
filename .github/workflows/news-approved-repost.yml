@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair6]
+        options: [pair7]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 11,
-              "body": "#카자흐스탄, 자국에서 채굴한 비트코인 일부를 국가 #가상자산 준비금에 편입\n\n• #마디예프 부총리는 정부 회의에서 첫 전략적 #채굴 사업에 착수했다고 밝힘",
-              "tags": "#Kazakhstan",
-              "title": "카자흐스탄, 자국서 채굴한 비트코인 일부 국가 준비자산으로 비축",
-              "url": "https://bloomingbit.io/feed/news/127584",
-              "photo": "https://blockchainreporter.net/wp-content/uploads/2025/03/kazakhstan-bitcoin-1024x576.webp",
-              "sha": "d8839d9eb7bdd07b3134054dee1f548523937d353df3241bfd290b842812aa61",
-              "pub": "2026-12-29T12:46:45+04:00",
+              "id": 13,
+              "body": "#아르헨티나, 투자로 #시민권 을 취득할 때 #가상자산 으로 납입한 금액은 투자금으로 인정하지 않기로 함\n\n• 아르헨티나 #경제부 가 관보에 게재한 규정은 현지시간 12월 30일부터 시행",
+              "tags": "#Argentina",
+              "title": "\"아르헨티나, 시민권 취득 목적 투자금에 가상자산 불인정…30일부터 시행\"",
+              "url": "https://bloomingbit.io/feed/news/127599",
+              "photo": "https://media.bloomingbit.io/news/3a568a7b-6fa7-429c-b589-91663ee836d9.webp",
+              "sha": "214d8439bdd051c25e0f9ae08f01d8fb46bd7f1c1a09cfdb26e6d3a63fd4decc",
+              "pub": "2026-12-29T16:45:12+04:00",
               "topic": [
-                "카자흐|kazakh",
-                "채굴|mining|mined",
-                "준비|비축|reserve|축적"
+                "아르헨|argentin",
+                "시민권|국적|시민자격|citizenship|passport",
+                "가상자산|암호화폐|비트코인|스테이블코인|디지털화폐|코인|crypto|bitcoin|digital asset"
               ]
             },
             {
-              "id": 12,
-              "body": "#영국 #금융감독청(#FCA), #AI 에이전트에 은행 로그인 정보나 비밀번호를 제공하지 말라고 경고\n\n• 영국 성인 8명 중 1명은 거래를 일일이 승인하지 않고도 AI에 투자를 맡길 의향이 있다고 응답",
-              "tags": "#UK",
-              "title": "UK FCA warns users against trusting AI agents with banks details",
-              "url": "https://www.cryptopolitan.com/uk-fca-warns-sharing-bank-logins-ai-agents/",
-              "photo": "https://www.cryptopolitan.com/wp-content/uploads/2025/01/FCA-overhaul-criticism.webp",
-              "sha": "87fbe98ddc4fbf290006ab9ebd2ac012dc5d28a9995ba70002acd023657bcb0f",
-              "pub": "2026-12-29T12:47:43+00:00",
+              "id": 14,
+              "body": "#이더리움 #스테이킹 프로토콜 라이도, #양자내성암호 도입을 위한 첫 #거버넌스 투표를 2027년 1월 11일 시작할 예정\n\n• 첫 안건은 검증 노드 운영자의 새 키 등록을 허용하는 개선안(LIP-46)으로, 실제 적용에는 별도 투표가 필요함",
+              "tags": "#Lido #ETH",
+              "title": "라이도, 이더리움 양자컴퓨터 위협 대응 나선다…내달 11일 투표",
+              "url": "https://bloomingbit.io/feed/news/127589",
+              "photo": "https://media.crypto.news/2025/11/crypto-news-Ethereum-community-option03.webp",
+              "sha": "046ca2db3dffcc3cd11d29a30fe5ff1abec4d4873b82db4fdfa05fdad7940678",
+              "pub": "2026-12-29T13:51:06+04:00",
               "topic": [
-                "영국|\\bFCA\\b|\\bUK\\b|financial conduct authority",
-                "인공지능|\\bAI\\b|에이전트|agent",
-                "은행|계좌|비밀|로그인|bank|login"
+                "라이도|리도|Lido|LIP.?46",
+                "양자|quantum|LIP.?46",
+                "투표|표결|vote|voting|LIP.?46"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T13:38:00+00:00').timestamp()
-          FLOOR = 168785
+          EARLIEST = datetime.fromisoformat('2026-12-29T14:09:39+00:00').timestamp()
+          FLOOR = 168787
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T14:01:00+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T14:32:39+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -122,7 +122,14 @@ jobs:
               all_tags=re.findall(r'#\w+',caption)
               assert len(all_tags)==len(set(t.casefold() for t in all_tags))
               assert valid_caption(caption) and caption.endswith('#BTC #비트코인 #dooridoori #도리도리 #doorinati #도리나티')
-              raw=fetch_bytes(row['photo'])
+              for attempt in range(3):
+                  try:
+                      raw=fetch_bytes(row['photo'])
+                      break
+                  except (TimeoutError, ConnectionError):
+                      if attempt==2:
+                          raise
+                      time.sleep(2)
               assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest()==row['sha']
               data,mime,w,h=prepare_image_bytes(raw)
               return caption, ReviewedImage(row['photo'],data,mime,w,h,'Checked against the approved news story')
@@ -161,8 +168,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[11, 12]
-              assert group=='pair6'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[13, 14]
+              assert group=='pair7'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
