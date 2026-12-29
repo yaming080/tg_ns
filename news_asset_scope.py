@@ -4,7 +4,7 @@ import re
 # The same symbols govern article relevance and visible assets in photos.
 PORTFOLIO_COINS = ('BTC', 'ETH', 'XRP', 'XLM', 'ADA', 'TRX', 'BNB', 'BCH', 'SHIB', 'ETC', 'FLR', 'ATHENA', 'ENA', 'USDC', 'USDT')
 
-POLICY = 'asset-subject-20261010-1'
+POLICY = 'asset-subject-20261230-1'
 # Distinct project names; ambiguous English words/tickers (LINK, OP, NEAR,
 # DOT, PI) deliberately require semantic review rather than substring matching.
 OUTSIDE_PROJECTS = (
@@ -26,9 +26,89 @@ GUIDANCE = '''
 제목에 수이가 없어도 원문에서 해당 서비스가 수이 체인의 생태계 확대임이 드러나면 같은 기준을 적용한다. 본문뿐 아니라 제목·원문을 함께 보고 판단한다.
 원문 검토에서는 위 범주이면 allowed_category=false, publish=false. 기관 채택·결제·토큰화의 일반 허용 규칙보다 이 제한이 우선한다. 발행사/기업이 유명하다는 이유로 예외를 만들지 않는다.
 반면 ETH 기관 스테이킹 서비스에 SOL도 함께 지원되는 경우처럼 포트폴리오 자산의 직접적인 새 서비스가 주제이고 비포트폴리오 코인은 병렬 지원 대상에 불과한 경우는 원문으로 확인해 심사한다. 포트폴리오 프로토콜 자체의 새 기능·제휴를 다른 체인 이름이 배경에 나온다는 이유만으로 제외하지 않는다.
-검증된 기간별 스테이블코인 이동 총액과 토큰화 주식의 실제 배당 지급은 결제·금융활동이다. 이 경우에만 외부 체인명은 집계·지급 경로로 한정한다. 해당 코인 매매나 생태계 홍보, 외부 코인의 사진·티커 태그를 허용하지 않는다.
+외부 체인의 자체 실적·보고서가 주제이면 제외한다. 예를 들어 솔라나의 스테이블코인 이동액, DEX 거래액, 가동률, 지갑 수, 처리량은 USDC·USDT나 달러 금액이 있어도 솔라나 소식이다. 제목이나 본문에서 체인명만 지우거나 다른 사진을 써서 통과시키지 않는다. 이 제한이 개별 통계 허용 기준보다 우선한다.
+포트폴리오 체인의 자료나 여러 체인을 합산한 시장 통계, 금융기관의 독립적인 결정·실제 배당 지급은 근거가 있으면 심사한다. 외부 체인이 단순 지급 경로·비교 항목이면 그 자체의 실적을 덧붙이지 않고, 외부 코인의 사진·티커 태그도 허용하지 않는다.
 일반 규제·거시경제·금융기관 뉴스가 중심이면 코인 이름 없이도 기존 범위에 따라 심사한다. 하단의 고정 BTC 해시태그는 기사 선정 근거가 아니다. 암호화폐 관련성이 불분명하거나 새 사업 주체를 확인할 수 없으면 보류한다.
 '''
+
+
+# A network's performance report is still about that network when the unit
+# happens to be USDC. Keep real-world payments, policy and comparisons distinct.
+_METRIC = re.compile(
+    r'(?:이동|전송|이체|송금|거래|결제|대출|차입|판매)\s*(?:액|량|대금|금액|건수|규모|총액)|'
+    r'가동률|무중단|(?:스테이블코인|USDC|USDT)\s*거래\s*처리|'
+    r'(?:활성|신규)\s*(?:지갑|계정|주소)|(?:지갑|계정|주소|이용자|사용자|트랜잭션)\s*수|'
+    r'처리량|처리\s*건수|예치\s*총액|수수료\s*수익|거래\s*(?:처리\s*)?속도|'
+    r'\b(?:uptime|throughput|tps|tvl|(?:wallet|user|account|address|transaction) counts?|(?:active|new|unique) (?:addresses|users|wallets)|'
+    r'(?:trading|transaction|transfer|payment|stablecoin|DEX|on.chain) volumes?|'
+    r'(?:stablecoins?|USDC|USDT) (?:transfers?|transactions?|flows?|borrowing|movements?|payments?|volume)|'
+    r'(?:transfers?|flows?|volume) (?:of|in) (?:stablecoins?|USDC|USDT)|'
+    r'(?:fee|protocol) revenue|collectibles sales|(?:processed|settled|moved|handled)\s+\$?[\d,.]+'
+    r'[^.!?]{0,35}\b(?:stablecoins?|USDC|USDT))\b|'
+    r'(?:스테이블\s*코인|USDC|USDT)(?:이|가|을|를)?\s*(?:[\d,.]+\s*조?\s*달러\s*)?(?:이동|전송|이체|송금)',
+    re.I)
+_PERFORMANCE = re.compile(
+    r'(?:네트워크|메인넷|생태계|온체인)\s*(?:현황|성과|실적|성장세|통계|결산|이용\s*지표)|'
+    r'\b(?:state of the network|(?:network|ecosystem|on.chain) (?:performance|activity|statistics|metrics|growth)|'
+    r'year in review)\b', re.I)
+_MEASURE = re.compile(r'\d|사상\s*최|신기록|역대|돌파|달성|집계|증가|감소|보고서|'
+                      r'\b(?:record|hit[s]?|surge[ds]?|reach\w*|grow\w*|rise[sn]?|report)\b', re.I)
+_BROAD_TOTAL = re.compile(r'전체\s*(?:시장|체인|네트워크)|시장\s*전체|여러\s*체인|전\s*세계|'
+                          r'(?:체인|네트워크)별|체인\s*합산|\b(?:market.wide|all chains|across (?:\d+|multiple|all) '
+                          r'(?:chains|blockchains|networks)|global stablecoin)\b', re.I)
+_INDEPENDENT = re.compile(
+    r'정부|재무부|감독기관|금융결제원|금융위|금감원|금융당국|은행|증권사|규제기관|'
+    r'\b(?:banks?|regulators?|government|treasury department|payments? firm|financial institution)\b', re.I)
+# Ignore ambiguous tickers such as LINK, OP and DOT in ordinary prose.
+_METRIC_PROJECTS = tuple(
+    (symbol, re.compile(r'(?<![A-Za-z0-9가-힣])(?:' + names +
+                        (r'|(?-i:' + symbol + ')' if symbol not in {'LINK', 'OP', 'DOT', 'POL', 'HYPE', 'NEAR', 'BASE'} else '') +
+                        r')(?![A-Za-z0-9])', re.I))
+    for symbol, names in (*OUTSIDE_PROJECTS, ('TON', r'The Open Network|톤코인'),
+                          ('BASE', r'Base(?: L2| network| chain)|(?-i:Base)(?=\s+(?:stablecoin|USDC|USDT|DEX)|[’\x27]s)|(?<=on )Base|베이스(?:체인| 네트워크)'),
+                          ('NEAR', r'Near Protocol|니어프로토콜'), ('SEI', r'Sei Network|세이 네트워크'))
+)
+_PORTFOLIO_NETWORK = re.compile(
+    r'이더리움|비트코인|트론|스텔라|리플|카르다노|에이다|플레어|'
+    r'(?<![A-Za-z0-9])(?:Ethereum|ETH|Bitcoin|BTC|Tron|TRX|Stellar|XLM|XRP[L]?|Ripple|BNB|'
+    r'Cardano|ADA|BCH|SHIB|ETC|Flare|FLR|ENA|Ethena)(?![A-Za-z0-9])', re.I)
+
+
+def outside_metric_reason(title, lead=''):
+    """Reject an outside network's own usage figures, not incidental settlement rails."""
+    title = re.sub(r'\s+', ' ', (title or '').replace('#', '')).strip()
+    first = re.split(r'(?<=[.!?])\s+|\n+', (lead or '').replace('#', '').strip()[:600], 2)
+    intro = ' '.join(first[:2])
+    text = title if not intro else title + ' ' + intro
+    if not (_PERFORMANCE.search(text) or (_METRIC.search(text) and _MEASURE.search(text))):
+        return ''
+    # A portfolio network report or a market-wide study may name a competitor.
+    # A quoted founder, bank action or stock dividend is a separate event.
+    if re.search(r'주식.{0,12}배당|규제\s*의무|과징금|조사\s*착수|'
+                 r'\b(?:dividends?|investigates?|fines?|sanctions?)\b', title, re.I):
+        return ''
+    if not (_METRIC.search(title) or _PERFORMANCE.search(title) or _PERFORMANCE.search(intro)):
+        return ''
+    primary = _PORTFOLIO_NETWORK.search(title) or _INDEPENDENT.search(title)
+    broader = _BROAD_TOTAL.search(title)
+    for symbol, pattern in _METRIC_PROJECTS:
+        subject = pattern.search(title)
+        reference = subject or pattern.search(intro)
+        if not reference:
+            continue
+        if primary and (not subject or primary.start() < subject.start()):
+            continue
+        if broader and (not subject or broader.start() < subject.start()
+                        or re.search(r'합산|across |전체\s*시장', title, re.I)):
+            continue
+        if not subject:
+            # A title without the network needs attribution in the article's lead.
+            if _BROAD_TOTAL.search(intro) or _PORTFOLIO_NETWORK.search(intro[:reference.start()]):
+                continue
+            if not (_PERFORMANCE.search(intro) or _METRIC.search(intro)):
+                continue
+        return f'포트폴리오 외 {symbol} 네트워크 자체 실적·이용 지표 중심'
+    return ''
 
 
 def outside_project_reason(story):
@@ -38,6 +118,10 @@ def outside_project_reason(story):
     context is handled by the existing source review with GUIDANCE above.
     """
     title = str(story.get('title', '') or '')
+    lead = str(story.get('article_text') or story.get('desc') or '')
+    performance = outside_metric_reason(title, lead)
+    if performance:
+        return performance
     for symbol, names in OUTSIDE_PROJECTS:
         name = r'(?<![A-Za-z0-9가-힣])(?:' + names + r')(?![A-Za-z0-9])'
         if not re.search(name, title, re.I):

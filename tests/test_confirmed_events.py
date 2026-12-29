@@ -35,9 +35,9 @@ CASES = {
         'An Ethereum staking protocol has scheduled a governance vote on the security upgrade for February.',
         '이더리움 스테이킹 프로토콜의 보안 개선안을 두고 2월에 거버넌스 투표를 진행할 예정'),
     ce.TRANSFERS: (
-        '솔라나, 올해 스테이블코인 전송액 2조달러 돌파',
-        '솔라나는 올해 네트워크 현황 보고서를 공개했다. 스테이블코인 전송액은 2조 달러를 넘어섰다.',
-        '솔라나 네트워크 보고서에서 올해 스테이블코인 전송액이 2조 달러를 넘어섰다고 발표'),
+        '스텔라, 올해 스테이블코인 전송액 2조달러 돌파',
+        '스텔라는 올해 네트워크 현황 보고서를 공개했다. 스테이블코인 전송액은 2조 달러를 넘어섰다.',
+        '스텔라 네트워크 보고서에서 올해 스테이블코인 전송액이 2조 달러를 넘어섰다고 발표'),
     ce.DIVIDEND: (
         'Microsoft dividend paid in USDC on Solana',
         'Securitize distributed a Microsoft stock dividend in USDC to token holders. '
@@ -114,7 +114,7 @@ class ConfirmedEvents(unittest.TestCase):
                 (ce.FRAUD, 'An anonymous account discussed crypto theft through fake job interviews.'),
                 (ce.BALLOT, CASES[ce.BALLOT][1].replace('Ethereum', 'Dogecoin')),
                 (ce.TRANSFERS, CASES[ce.TRANSFERS][1].replace('2조', '3조')),
-                (ce.TRANSFERS, '올해 스테이블코인 전송액은 2조 달러다. unrelated. 솔라나 보고서 발표.'),
+                (ce.TRANSFERS, '올해 스테이블코인 전송액은 2조 달러다. unrelated. 스텔라 보고서 발표.'),
                 (ce.DIVIDEND, CASES[ce.DIVIDEND][1].replace('USDC', 'USDT')),
                 (ce.OIL, CASES[ce.OIL][1].replace('85%', '75%'))):
             self.assertTrue(up.evidence_reason(kind, CASES[kind][0], bad), (kind, bad))
@@ -198,7 +198,7 @@ class ConfirmedEvents(unittest.TestCase):
     def test_context_facts_cannot_replace_the_subject_or_amount(self):
         for kind, before, after in (
             (ce.DIVIDEND, 'Microsoft', 'Apple'),
-            (ce.TRANSFERS, '솔라나', '이더리움'),
+            (ce.TRANSFERS, '스텔라', '이더리움'),
             (ce.TRANSFERS, '2조 달러를 넘어섰다.', '1조 달러를 넘어섰다. 거래대금은 2조 달러다.'),
             (ce.ACCESS, 'Financial Conduct Authority', 'Hong Kong Monetary Authority'),
         ):
@@ -207,17 +207,18 @@ class ConfirmedEvents(unittest.TestCase):
                 self.assertTrue(up.evidence_reason(kind, title, body.replace(before, after)))
         for kind, before, after in (
             (ce.DIVIDEND, '마이크로소프트', '애플'),
-            (ce.TRANSFERS, '솔라나', '트론'),
+            (ce.TRANSFERS, '스텔라', '트론'),
             (ce.ACCESS, '영국 금융감독청', '홍콩 금융관리국'),
         ):
             title, body, summary = CASES[kind]
             self.assertTrue(up.caption_reason(kind, title, body, summary.replace(before, after)))
 
     def test_no_route_tickers_from_pretagged_copy(self):
-        doc = story(ce.TRANSFERS)
-        copy = CASES[ce.TRANSFERS][2].replace('솔라나', '#솔라나(#SOL)')
+        doc = story(ce.DIVIDEND)
+        copy = CASES[ce.DIVIDEND][2] + ' 지급 경로는 #솔라나(#SOL) 네트워크임'
         body, selected = ed._inject_inline_tags(copy, doc)
         self.assertNotRegex(body, r'#(?:SOL|솔라나)')
         self.assertNotIn('#SOL', ed._build_footer_tags(doc, selected))
         self.assertIn('솔라나', body)
-        self.assertIn('#스테이블코인', body)
+        self.assertIn('#USDC', body)
+        self.assertIn('#배당금', body)

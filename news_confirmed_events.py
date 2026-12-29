@@ -4,6 +4,7 @@ from decimal import Decimal
 from functools import lru_cache
 import re
 
+from news_asset_scope import outside_metric_reason
 from news_dec26_scope import _all
 from news_digital_policy import PLACE
 from news_industry_evidence import _amounts
@@ -23,7 +24,7 @@ NOTES = {
     FRAUD: '기관명과 사칭 수단, 이용자 주의사항을 중심으로 쓴다. 피해가 확인되지 않았으면 피해 규모나 서비스 자체가 해킹됐다고 쓰지 않는다. 공격 절차와 링크는 제외한다.',
     SANCTION: '감독기관, 결제·지갑 회사, 현지 통화가 붙은 제재 금액, 자금세탁방지 의무 위반을 명시한다. 자금세탁 범행으로 단정하지 않는다.',
     BALLOT: '네트워크·의결 주체와 보안 개선안의 투표 일정 자체가 새 사건이다. 투표 예정, 가결, 실제 적용을 반드시 구분한다. 기술적 공격 방법이나 가격 해석은 생략한다.',
-    TRANSFERS: '보고서 주체와 집계 기간, 스테이블코인 이동·이체 총액을 밝힌다. 시가총액·공급량·실결제액·거래소 거래대금과 구분한다. 네트워크명은 집계 범위로만 적고 자체 코인 티커, 홍보, 매매 의견은 제외한다.',
+    TRANSFERS: '보고서 주체와 집계 기간, 스테이블코인 이동·이체 총액을 밝힌다. 시가총액·공급량·실결제액·거래소 거래대금과 구분한다. 포트폴리오 외 특정 체인의 네트워크 성과라면 제외한다. 통계를 시장 전체의 실적으로 바꾸지 않는다.',
     DIVIDEND: '어느 회사의 주식 배당을 어느 토큰화 사업자가 무슨 스테이블코인으로 지급했는지 밝힌다. 주식 발행사가 코인으로 직접 지급했다고 쓰지 않는다. 지갑 소유자 추정, 네트워크 홍보는 제외한다.',
     OIL: '정부 발표 기준으로 대상 기간, 도입 물량, 비교 기준을 쓴다. 수요 대비와 과거 평균 대비를 구별하고 유종별 수치를 섞거나 가격 변동으로 바꾸지 않는다.',
 }
@@ -171,7 +172,7 @@ def _by_title(text):
     if _all(text, VOTE, SECURE, CHAIN + '|' + DAO) and _ballot_stage(text) == 'scheduled':
         return BALLOT
     if _all(text, STABLE, MOVED, TERM) and _amounts(text):
-        return TRANSFERS
+        return '' if outside_metric_reason(text) else TRANSFERS
     if _all(text, PAYOUT, PAID, CASH):
         return DIVIDEND
     if _all(text, CRUDE, IMPORT, SUPPLY, MEASURE):
@@ -215,7 +216,8 @@ def _match(kind, title, part, period_conflict):
                 and _ballot_stage(part) == 'scheduled'
                 and _topic_overlap(title, part, r'\b(?:Ethereum|Cardano|Tron|Lido|Bitcoin|[A-Z]{2,6}-\d+)\b|이더리움|라이도|카르다노|비트코인'))
     if kind == TRANSFERS:
-        return (_all(part, STABLE, MOVED, TERM, DATA, r'체인|네트워크|보고서|blockchain|network|report')
+        return (not outside_metric_reason(title, part)
+                and _all(part, STABLE, MOVED, TERM, DATA, r'체인|네트워크|보고서|blockchain|network|report')
                 and not period_conflict(title, part) and not _has(UNSETTLED, part)
                 and _amounts(title) <= _movement_amounts(part)
                 and _matches_subject(_NETWORK_NAMES, title, part))
@@ -253,7 +255,8 @@ def caption_reason(kind, title, body, text, period_conflict):
         ok = (_all(text, CHAIN, SECURE, VOTE, r'예정|일정|제안|계획')
               and _ballot_stage(text) == 'scheduled' and not _has(r'도입했다|적용했|시행했다', text))
     elif kind == TRANSFERS:
-        ok = (_all(text, STABLE, MOVED, TERM, DATA) and _amounts(title) <= _movement_amounts(text)
+        ok = (not outside_metric_reason(title, body) and not outside_metric_reason(text)
+              and _all(text, STABLE, MOVED, TERM, DATA) and _amounts(title) <= _movement_amounts(text)
               and _matches_subject(_NETWORK_NAMES, title, text)
               and not period_conflict(title, text) and not _has(r'시가총액|거래소\s*유입|실제\s*결제액|가동률|매수', text))
     elif kind == DIVIDEND:

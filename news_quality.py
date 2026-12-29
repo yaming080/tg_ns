@@ -74,6 +74,7 @@ MANUALLY_POSTED_ARTICLES = MANUALLY_POSTED_ARTICLES | frozenset(
 
 # User-confirmed removals stay blocked beyond rolling history retention.
 EDITOR_REJECTED_ARTICLES = {
+    ('bloomingbit.io', '/feed/news/127597'): '포트폴리오 외 SOL 네트워크 실적 기사 제외',
     ('bloomingbit.io', '/feed/news/121234'): '사용자 중복 삭제: 모건스탠리 디지털자산 연구소 출범',
     ('coinedition.com', '/spains-tax-agency-clarifies-form-721-rules-for-crypto-wallets'): '사용자 중복 삭제: 스페인 721 자기보관 지갑 신고 안내',
     ('u.today', '/morgan-stanley-launches-digital-asset-lab-to-explore-stablecoins-and-tokenization'): '사용자 중복 삭제: 모건스탠리 디지털자산 연구소 출범',
@@ -830,10 +831,12 @@ def quantity_only_update(cur, old):
 class CaptionParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.parts=[]; self.stack=[]; self.valid=True
+        self.parts=[]; self.links=[]; self.stack=[]; self.valid=True
     def handle_starttag(self, tag, attrs):
         if tag != 'a' or self.stack or not dict(attrs).get('href', '').startswith(('http://','https://')):
             self.valid=False
+        elif tag == 'a':
+            self.links.append(dict(attrs)['href'])
         self.stack.append(tag)
     def handle_endtag(self, tag):
         if not self.stack or self.stack.pop()!=tag:
@@ -850,3 +853,18 @@ def valid_caption(caption):
     except Exception:
         return False
     return parser.valid and not parser.stack and len(''.join(parser.parts).encode('utf-16-le'))//2 <= 1024
+
+
+def publication_scope_reason(story, caption):
+    """Recheck approved and cached copy as well as regular news at the upload boundary."""
+    from news_asset_scope import outside_project_reason
+    from news_event_review import caption_body
+    parser = CaptionParser()
+    parser.feed(caption)
+    parser.close()
+    for link in parser.links:
+        reason = manual_post_reason({'url': link})
+        if reason:
+            return reason
+    return (manual_post_reason(story) or outside_project_reason(story)
+            or outside_project_reason({'title': caption_body(caption)}))

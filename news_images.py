@@ -14,7 +14,7 @@ import uuid
 import warnings
 
 from PIL import Image, ImageOps
-from news_quality import valid_caption
+from news_quality import valid_caption, publication_scope_reason
 from news_asset_scope import PORTFOLIO_COINS
 from news_publisher_policy import excluded_publisher
 from news_image_priority import prioritize
@@ -380,6 +380,11 @@ def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_imag
 def send_reviewed_photo(token,channel,picture,caption,logger=print,guard=None):
     """Upload the bytes that passed review, not a URL Telegram would fetch again."""
     if not token or not channel or not isinstance(picture,ReviewedImage) or not valid_caption(caption):
+        return False
+    story = getattr(guard, 'story', None)
+    rejection = publication_scope_reason(story if isinstance(story, dict) else {}, caption)
+    if rejection:
+        logger('[기사전송차단] ' + rejection)
         return False
     if excluded_publisher(picture.source_url) or outside_coin_art(picture.source_url) or blocked_cover(picture.data):
         logger('[이미지전송차단] 비지정 코인 또는 금지 출처')
