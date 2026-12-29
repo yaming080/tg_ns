@@ -61,20 +61,40 @@ class SourceImages(HTMLParser):
         super().__init__()
         self.url=url; self.meta=[]; self.article=[]; self.stack=[]; self.descriptions={}
 
+    def add_image(self, source, attrs, *, meta=False):
+        if not source or len(source) > 4096:
+            return
+        try:
+            url = urllib.parse.urljoin(self.url, source.strip())
+            if not url.startswith(('https://', 'http://')) or not urllib.parse.urlsplit(url).hostname:
+                return
+            if excluded_publisher(url) or publisher_placeholder_url(url):
+                return
+        except ValueError:
+            return  # A broken first reference must not hide the next actual photo.
+        target = self.meta if meta else self.article
+        if len(target) < 16 and url not in target:
+            target.append(url)
+        if not meta and url in target:
+            self.descriptions[url] = ((attrs.get('alt') or '') + ' ' + (attrs.get('title') or ''))[:240]
+
     def handle_starttag(self, tag, attrs):
         attrs=dict(attrs)
-        excluded = (any(blocked for _, blocked in self.stack)
-                    or tag in {'aside','nav','footer'} or ancillary_image_context(attrs))
-        if tag=='meta' and (attrs.get('property') or attrs.get('name')) in ('og:image','og:image:secure_url','twitter:image','twitter:image:src'):
-            self.meta.append(urllib.parse.urljoin(self.url,attrs.get('content','')))
-        if tag=='img' and any(name=='article' for name,_ in self.stack) and not excluded:
-            source=attrs.get('src') or attrs.get('data-src')
-            if source:
-                url = urllib.parse.urljoin(self.url,source)
-                self.article.append(url)
-                self.descriptions[url] = attrs.get('alt', '') + ' ' + attrs.get('title', '')
+        excluded = (bool(self.stack and self.stack[-1][1]) or tag in {'aside', 'nav', 'footer'}
+                    or ancillary_image_context(attrs))
+        # Several Korean publishers mark their article body on a div. Do not
+        # extend the search to the rest of the page or related-news widgets.
+        inside = bool(self.stack and self.stack[-1][2]) or tag == 'article'
+        if not inside and tag in ('div', 'section', 'main'):
+            markers = ' '.join(attrs.get(k) or '' for k in ('itemprop', 'id', 'class'))
+            inside = bool(re.search(r'(?:^|\s)(?:article[_-]?(?:body|content)|news[_-]body)(?:\s|$)', markers, re.I))
+        if tag=='meta' and not excluded and (attrs.get('property') or attrs.get('name')) in ('og:image','og:image:secure_url','twitter:image','twitter:image:src'):
+            self.add_image(attrs.get('content'), attrs, meta=True)
+        if tag == 'img' and inside and not excluded:
+            for key in ('data-src', 'data-original', 'data-lazy-src', 'src'):
+                self.add_image(attrs.get(key), attrs)
         if tag not in self.VOID_TAGS:
-            self.stack.append((tag, excluded))
+            self.stack.append((tag, excluded, inside))
 
     def handle_endtag(self, tag):
         for i in range(len(self.stack)-1,-1,-1):
@@ -87,21 +107,37 @@ def publisher_placeholder_url(url):
     return placeholder_url(url)
 
 
+def article_images(url, page):
+    """Keep only bounded media references from the article already read for facts."""
+    if not page or excluded_publisher(url):
+        return ()
+    parser = SourceImages(url)
+    try:
+        parser.feed(page[:2 * 1024 * 1024])
+    except (ValueError, AssertionError, TypeError):
+        return ()
+    return tuple((u, parser.descriptions.get(u, '')) for u in dict.fromkeys(
+        parser.meta + parser.article) if len(u) <= 4096)[:16]
+
+
 def image_candidates(story, fetch=fetch_bytes):
     if story.get('_source_kind') == 'doori_x':
         return list(story.get('_x_images', []))[:4]
     urls=[story.get('image_url','')]
-    descriptions={}
-    try:
-        parser=SourceImages(story.get('url',''))
-        parser.feed(fetch(story.get('url',''),2*1024*1024).decode('utf-8',errors='replace'))
-        urls+=parser.meta+parser.article
-        descriptions=parser.descriptions
-    except Exception:
-        pass  # A valid RSS image may still be reviewed.
+    source = story.get('url', '')
+    cached = story.get('_article_images')
+    # Fetch the actual bytes and run every normal check even on cached links.
+    references = cached[1] if cached and cached[0] == source else ()
+    if not references:
+        try:
+            references = article_images(source, fetch(source, 2*1024*1024).decode('utf-8', errors='replace'))
+        except Exception:
+            pass  # A valid RSS image may still be reviewed.
+    descriptions = dict(references)
+    urls += list(descriptions)
     unique=[]
     for url in urls:
-        if isinstance(url,str) and url.startswith(('https://','http://')) and url not in unique and not publisher_placeholder_url(url):
+        if isinstance(url,str) and url.startswith(('https://','http://')) and url not in unique and not excluded_publisher(url) and not publisher_placeholder_url(url):
             unique.append(url)
     return prioritize(unique, str(story.get('title', '')), descriptions)[:6]
 
@@ -169,6 +205,7 @@ def review_image(client,model,story,caption,data,mime):
 기사 핵심 주체나 사건과 관련된 선명한 사진/삽화인지 확인한다.
 먼저 제목과 본문에서 '누가 무엇을 새로 했는지'를 기준으로 핵심 주체·상품을 판단한다. 이름이 한 번 언급됐다는 이유만으로 대표 이미지로 허용하지 말라.
 핵심 당사자인 회사의 로고·본사 건물·대표 인물 사진도 관련 이미지로 허용한다. 제휴 양쪽 회사나 실제 거래 장면이 모두 보일 필요는 없다. 로고만 있다는 이유로 광고로 판단하지 말라.
+법안·정책 보도에서 본문에 명시된 주관·집행·발표 기관의 청사, 현판, 브리핑과 해당 국가의 의회·국기는 직접 관련 자료사진이다. 국가·기관이 식별되고 맞는 경우에만 허용한다. 관련 없는 법봉, 거래 차트, 타국 국기나 매체 기본 로고는 제외한다.
 기사 상품·주체가 확인되는 공식 로고·제품 사진·직접 관련 삽화를 우선한다. 알록달록한 암호화폐 분위기만 있고 주체를 식별할 수 없는 범용 AI 삽화는 identifiable_subject=false로 제외한다. 워터마크나 기사 제목만으로 주체 식별을 대신하지 말라.
 삽화는 사건 현장 증거 사진과 구분한다. 기사 대상 상품·행위를 명확히 보여 주는 관련 자료사진에는 실제 당사자 얼굴·지역 이름이 모두 표시될 필요가 없다. 예를 들어 채권 발행 기사의 선명한 채권·증서 삽화, 암호화폐 투자사기 수사의 식별 가능한 복수 암호화폐 자료사진은 대상 주제를 설명하면 허용할 수 있다. 실제 피의자나 발행 문서로 추정하지 말라. 이때 identifiable_subject는 기사 대상 상품·주제의 식별을 뜻한다. 주제가 안 보이는 추상 배경·무관한 코인·홈페이지 기본 로고는 계속 제외한다.
 지원 네트워크·비교 대상·배경 설명으로만 등장한 코인 로고가 단독으로 중심인 이미지는 primary_subject=false, not_incidental_asset_only=false다. 지정 코인이라도 부수적 언급만이면 대표 이미지로 쓰지 않는다. 비지정 코인을 포함한 복수 자산 이미지라도 실제 기사 주체·대상 서비스를 함께 잘 나타내면 일괄 금지하지 않는다.

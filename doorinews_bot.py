@@ -2798,6 +2798,8 @@ def filter_final_tags(tags: list[str]) -> list[str]:
 
 
 def fetch_article_text(url: str, metadata=None) -> str:
+    if metadata is not None:
+        metadata.pop('_article_images', None)
     try:
         html_text = http_get(url, timeout=10)
     except Exception as exc:
@@ -2812,6 +2814,11 @@ def fetch_article_text(url: str, metadata=None) -> str:
             from news_domestic_press import local_date
             metadata['page_published_at'] = local_date(metadata['page_published_at'], html_text)
         metadata['_publisher_promotion'] = publisher_promotion(html_text, url)
+        if not metadata['_publisher_promotion']:
+            from news_images import article_images
+            images = article_images(url, html_text)
+            if images:
+                metadata['_article_images'] = (url, images)
     return cleanup_text(extract_article_text(html_text, url, (metadata or {}).get('title', '')))[:12000]
 
 def get_best_source_text(story: dict) -> str:
@@ -6946,7 +6953,7 @@ def main():
 
         import news_doori_x as doori_x
         from news_policy_events import repeated_announcement
-        from news_quality import limited_rollout
+        from news_quality import historical_key, limited_rollout
         from os import getenv
         live = POST_ENABLED and not INITIAL_RUN
         token = getenv("X_BEARER_TOKEN", "").strip() if live and getenv("DOORI_X_ENABLED") == "true" else ""
@@ -6975,7 +6982,7 @@ def main():
             if item.get('title')
         ]
         seen_signatures = [
-            item.get('signature', '')
+            historical_key(item, 'signature')
             for item in posted.values()
             if item.get('signature')
         ]
@@ -6984,13 +6991,9 @@ def main():
             for item in posted.values()
             if item.get('url')
         }
-        seen_topic_keys = {
-            item.get('signature', '')
-            for item in posted.values()
-            if item.get('signature')
-        }
+        seen_topic_keys = set(seen_signatures)
         seen_canonical_keys = {
-            item.get('canonical_key', '')
+            historical_key(item, 'canonical_key')
             for item in posted.values()
             if item.get('canonical_key')
         }

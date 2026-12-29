@@ -38,7 +38,7 @@ def domestic_economy(title):
 def _press_candidate(title):
     # All-section domestic feeds still admit only explicitly selected topics.
     return domestic_economy(title) or bool(events.world.scope(title) or events.finance.scope(title)
-                                           or events.security.scope(title))
+                                           or events.security.scope(title) or events.updates.scope(title))
 
 
 def rollout_candidates(stories, feed_url, state, now):

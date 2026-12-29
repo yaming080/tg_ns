@@ -8,7 +8,7 @@ remain in ``doorinews_bot.py``.
 from __future__ import annotations
 
 import news_doori_x as doori_x
-from news_dec24_scope import guidance as dec24_guidance, evening_scope
+from news_dec24_scope import guidance as dec24_guidance, evening_scope, RULES as DIGITAL_RULES
 import news_dec25_scope as overnight
 import news_korea_economy as korea
 import news_dec26_scope as institution
@@ -486,6 +486,7 @@ VERIFIED_TOPICS = {
     **events.world.TOPICS,
     **events.finance.TOPICS,
     **events.security.TOPICS,
+    **events.updates.TOPICS,
     events.digital.POLICY: ('금융당국', '금융위원회', '금융위', '금융감독원', '국세청', '중앙은행', '재무부',
                             '디지털자산', '가상자산', '암호화폐', '스테이블코인', 'CBDC', '토큰증권', '예금토큰',
                             '시민권', '영주권', '법정화폐', '상장심사', '상장', '감독', '과세', '법안', '정보교환', 'CARF',
@@ -508,9 +509,18 @@ VERIFIED_CAPTION_SPECS = {
     kind: tuple(EntitySpec('topic', label, (label,), priority=21) for label in labels)
     for kind, labels in VERIFIED_TOPICS.items()
 }
-VERIFIED_CAPTION_SPECS[events.public.USAGE] = (
-    EntitySpec('network', 'XRP레저', ('XRP 레저', 'XRP레저', 'XRPL', 'XRP Ledger'), '#XRPL', 12),
-) + VERIFIED_CAPTION_SPECS[events.public.USAGE]
+for _kind in (events.public.USAGE, events.updates.FUNDS):
+    VERIFIED_CAPTION_SPECS[_kind] = (
+        EntitySpec('network', 'XRP레저', ('XRP 레저', 'XRP레저', 'XRPL', 'XRP Ledger'), '#XRPL', 12),
+    ) + VERIFIED_CAPTION_SPECS[_kind]
+VERIFIED_CAPTION_SPECS[events.updates.FUNDS] = (
+    EntitySpec('network', '스텔라', ('Stellar', '스텔라'), '#XLM', 12),
+    EntitySpec('org', 'RWA재단', ('RWA 재단', 'RWA Foundation'), '', 14),
+) + VERIFIED_CAPTION_SPECS[events.updates.FUNDS]
+LEGAL_CAPTION_SPECS = (
+    EntitySpec('geo', '아제르바이잔', ('Azerbaijan', '아제르바이잔'), '#Azerbaijan', 12),
+) + tuple(EntitySpec('topic', term, (term,), priority=18) for term in (
+    '가상자산', '암호화폐', '디지털자산', '결제', '인가제', '과세정보', '개인지갑', 'DAC8', 'CARF', '의회'))
 VERIFIED_CAPTION_SPECS[events.public.SAFETY] = (
     EntitySpec('org', '구글딥마인드', ('구글 딥마인드', 'Google DeepMind'), '#GoogleDeepMind', 14),
     EntitySpec('product', '제미나이', ('제미나이', 'Gemini'), '#Gemini', 15),
@@ -1607,7 +1617,11 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         chart_text = title + '\n' + re.sub(r'이동평균선|\bmoving average\b', '', chart_text, flags=re.I)
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
-    if _matches(raw, LOW_VALUE_MARKET_METRIC_PATTERNS):
+    metric_text = raw
+    if institution.scope(title) == institution.BOND:
+        # A government debt plan may give background on foreign bond flows.
+        metric_text = re.sub(r'(?:국고채|국채)[^.\n]{0,70}순유입', '국고채 외국인 투자', raw)
+    if _matches(metric_text, LOW_VALUE_MARKET_METRIC_PATTERNS):
         return True, "거래소 수급·거래량·보유량 단순 지표"
     # Exempt only forecast wording in qualified institutional report headlines.
     # Promo, technical-analysis, roundup and other exclusions still apply.
@@ -1668,7 +1682,8 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # These titles require a new attributed finding or an official trial above.
     # Background incident figures alone never make an article eligible.
     if aggregate_security_report and primary_policy_event(story) not in (
-        events.security.ASSESSMENT, events.security.TIMELINE, events.security.TRIAL
+        events.security.ASSESSMENT, events.security.TIMELINE, events.security.TRIAL,
+        events.updates.SHARING, events.updates.DEFENCE
     ) and not (
         primary_policy_event(story) == events.digital.POLICY
         and events.digital.MEASURES['listing'].search(title)
@@ -2184,7 +2199,8 @@ def _signature_is_meaningful(tokens: set[str]) -> bool:
 def build_story_signature(story: dict) -> str:
     # A token bag can confuse a blockade with its removal. These stories use
     # the subject/action check against actual deliveries and channel history.
-    if events.world.scope(story.get('title') or '') or requires_contextual_comparison(story):
+    if (events.world.scope(story.get('title') or '') or events.updates.scope(story.get('title') or '')
+            or requires_contextual_comparison(story)):
         return ""
     tokens = _event_tokens(story)
     if not _signature_is_meaningful(tokens):
@@ -3020,6 +3036,16 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     if institution.scope(title):
         extra += INSTITUTION_CAPTION_SPECS
     event_kind = primary_policy_event(story)
+    legal = (event_kind in (events.digital.POLICY, events.verified.STATUTE)
+             or channel_scope_reason(story) == DIGITAL_RULES)
+    if legal:
+        extra += LEGAL_CAPTION_SPECS
+    if institution.scope(title) == institution.BOND:
+        extra += tuple(EntitySpec('topic', label, (label,), priority=16) for label in
+                       ('개인투자용국채', '청약금액', '최소청약액', '퇴직연금', '국고채'))
+    if korea.scope(title) == korea.BANK_RULE:
+        extra += tuple(EntitySpec('topic', label, (label,), priority=16) for label in
+                       ('저축은행', '예금자보호법', '예금보험기금', '특별계정'))
     if event_kind:
         extra += POLICY_EVENT_SPECS
     if event_kind in events.industry.PROOF:
@@ -3030,11 +3056,13 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     for spec in report_specs + ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
         if spec.label.upper() in PLAIN_ROLES:
             continue
-        if event_kind == events.public.USAGE and spec.label == 'XRP' and 'XRP레저' in compact_summary:
+        if event_kind in (events.public.USAGE, events.updates.FUNDS) and spec.label == 'XRP' and 'XRP레저' in compact_summary:
+            continue
+        if event_kind == events.updates.FUNDS and spec.label == 'RWA' and 'RWA재단' in compact_summary:
             continue
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
-        if spec.label == "암호화폐" and not tax_context and kind != overnight.MOBILE and event_kind not in VERIFIED_TOPICS:
+        if spec.label == "암호화폐" and not legal and not tax_context and kind != overnight.MOBILE and event_kind not in VERIFIED_TOPICS:
             continue
         if spec.label.casefold() in FOOTER_ONLY_BODY_LABELS:
             continue
@@ -3185,7 +3213,8 @@ def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec
     # Preserve job titles and Bitcoin in prose without consuming a body tag.
     for surface in ("비트코인", "BTC", "Bitcoin", *PLAIN_ROLES):
         tagged = re.sub(_hashed_surface_pattern(surface), lambda m: m.group(0)[1:], tagged, flags=re.I)
-    limit = min(6, MAX_INLINE_TAGS) if primary_policy_event(story) in events.finance.NOTES else MAX_INLINE_TAGS
+    kind = primary_policy_event(story)
+    limit = min(6, MAX_INLINE_TAGS) if kind in events.finance.NOTES or kind in events.updates.NOTES else MAX_INLINE_TAGS
     for spec in _candidate_specs(tagged, story):
         if len(selected) >= limit:
             break
@@ -3278,7 +3307,7 @@ def _rewrite_summary(story: dict) -> str:
         _log("[원문 제외:" + reason + "] " + title)
         return ""
     if primary_policy_event(enriched) in (*events.public.NOTES, *events.digital.NOTES, *events.world.NOTES,
-                                           *events.finance.NOTES, *events.security.NOTES):
+                                           *events.finance.NOTES, *events.security.NOTES, *events.updates.NOTES):
         story['_report_source'] = source_text
     # Fetch and check the current source BEFORE consulting completed outcomes.
     # The policy identity includes the deployed editor and all policy modules.
@@ -3460,7 +3489,7 @@ publish=true일 때 body_entities 배열에 요약 본문에 실제로 쓰인 �
 def _excluded_market_content(story, text):
     patterns = EXCLUDED_MARKET_CONTENT_PATTERNS
     kind = primary_policy_event(story)
-    if kind == events.world.RATE or (kind == events.insights.OUTLOOK
+    if kind in (events.world.RATE, events.updates.REQUEST) or (kind == events.insights.OUTLOOK
                                      and events.insights.accompanying_rates(story.get('title') or '', text)):
         patterns = tuple(p for p in patterns if p not in RATE_COMMENTARY_PATTERNS)
     return _matches(text, patterns)
@@ -3495,6 +3524,7 @@ def build_message(story: dict) -> str:
         return ""
     kind = primary_policy_event(story)
     reason = (reports.caption_reason(kind, story.get('title') or '', summary)
+              or events.updates.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.security.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.finance.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.world.caption_reason(kind, story.get('title') or '', report_body, summary)

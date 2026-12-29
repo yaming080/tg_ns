@@ -13,6 +13,8 @@ from news_review_cache import fingerprint
 import news_world_policy as world
 import news_finance_events as finance
 import news_security_reports as security
+import news_official_updates as updates
+from news_resume import publication_time
 
 MAX_ATTEMPTS = 3
 MAX_WAIT = 60
@@ -45,6 +47,10 @@ def delivery_keys(story, signature=''):
     if financial:
         keys.append(('finance', financial))
     title = story.get('title') or ''
+    when = publication_time(story)
+    update = updates.announcement(title, story.get('desc') or '', when.year if when else None)
+    if update:
+        keys.append(('update', update))
     intro = (story.get('desc') or '') if security.scope(title) == security.TESTNET else ''
     finding = security.announcement(title, intro)
     if finding:
