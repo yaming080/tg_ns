@@ -30,7 +30,7 @@ AUTHORITY = re.compile(
 PLACES = {
     'sv': r'엘살바도르|\bEl Salvador\b', 'kr': r'한국|대한민국|\bSouth Korea(?:n)?\b',
     'jp': r'일본|\bJapan\b', 'cn': r'중국|\bChina\b', 'in': r'인도(?!네시아)|\bIndia\b',
-    'eu': r'유럽연합|\b(?:EU|European Union)\b', 'uk': r'영국|\b(?:UK|Britain|United Kingdom)\b',
+    'eu': r'유럽연합|\b(?:EU|European Union)(?:\b|(?=[의는가를에]))', 'uk': r'영국|\b(?:UK|Britain|United Kingdom)\b',
     'us': r'미국|\b(?:U\.?S\.?|United States)\b', 'ru': r'러시아|\bRussia\b',
     'br': r'브라질|\bBrazil\b', 'ae': r'아랍에미리트|\bUAE\b', 'sg': r'싱가포르|\bSingapore\b',
     'hk': r'홍콩|\bHong Kong\b', 'vn': r'베트남|\bVietnam\b', 'ir': r'이란(?=[\s,은이의]|$)|\bIran\b',
@@ -41,6 +41,7 @@ PLACES = {
     'mx': r'멕시코|\bMexico\b', 'id': r'인도네시아|\bIndonesia\b', 'my': r'말레이시아|\bMalaysia\b',
     'fr': r'프랑스|\bFrance\b', 'de': r'독일|\bGermany\b', 'au': r'호주|\bAustralia\b',
     'ca': r'캐나다|\bCanada\b', 'ch': r'스위스|\bSwitzerland\b', 'th': r'태국|\bThailand\b',
+    'az': r'아제르바이잔|\bAzerbaijan(?:i)?\b',
 }
 PLACE = re.compile('|'.join(f'(?P<{key}>{pat})' for key, pat in PLACES.items()), re.I)
 TOPICS = {
@@ -57,7 +58,8 @@ TOPICS = {
                r'(?:crypto(?:currency)?|(?:digital|virtual)[ -]asset|token) listings?\b',
     'controls': r'거래\s*(?:제한|허용|금지|감시)|송금\s*(?:제한|허용|금지)|외환|자금세탁|'
                 r'결제\s*(?:제도|허용|금지)|동결|법정\s*화폐|법정통화|legal tender|monitoring|surveillance|'
-                r'\b(?:ban|restrictions?|limits?|freeze|AML)\b',
+                r'\b(?:ban|restrictions?|limits?|freeze|AML)\b|'
+                r'\b(?:prohibit(?:s|ing|ed)?|barring|bans?) (?:crypto(?:currency)? )?payments?\b',
     'framework': r'기본법|법안|법령|법률|제도|입법|시행령|법제화|규정|규제|감독|등록\s*(?:제|의무|요건)|'
                  r'지침|인가|면허|공시|법정\s*협회|산업협회|이용자\s*보호|'
                  r'준비금|의무화|허가제|거래소\s*허가|라이선스|법적\s*지위|시범사업|'
@@ -99,7 +101,29 @@ def _topic(text):
 
 
 def _action(text, topic):
-    return CHANGE.search(text) or (topic == 'listing' and LISTING_ACTION.search(text))
+    return (CHANGE.search(text) or (topic == 'listing' and LISTING_ACTION.search(text))
+            or (topic == 'controls' and re.search(
+                r'\b(?:prohibit(?:s|ing|ed)?|barring) (?:crypto(?:currency)? )?payments?\b', text, re.I)))
+
+
+def payment_vote(title, summary=''):
+    """Require one jurisdiction, a crypto payment prohibition and a legislative vote."""
+    if (not ASSET.search(title) or UNSUPPORTED.search(title)
+            or not re.search(r'결제|지급\s*수단|\bpayments?\b', title, re.I)
+            or not re.search(r'금지|\b(?:ban\w*|barring|prohibit\w*)\b', title, re.I)
+            or re.search(r'초안|공청회|발의|심의|부결|철회|서명|시행|발효|유예|상임위|소위|'
+                         r'\b(?:draft|committee|signed|enacted|effective|reject\w*|veto\w*|takes effect)\b', title, re.I)):
+        return None
+    places = {m.lastgroup for m in PLACE.finditer(title)}
+    if len(places) != 1:
+        return None
+    for part in (title, summary.split('\n', 1)[0][:350]):
+        if not re.search(PLACES[next(iter(places))], part, re.I):
+            continue
+        if re.search(r'국회|의회|본회의|\b(?:parliament|lawmakers|Milli Majlis)\b', part, re.I) and re.search(
+                r'통과|의결|가결|\b(?:approv(?:es?|ed)|pass(?:es|ed)|adopt(?:s|ed))\b', part, re.I) and not re.search(
+                    r'예정|상임위|전망|부결|않|거부|가능성|\b(?:not|committee|could|may|expected|will|if)\b', part, re.I):
+            return 'payments-legislation', next(iter(places)), 'ban', 'parliament-passed'
 
 
 @lru_cache(maxsize=2048)
@@ -129,6 +153,15 @@ def _passages(body):
     for part in re.split(r'(?<=[?!。])\s*|(?<!\b[A-Z])\.\s+|\n+', body):
         if part:
             yield part
+            # A reporting deadline can be in the sentence after the tax regime.
+            # Require the same jurisdiction and a concrete reporting period.
+            place = PLACE.search(previous)
+            if (place and ASSET.search(previous) and MEASURES['tax'].search(previous)
+                    and re.search(r'보고|수집|신고|reporting|collection', previous, re.I)
+                    and re.search(PLACES[place.lastgroup], part, re.I)
+                    and re.search(r'(?:정보|거래|자료)\s*(?:수집|보고|신고)\s*(?:기간|기한)|(?:reporting|collection) (?:period|deadline)', part, re.I)
+                    and ENDING.search(part) and not re.search(r'다른\s*제도|한편|별개|대신|unrelated|separately', part, re.I)):
+                yield previous + ' ' + part
             if (ASSET.search(previous) and (AUTHORITY.search(previous) or PLACE.search(previous))
                     and re.match(r'(?:해당\s*(?:제도|조치|기준|법안)|이\s*(?:제도|조치|법안)|'
                                  r'(?:the|this) (?:measure|policy|rule|bill|program)\b)', part, re.I)):
@@ -143,6 +176,13 @@ def evidence_reason(title, body):
         return '디지털자산 정책 원문 근거 부족'
     subject = MEASURES[topic]
     place = PLACE.search(title)
+    if (topic == 'controls' and place and re.search(r'\bpayment ban\b', title, re.I)
+            and payment_vote(title, body.split('. ', 1)[0])):
+        # A separately quoted statute must name the same jurisdiction.
+        for part in _passages(body):
+            if (ASSET.search(part) and re.search(PLACES[place.lastgroup], part, re.I)
+                    and re.search(r'\bcannot be used as a means of payment\b', part, re.I)):
+                return ''
     for part in _passages(body):
         if not (ASSET.search(part) and subject.search(part) and _action(part, topic)):
             continue

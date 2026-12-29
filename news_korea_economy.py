@@ -58,13 +58,24 @@ NO_BANK = (r'특판|최고\s*연|우대금리|금리\s*비교|금리\s*순위|�
 SINGLE_BANK = r'(?:국민|신한|우리|하나|농협|기업|부산|광주|수협|토스|카카오|케이)\s*(?:은행|뱅크)'
 
 
+def monthly_lending_stats(title):
+    return bool(re.search(r'(?:\d{1,2}월|지난달)\s+(?:예금)?은행\s*(?:주담대|주택담보대출|가계대출|대출|예금)\s*금리', title)
+                and re.search(r'\d+(?:\.\d+)?\s*%', title)
+                and not re.search(r'상품|우대|특판|최저|최고\s*금리|상단|금리표|한도|가능성', title))
+
+
+def savings_account_extension(title):
+    return (bool(re.search(r'저축은행.{0,15}특별\s*계정', title)) and
+            bool(re.search(r'운영\s*(?:기한|기간).{0,18}\d+\s*년\s*연장', title)))
+
+
 def banking_scope(title):
     has = lambda p: bool(re.search(p, title, re.I))
     if has(BANK_METRIC) and has(NUMBER) and not has(r'규제|한도|대책|지원|정책|시행|개정|신설') and (
-        has(BANK_STATS) or (has(PERIOD) and has(SYSTEM)) or has(r'코픽스|COFIX')
+        has(BANK_STATS) or (has(PERIOD) and has(SYSTEM)) or has(r'코픽스|COFIX') or monthly_lending_stats(title)
     ):
         return BANK_DATA
-    if has(RULE) and has(ACTION) and (has(REGULATOR) or has(SYSTEM)):
+    if savings_account_extension(title) or (has(RULE) and has(ACTION) and (has(REGULATOR) or has(SYSTEM))):
         return BANK_RULE
     return ''
 
@@ -150,8 +161,15 @@ def evidence_reason(story, kind):
         return '국내 경제정책 원문 확인 불가'
     if kind == BANK_DATA and not re.search(BANK_METRIC, body, re.I):
         return '은행 금리·통계 원문 확인 불가'
+    if kind == BANK_DATA and monthly_lending_stats(story.get('title') or ''):
+        if not re.search(r'가중\s*평균\s*금리|신규\s*취급액|잔액\s*기준', body):
+            return '은행 금리의 공식 집계 기준 확인 불가'
     if kind == BANK_RULE and not (re.search(RULE, body) and re.search(ACTION, body)):
         return '은행·금융 제도 변경 근거 미확인'
+    if kind == BANK_RULE and savings_account_extension(story.get('title') or ''):
+        if not (re.search(r'예금자\s*보호법', body) and re.search(r'국회.{0,18}(?:통과|가결|의결)', body)
+                and re.search(r'특별\s*계정.{0,98}연장', body)):
+            return '특별계정 기한 변경의 법률·국회 의결 근거 부족'
     if kind == RATES and not (re.search(RATE, body) and re.search(r'동결|유지|인하|인상|낮췄|올렸|내렸|묶었', body)):
         return '금리 결정 원문 확인 불가'
     return ''

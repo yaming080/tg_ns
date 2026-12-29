@@ -447,6 +447,12 @@ def content_result(kind, scope, result=None):
                     # The new intake only concerns post-activation stories. Keep
                     # previous factual results, duplicate evidence and image holds.
                     affected = False
+                if identity in manifest.get('official_updates_previous_identities', []):
+                    # Keep earlier verdicts and expiries, except a category-only
+                    # refusal that this release explicitly makes reviewable.
+                    from news_official_updates import retry_category_refusal
+                    affected = (kind == 'source_summary' and bool(old_entry)
+                                and retry_category_refusal(scope, old_entry['result']))
                 if affected:
                     continue
                 entry = old_entry

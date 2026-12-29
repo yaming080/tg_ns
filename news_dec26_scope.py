@@ -37,6 +37,8 @@ GROUP = r'자문\s*(?:위원회|기구|단)|advisory (?:group|council|committee|
 JOIN = r'참여|합류|위촉|선임|\b(?:joins?|joined|appoint\w*|named|member\w*)\b'
 DEBT = r'개인\s*투자용\s*국채'
 MINISTRY = r'재정경제부|기획재정부|재경부|기재부'
+BOND_PLAN = r'(?:20\d{2}년|내년|올해|연간|[1-4]분기|상반기|하반기)'
+BOND_SIZE = r'\d[\d,.]*\s*(?:억|조)\s*(?:원|(?=발행))'
 EXCLUDE = (r'루머|의혹|소문|미확인|추측|추천|급등|급락|주가|전망|시황|마감가|공략|수익률|절세법|협찬|사칭|'
            r'\b(?:rumou?rs?|unconfirmed|allegedly|could|might|prediction|price|rally|sponsored|how to|tips)\b')
 
@@ -50,8 +52,9 @@ def scope(title):
         return ''
     if re.search(r'[?？]', title) and not re.search(r'\b(?:launches|announces)\b.+\bwho qualifies\?$', title, re.I):
         return ''
-    if _all(title, MINISTRY, DEBT, r'발행', r'\d[\d,.]*\s*(?:억|조)\s*원') and not re.search(
-            r'금리|재테크|수혜|주식|종목|광고|수익|청약|마감|회고|전략|가상자산|코인|암호화폐', title):
+    if (_all(title, DEBT, r'발행', BOND_SIZE) and re.search(MINISTRY + '|' + BOND_PLAN, title)
+            and not re.search(r'금리|재테크|수혜|주식|종목|광고|수익|청약률|마감|회고|전략|가상자산|코인|암호화폐|완판|경쟁률', title)
+            and ('청약' not in title or re.search(r'최소\s*청약|청약\s*(?:액|금액|시간|한도).{0,12}(?:확대|인하|조정|축소)', title))):
         return BOND
     if _all(title, PLATFORM):
         if _all(title, LOSS + r'|브릿지|브리지|\bbridge\b', FUND, AMOUNT):
@@ -93,6 +96,9 @@ def evidence_reason(kind, story):
     body = story.get('article_text') or ''
     if body and (body.strip() == str(story.get('title') or '').strip() or not _all(body, *PROOF[kind])):
         return f'{kind} 원문에서 주체·조치 확인 불가'
+    if body and kind == BOND and not re.search(MINISTRY, story.get('title') or ''):
+        if not _all(body, BOND_PLAN, BOND_SIZE, r'발행\s*(?:계획|방침)|발행할\s*계획|발행하기로|발행한다고|확정'):
+            return '개인투자용 국채 공식 발행 기간·규모 확인 불가'
     return ''
 
 

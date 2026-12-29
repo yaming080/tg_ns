@@ -418,9 +418,12 @@ def institution_intake_reason(story):
     kind = institution.scope(story.get('title') or '')
     if not kind or channel_scope_reason(story) != kind:
         return ''
-    reason = _scope_intake_reason(story, institution.ENABLED_AT, kind)
+    cutoff = institution.ENABLED_AT
+    if kind == institution.BOND and not re.search(institution.MINISTRY, story.get('title') or ''):
+        cutoff = events.updates.ENABLED_AT
+    reason = _scope_intake_reason(story, cutoff, kind)
     if not reason and story.get('page_published_at'):
-        reason = _scope_intake_reason({'pub': story['page_published_at']}, institution.ENABLED_AT, kind)
+        reason = _scope_intake_reason({'pub': story['page_published_at']}, cutoff, kind)
     return reason or institution.evidence_reason(kind, story)
 
 
@@ -469,6 +472,9 @@ def korea_intake_reason(story):
     if not kind:
         return ''
     cutoff = korea.BANK_ENABLED_AT if kind in (korea.BANK_DATA, korea.BANK_RULE) else korea.ENABLED_AT
+    if ((kind == korea.BANK_DATA and korea.monthly_lending_stats(title))
+            or (kind == korea.BANK_RULE and korea.savings_account_extension(title))):
+        cutoff = events.updates.ENABLED_AT
     reason = _scope_intake_reason(story, cutoff, kind)
     if not reason and story.get('page_published_at'):
         reason = _scope_intake_reason({'pub': story['page_published_at']}, cutoff, kind)
@@ -606,6 +612,9 @@ def channel_scope_reason(story):
     to publish: exclusions and source review still run.
     """
     title = str(story.get('title', '') or '')
+    update = events.updates.scope(title)
+    if update:
+        return update
     international = events.world.scope(title)
     if international:
         return international
@@ -670,6 +679,10 @@ def quantity_followup_reason(story):
     title = str(story.get('title', '') or '')
     lead = title + '\n' + str(story.get('desc', '') or '')
     security = r'hack|exploit|stolen|theft|drain|breach|해킹|탈취|유출|도난|피해'
+    # A policy's description of hardship ("피해가 지속") is not a breach.
+    if events.updates.scope(title) == events.updates.CREDIT and not re.search(
+            r'해킹|탈취|유출|도난|사기|사이버|침해|피해액|피해금|피해자', lead):
+        return ''
     ongoing = r'continu(?:e|es|ed|ing)|ongoing|additional|another|more.{0,20}(?:stolen|drained)|누적|추가|계속|지속'
     action = r'arrest|indict|charg(?:e|ed|es)|recover|seiz|patch|fix(?:es|ed)?|resume|체포|기소|회수|압수|패치|수정|재개'
     if re.search(security, lead, re.I) and re.search(ongoing, lead, re.I) and not re.search(action, title, re.I):
@@ -736,6 +749,10 @@ def source_promotion_reason(story):
 
 def approval_stage_tokens(text):
     stages = set()
+    # Preserve explicit non-purchase disclosures. A share repurchase can put
+    # both "buy" and "sell" in the same story without a BTC purchase.
+    if events.updates.NO_PURCHASE.search(text):
+        stages.add('treasury_no_purchase')
     if re.search(r'(?i)Nasdaq|나스닥', text):
         if re.search(r'(?i)ahead of|set for|scheduled|planned|거래\s*예정|상장\s*예정', text):
             stages.add('stage_listing_planned')
@@ -756,7 +773,26 @@ def approval_stage_tokens(text):
     return (stages - {'stage_approval_preliminary'}) if 'stage_approval_final' in stages else stages
 
 
+def historical_key(row, field):
+    """Read legacy records with the same no-purchase marker as new titles."""
+    value = row.get(field) or ''
+    if ('object_corporate_crypto_purchase' in value and 'treasury_no_purchase' not in value
+            and 'treasury_no_purchase' in approval_stage_tokens(row.get('title') or '')):
+        return value + ' | treasury_no_purchase'
+    return value
+
+
 def event_conflicts(cur, old):
+    if 'object_corporate_crypto_purchase' in (cur & old) and 'treasury_no_purchase' in (cur ^ old):
+        return True
+    # Fund names often occur in both custody transfers and industry consortia.
+    # A shared "support" verb is not evidence of the same transaction.
+    if 'object_fund' in (cur & old) and 'action_transfer' in (cur ^ old):
+        moving, other = (cur, old) if 'action_transfer' in cur else (old, cur)
+        if (other & {'action_upgrade', 'action_audit', 'action_develop'}
+                and any(re.match(r'amount_(?:btc|eth|xrp|usdc|usdt)_', t) for t in moving)
+                and not any(t.startswith('amount_') for t in other)):
+            return True
     for prefix in ('stage_listing_', 'stage_corporate_', 'stage_approval_', 'stage_bill_', 'stage_pilot_',
                    'stage_breach_', 'reference_version_', 'reference_eip_', 'reference_bip_', 'event_lab_',
                    'event_spain_721_', 'subject_lab_'):

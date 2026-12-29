@@ -16,8 +16,9 @@ import news_verified_events as verified
 import news_world_policy as world
 import news_finance_events as finance
 import news_security_reports as security
+import news_official_updates as updates
 
-ROLLOUT = (verified.NOTES.keys() | insights.NOTES.keys() | public.NOTES.keys()
+ROLLOUT = (updates.NOTES.keys() | verified.NOTES.keys() | insights.NOTES.keys() | public.NOTES.keys()
            | digital.NOTES.keys() | world.NOTES.keys() | finance.NOTES.keys() | security.NOTES.keys())
 
 ENABLED_AT = datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc)
@@ -156,6 +157,9 @@ def same_release(title, body):
 
 @lru_cache(maxsize=2048)
 def scope(title):
+    update = updates.scope(title)
+    if update:
+        return update
     international = world.scope(title)
     if international:
         return international
@@ -232,6 +236,8 @@ def evidence_reason(kind, story):
     missing = f'{kind} 원문에서 주체·조치 확인 불가'
     if body == title:
         return missing
+    if kind in updates.NOTES:
+        return updates.evidence_reason(kind, title, body)
     if kind in security.NOTES:
         return security.evidence_reason(kind, title, body)
     if kind in finance.NOTES:
@@ -278,6 +284,7 @@ def evidence_reason(kind, story):
 
 
 NOTES = {
+    **updates.NOTES,
     **world.NOTES,
     **finance.NOTES,
     **security.NOTES,
@@ -299,6 +306,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in updates.NOTES:
+        return updates.ENABLED_AT
     if kind in security.NOTES:
         return security.ENABLED_AT
     if kind in finance.NOTES:
@@ -330,10 +339,13 @@ def guidance(title):
 
 
 @lru_cache(maxsize=2048)
-def _announcement(title, summary=''):
+def _announcement(title, summary='', year=None):
     """Only unambiguous re-reports. A different stage goes to full event review."""
     title = title.replace('#', '')
     text = title + ' ' + summary.replace('#', '')
+    update = updates.announcement(title, summary, year)
+    if update:
+        return update
     international = world.announcement(title, summary)
     if international:
         return international
@@ -385,20 +397,23 @@ def _announcement(title, summary=''):
 def repeated_announcement(story, posted, channel=None, summary=''):
     from news_resume import publication_time
     title = story.get('title') or ''
-    key = _announcement(title, summary)
+    when = publication_time(story)
+    year = when.year if when else None
+    key = _announcement(title, summary, year)
+    if not key and story.get('desc'):
+        key = updates.announcement(title, story['desc'], year)
     if not key and security.scope(title) == security.TESTNET:
         key = security.announcement(title, story.get('desc') or '')
     if not key and digital.scope(title):
         key = digital.reporting_key(title + ' ' + (story.get('desc') or ''))
     if not key:
         return False
-    when = publication_time(story)
     if when:
         for rows in (posted, channel or {}):
             for row in rows.values():
                 stamp = publication_time({'pub': row.get('source_pub') or row.get('ts')})
                 if stamp and abs((when - stamp).total_seconds()) <= 72 * 3600:
-                    other = _announcement(row.get('title') or '', row.get('summary') or '')
+                    other = _announcement(row.get('title') or '', row.get('summary') or '', stamp.year)
                     if (key == other or finance.already_covered(key, other)
                             or security.same_timeline(key, other, title, row.get('title') or '')
                             or (isinstance(key, (Release, insights.Claim))
