@@ -306,6 +306,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind == updates.RESERVE:
+        return updates.RESERVE_ENABLED_AT
     if kind in updates.NOTES:
         return updates.ENABLED_AT
     if kind in security.NOTES:

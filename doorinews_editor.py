@@ -1618,6 +1618,10 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
+    if primary_policy_event(story) == events.updates.RESERVE:
+        # Foreign exchange holdings are not holdings on a crypto exchange.
+        metric_text = re.sub(r'\bforeign[ -]exchange(?=\s+(?:holdings?|reserves?|balances?)\b)',
+                             'FX', metric_text, flags=re.I)
     if institution.scope(title) == institution.BOND:
         # A government debt plan may give background on foreign bond flows.
         metric_text = re.sub(r'(?:국고채|국채)[^.\n]{0,70}순유입', '국고채 외국인 투자', raw)
@@ -1708,7 +1712,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
             ),
         )
     )
-    if kazakhstan_mining_power:
+    if kazakhstan_mining_power and primary_policy_event(story) != events.updates.RESERVE:
         return True, "포트폴리오 외 채굴 전기요금"
 
     is_clarity = _matches(
