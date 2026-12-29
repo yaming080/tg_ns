@@ -162,7 +162,7 @@ class ImageFeedbackTests(unittest.TestCase):
             if mode=='missing':checks.pop('not_publisher_placeholder')
             elif mode=='false':checks['not_publisher_placeholder']=False
             client=Mock()
-            client.responses.create.return_value=answer(json.dumps({'approved':True,'reason':'image check','checks':checks}))
+            client.responses.create.return_value=answer(json.dumps({'approved':True,'visible_asset_tickers':[],'reason':'image check','checks':checks}))
             approved,_=images.review_image(client,'gpt-6-luna',{'title':'Stellar custody'},'스텔라 수탁',b'fake','image/png')
             self.assertEqual(approved,mode=='true')
 

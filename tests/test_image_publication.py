@@ -24,7 +24,7 @@ def png(width=640,height=360):
 
 
 def accepted_response():
-    return json.dumps({'approved':True,'reason':'관련 삽화','checks':dict.fromkeys(images.IMAGE_CHECKS,True)})
+    return json.dumps({'approved':True,'visible_asset_tickers':[],'reason':'관련 삽화','checks':dict.fromkeys(images.IMAGE_CHECKS,True)})
 
 
 class ImagePublicationTests(unittest.TestCase):

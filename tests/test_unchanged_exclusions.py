@@ -29,7 +29,7 @@ def answer(text, status='completed'):
 
 
 def verdict(flag='publish', fields=FIELDS, approved=True):
-    return json.dumps({flag: approved, 'reason': '원문과 핵심 대상 대조',
+    return json.dumps({flag: approved, **({'visible_asset_tickers': []} if flag=='approved' else {}), 'reason': '원문과 핵심 대상 대조',
                        'checks': dict.fromkeys(fields, approved)})
 
 

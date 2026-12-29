@@ -19,7 +19,7 @@ def photo(color):
 def decision(**checks):
     result = dict.fromkeys(images.IMAGE_CHECKS, True)
     result.update(checks)
-    return SimpleNamespace(output_text=json.dumps(dict(approved=True, reason='주체 대조 결과', checks=result)))
+    return SimpleNamespace(output_text=json.dumps(dict(approved=True, visible_asset_tickers=[], reason='주체 대조 결과', checks=result)))
 
 
 class SubjectTagsAndImages(unittest.TestCase):
@@ -131,21 +131,22 @@ class SubjectTagsAndImages(unittest.TestCase):
         self.assertIn('지원 네트워크', content[0]['text'])
         self.assertTrue(content[1]['image_url'].startswith('data:image/png;base64,'))
 
-    def test_rejected_solana_cover_uses_reviewed_product_image(self):
-        page = b'<meta property="og:image" content="/ousd.png">'
-        solana, ousd = photo('purple'), photo('blue')
+    def test_rejected_solana_cover_uses_reviewed_company_image(self):
+        page = b'<meta property="og:image" content="/coinbase.png">'
+        solana, company = photo('purple'), photo('blue')
         def fetch(url, *args):
-            return page if url.endswith('/news') else solana if url.endswith('/solana.png') else ousd
+            return page if url.endswith('/news') else solana if url.endswith('/solana.png') else company
         client = Mock()
-        client.responses.create.side_effect = [decision(primary_subject=False, not_incidental_asset_only=False), decision()]
+        client.responses.create.return_value = decision()
         candidate = {'title': 'Coinbase supports OUSD', 'url': 'https://example.com/news', 'image_url': 'https://example.com/solana.png'}
         selector = lambda s, c, cl, m: images.select_image(s, c, cl, m, fetch=fetch)
         with patch.object(images.urllib.request, 'urlopen') as sender:
             prepared = prepare_publication(candidate, lambda _: '코인베이스가 OUSD 입출금을 지원한다고 밝힘', client, 'existing-model', selector)
             self.assertEqual(prepared['status'], 'ready')
-            self.assertEqual(prepared['image'].source_url, 'https://example.com/ousd.png')
-            self.assertEqual(prepared['image'].data, ousd)
+            self.assertEqual(prepared['image'].source_url, 'https://example.com/coinbase.png')
+            self.assertEqual(prepared['image'].data, company)
             self.assertFalse(prepared['attempts'][0]['accepted'])
+            self.assertEqual(client.responses.create.call_count, 1)
             sender.assert_not_called()
 
     def test_all_images_without_primary_subject_hold_the_post(self):

@@ -1,6 +1,9 @@
 """Reject outside-portfolio project adoption disguised by collateral tickers."""
 import re
 
+# The same symbols govern article relevance and visible assets in photos.
+PORTFOLIO_COINS = ('BTC', 'ETH', 'XRP', 'XLM', 'ADA', 'TRX', 'BNB', 'BCH', 'SHIB', 'ETC', 'FLR', 'ATHENA', 'ENA', 'USDC', 'USDT')
+
 POLICY = 'asset-subject-20261010-1'
 # Distinct project names; ambiguous English words/tickers (LINK, OP, NEAR,
 # DOT, PI) deliberately require semantic review rather than substring matching.

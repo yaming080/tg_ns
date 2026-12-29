@@ -16,6 +16,7 @@ from difflib import SequenceMatcher
 
 from openai import OpenAI
 from news_quality import valid_caption
+from news_asset_scope import PORTFOLIO_COINS
 from news_sources import collect_new_sources
 from news_publication import prepare_publication
 from news_images import send_reviewed_photo
@@ -44,8 +45,6 @@ FEEDS = [
     ('크립토뉴스닷뉴스', 'https://crypto.news/feed/'),
 ]
 
-
-PORTFOLIO_COINS = ['BTC','ETH','XRP','XLM','ADA','TRX','BNB','BCH','SHIB','ETC','FLR','ATHENA','ENA','USDC','USDT']
 
 OTHER_COINS = [
     'HYPE','HYPERLIQUID','SOL','DOGE','AVAX','DOT','MATIC','POL','LINK','LTC','ATOM',

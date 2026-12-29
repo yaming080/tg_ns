@@ -24,7 +24,7 @@ def response(text='검토 결과', **kwargs):
 
 
 def checks(flag, fields, approved=True):
-    return json.dumps({flag:approved,'reason':'원문과 대상 확인',
+    return json.dumps({flag:approved,**({'visible_asset_tickers':[]} if flag=='approved' else {}),'reason':'원문과 대상 확인',
                        'checks':dict.fromkeys(fields,approved)},ensure_ascii=False)
 
 
