@@ -1649,7 +1649,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
             ),
         )
         and _matches(
-            raw,
+            events.security.loss_check_text(story, raw),
             (
                 r"\b(?:loss|losses|lost|incident|incidents|damage)\b",
                 r"피해|손실|사고",
