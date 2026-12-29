@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair4]
+        options: [pair5]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,41 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 7,
-              "body": "#스텔라, 올해 #토큰화 펀드 증가액 42억 달러로 #XRP레저 보다 16억 달러 많아\n\n• #RWA재단 이 공개한 #토큰터미널 집계에 따르면 같은 기간 XRP레저의 토큰화 펀드 증가액은 26억 달러",
-              "tags": "#Stellar #XLM #XRPL",
-              "title": "Stellar (XLM) Just Beat XRP Ledger by $1.6 Billion in 2026 Tokenized Fund Growth",
-              "url": "https://u.today/stellar-xlm-just-beat-xrp-ledger-by-16-billion-in-2026-tokenized-fund-growth",
-              "photo": "https://cdn.sanity.io/images/e2r40yh6/production-i18n/5785042cb10fbc41189f5e008065bd83c6ca238a-1920x1080.png?rect=0%2C36%2C1920%2C1008&w=1200&h=630&v=2",
-              "sha": "4876c36444acb99fea10a811e059fb62ce571625f44f5806c55d9a40092c39ad",
-              "pub": "2026-12-28T15:10:30+0000",
+              "id": 9,
+              "body": "#재정경제부, 2027년 #개인투자용국채 3조 원 이상 발행 계획 발표\n\n• 내년 2분기부터 최소 #청약금액 을 기존 10만 원에서 1만 원으로 낮추고, #퇴직연금 계좌로 투자할 수 있는 국채에 5년물도 추가할 예정",
+              "tags": "#Korea",
+              "title": "국채 1만원부터 산다⋯내년 개인투자용 국채 3조 발행",
+              "url": "https://www.etoday.co.kr/news/view/2666422",
+              "photo": "https://image.ajunews.com/content/image/2026/12/29/20261229154123496120.jpg",
+              "sha": "7f24c48d123f9c1bb7eb652719090fc6018a1f87258dc642027c34e7294a61ea",
+              "pub": "2026-12-29T17:00:00+09:00",
               "topic": [
-                "스텔라|stellar|\\bXLM\\b",
-                "토큰화.{0,13}펀드|tokeni[sz]ed.{0,18}fund",
-                "XRP.?레저|XRPL|XRP.?Ledger|42\\s*억|4\\.2\\s*b"
+                "개인\\s*투자용\\s*국채|개인용\\s*국채|국채.{0,14}1만",
+                "3조|1만\\s*원|청약.{0,10}(?:인하|하향|낮)"
               ]
             },
             {
-              "id": 8,
-              "body": "#금융감독원, #금융권 사이버 #위협정보 공유 플랫폼 시범 운영 계획 발표\n\n• 대형 금융사와 전자금융업체 등 52곳이 우선 참여해 각사가 탐지한 해킹 의심 정보를 금융보안 통합관제시스템(#FIRST)으로 실시간 공유할 예정",
-              "tags": "#FSS",
-              "title": "해킹 정보 실시간 공유…금감원, '위협정보 공유 플랫폼' 가동",
-              "url": "https://www.newsis.com/view/NISX20261229_0003927244",
-              "photo": "https://img1.newsis.com/2026/03/11/NISI20260311_0021204516_web.jpg",
-              "sha": "605d58df7ced279ed94ec7f26bbcf9ea14f73600e7ae75783b33ccca7a94018c",
-              "pub": "2026-12-29T14:02:24+09:00",
+              "id": 10,
+              "body": "#청와대, 금융 · 통신 · 공공 부문 핵심 시스템 3,000여 개의 #사이버보안 체계 점검\n\n• #국가안보실 은 사이버 공격에 실시간으로 대응하기 위해 자체 개발한 보안 특화 #AI 모델을 2027년 1월 조기 투입할 계획이라고 밝힘",
+              "tags": "#SouthKorea",
+              "title": "靑 \"보안 특화 AI 내년 1월 투입\"…핵심 시스템 3000여 개 점검",
+              "url": "https://www.etoday.co.kr/news/view/2666522",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261229162503_2440675_1200_800.jpeg",
+              "sha": "6c9f550bdc8bc34be429b8edfc202386082871f35715c0017e263c8cf058e652",
+              "pub": "2026-12-29T16:27:00+09:00",
               "topic": [
-                "금융감독원|금감원|금융권|\\bFIRST\\b|FSS",
-                "위협\\s*정보|해킹.{0,10}정보|공격\\s*정보|threat.information|threat.intelligence",
-                "공유|공동.{0,10}대응|shar(?:e|ing)"
+                "청와대|정부|국가안보실|대통령실|靑|Korea",
+                "핵심\\s*시스템|보안\\s*특화|보안.{0,8}모델|사이버\\s*보안|cybersecurity",
+                "3,?000|3천|1월|조기\\s*투입|January"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T11:58:14.946+00:00').timestamp()
-          FLOOR = 168780
+          EARLIEST = datetime.fromisoformat('2026-12-29T12:28:29.092+00:00').timestamp()
+          FLOOR = 168782
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T12:18:14.946000+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T12:48:29.092000+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -161,8 +160,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[7, 8]
-              assert group=='pair4'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[9, 10]
+              assert group=='pair5'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
