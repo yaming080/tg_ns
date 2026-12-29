@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair5]
+        options: [pair6]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,41 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 9,
-              "body": "#재정경제부, 2027년 #개인투자용국채 3조 원 이상 발행 계획 발표\n\n• 내년 2분기부터 최소 #청약금액 을 기존 10만 원에서 1만 원으로 낮추고, #퇴직연금 계좌로 투자할 수 있는 국채에 5년물도 추가할 예정",
-              "tags": "#Korea",
-              "title": "국채 1만원부터 산다⋯내년 개인투자용 국채 3조 발행",
-              "url": "https://www.etoday.co.kr/news/view/2666422",
-              "photo": "https://image.ajunews.com/content/image/2026/12/29/20261229154123496120.jpg",
-              "sha": "7f24c48d123f9c1bb7eb652719090fc6018a1f87258dc642027c34e7294a61ea",
-              "pub": "2026-12-29T17:00:00+09:00",
+              "id": 11,
+              "body": "#카자흐스탄, 자국에서 채굴한 비트코인 일부를 국가 #가상자산 준비금에 편입\n\n• #마디예프 부총리는 정부 회의에서 첫 전략적 #채굴 사업에 착수했다고 밝힘",
+              "tags": "#Kazakhstan",
+              "title": "카자흐스탄, 자국서 채굴한 비트코인 일부 국가 준비자산으로 비축",
+              "url": "https://bloomingbit.io/feed/news/127584",
+              "photo": "https://blockchainreporter.net/wp-content/uploads/2025/03/kazakhstan-bitcoin-1024x576.webp",
+              "sha": "d8839d9eb7bdd07b3134054dee1f548523937d353df3241bfd290b842812aa61",
+              "pub": "2026-12-29T12:46:45+04:00",
               "topic": [
-                "개인\\s*투자용\\s*국채|개인용\\s*국채|국채.{0,14}1만",
-                "3조|1만\\s*원|청약.{0,10}(?:인하|하향|낮)"
+                "카자흐|kazakh",
+                "채굴|mining|mined",
+                "준비|비축|reserve|축적"
               ]
             },
             {
-              "id": 10,
-              "body": "#청와대, 금융 · 통신 · 공공 부문 핵심 시스템 3,000여 개의 #사이버보안 체계 점검\n\n• #국가안보실 은 사이버 공격에 실시간으로 대응하기 위해 자체 개발한 보안 특화 #AI 모델을 2027년 1월 조기 투입할 계획이라고 밝힘",
-              "tags": "#SouthKorea",
-              "title": "靑 \"보안 특화 AI 내년 1월 투입\"…핵심 시스템 3000여 개 점검",
-              "url": "https://www.etoday.co.kr/news/view/2666522",
-              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261229162503_2440675_1200_800.jpeg",
-              "sha": "6c9f550bdc8bc34be429b8edfc202386082871f35715c0017e263c8cf058e652",
-              "pub": "2026-12-29T16:27:00+09:00",
+              "id": 12,
+              "body": "#영국 #금융감독청(#FCA), #AI 에이전트에 은행 로그인 정보나 비밀번호를 제공하지 말라고 경고\n\n• 영국 성인 8명 중 1명은 거래를 일일이 승인하지 않고도 AI에 투자를 맡길 의향이 있다고 응답",
+              "tags": "#UK",
+              "title": "UK FCA warns users against trusting AI agents with banks details",
+              "url": "https://www.cryptopolitan.com/uk-fca-warns-sharing-bank-logins-ai-agents/",
+              "photo": "https://www.cryptopolitan.com/wp-content/uploads/2025/01/FCA-overhaul-criticism.webp",
+              "sha": "87fbe98ddc4fbf290006ab9ebd2ac012dc5d28a9995ba70002acd023657bcb0f",
+              "pub": "2026-12-29T12:47:43+00:00",
               "topic": [
-                "청와대|정부|국가안보실|대통령실|靑|Korea",
-                "핵심\\s*시스템|보안\\s*특화|보안.{0,8}모델|사이버\\s*보안|cybersecurity",
-                "3,?000|3천|1월|조기\\s*투입|January"
+                "영국|\\bFCA\\b|\\bUK\\b|financial conduct authority",
+                "인공지능|\\bAI\\b|에이전트|agent",
+                "은행|계좌|비밀|로그인|bank|login"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T12:28:29.092+00:00').timestamp()
-          FLOOR = 168782
+          EARLIEST = datetime.fromisoformat('2026-12-29T13:38:00+00:00').timestamp()
+          FLOOR = 168785
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T12:48:29.092000+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T14:01:00+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -160,8 +161,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[9, 10]
-              assert group=='pair5'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[11, 12]
+              assert group=='pair6'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
