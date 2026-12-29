@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair12]
+        options: [pair13]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 23,
-              "body": "#크라켄 공동 CEO #데이브리플리, #스테이블코인 의 성공이 월가의 블록체인 인식을 바꿨다고 평가\n\n• 은행의 사전 승인 없이도 달러 연동 자산을 쓸 수 있게 되면서 금융사들이 #퍼블릭블록체인 을 다시 보기 시작했다고 설명\n\n• 다음으로는 #토큰화 #주식 이 퍼블릭 블록체인의 대중화를 이끌 것으로 전망",
-              "tags": "#Kraken #DaveRipley",
-              "title": "크라켄 공동 CEO \"스테이블코인이 월가의 블록체인 인식 바꿨다…다음은 토큰화 주식\"",
-              "url": "https://bloomingbit.io/feed/news/127611",
-              "photo": "https://media.bloomingbit.io/news/161f1327-d939-46ce-bd1d-c4e6544932fb.webp",
-              "sha": "8b5680a2b973d608fcaad36e549df80ea54074e960281ef50d92a1aaaa5b7133",
-              "pub": "2026-12-29T19:24:57+04:00",
+              "id": 25,
+              "body": "#미국 투자은행 #모건스탠리 의 3분기 말 #스트래티지 주식 보유량, 연초 대비 약 16% 증가\n\n• 비트코인 트레저리스는 모건스탠리가 보유한 스트래티지 주식을 1,088만 1,757주로 집계하고 평가액을 약 16억 7,000만 달러로 제시",
+              "tags": "#MorganStanley #Strategy #MSTR",
+              "title": "모건스탠리, 스트래티지 주식 보유량 연초 대비 16% 증가",
+              "url": "https://bloomingbit.io/feed/news/127603",
+              "photo": "https://media.bloomingbit.io/news/3c7fec88-3df7-4eb8-bd00-072b49a609e9.webp",
+              "sha": "6911a07191742c66293a699859778663e709bf304c2d677275fa6ebb749232e7",
+              "pub": "2026-12-29T17:33:05+04:00",
               "topic": [
-                "크라켄|Kraken|리플리|Ripley",
-                "스테이블|stablecoin",
-                "월가|토큰화|wall.street|tokeni[sz]ed|인식"
+                "모건\\s*스탠리|morgan\\s*stanley",
+                "스트[래레]티지|strategy|mstr",
+                "보유|지분|주식|stake|shares|holding"
               ]
             },
             {
-              "id": 24,
-              "body": "#바이낸스, #토큰화 #증권 비스톡스(bStocks) 13종의 연말 분배 일정 안내\n\n• 한국시간 12월 30일 9종, 31일 4종의 입출금과 전환을 각각 오전 9시부터 일시 중단하고 오전 10시 잔액을 기준으로 분배 대상 확인\n\n• #USDT 거래는 계속되며 실제 분배 여부는 각 펀드 운용사가 결정",
-              "tags": "#Binance #bStocks",
-              "title": "Binance Sets Two Midnight Deadlines for 13 bStocks. Who Gets Paid?",
-              "url": "https://bitcoinist.com/binance-bstocks-year-end-distributions/",
-              "photo": "https://bitcoinist.com/wp-content/uploads/2026/12/binance-bstocks-a24777ce090e-640x360.jpg",
-              "sha": "3a50905a9645e4aafcaeec71fa655fce8832d523dc4cdbb30f8a1b49a924b7a5",
-              "pub": "2026-12-29T10:31:22-05:00",
+              "id": 26,
+              "body": "#구테흐스 #유엔 사무총장, #미국 의 #쿠바 공습을 국제법 위반으로 규탄하고 추가 군사행동 자제 촉구\n\n• #안보리 긴급회의에서 군사행동으로는 양국 간 이견을 해결할 수 없다며 미국과 쿠바에 직접 소통을 유지하고 긴장을 낮출 것을 요청",
+              "tags": "#UN #Cuba",
+              "title": "[美 쿠바 공습] 유엔 사무총장 \"국제법 위반\"…추가 군사행동 자제 촉구",
+              "url": "https://www.newsis.com/view/NISX20261230_0003928479",
+              "photo": "https://img1.newsis.com/2026/12/29/NISI20261229_0001849455_web.jpg",
+              "sha": "f00aca971c3ef29fbcf35b46767bf37bc2e0fac89b912934bbb7619a6fc0d3d3",
+              "pub": "2026-12-30T01:44:24+09:00",
               "topic": [
-                "바이낸스|binance",
-                "비스톡스|bStocks|토큰화\\s*증권|tokeni[sz]ed securities",
-                "분배|입출금|잔액|배당|deadline|snapshot|distribut"
+                "구테[흐레]스|유엔|안보리|guterres|unsc",
+                "쿠바|cuba",
+                "군사|공습|규탄|자제|strike|condemn"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T20:16:27+00:00').timestamp()
-          FLOOR = 168801
+          EARLIEST = datetime.fromisoformat('2026-12-29T20:46:43+00:00').timestamp()
+          FLOOR = 168803
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T20:28:27+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T20:58:43+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -170,8 +170,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[23, 24]
-              assert group=='pair12'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[25, 26]
+              assert group=='pair13'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
