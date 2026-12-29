@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair2]
+        options: [pair3]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 3,
-              "body": "#트럼프 대통령, #연준 을 미국의 가장 크고 위험한 적으로 지목하며 #금리 인하 재차 촉구\n\n• 27일 #트루스소셜 에서 높은 금리가 미국의 경제성장을 저해한다며 미국에 세계 최저 수준의 금리를 적용해야 한다고 주장함",
-              "tags": "#DonaldTrump #Fed",
-              "title": "트럼프 \"美 최대의 적은 중국·러시아 아닌 연준\"…금리 인하 압박",
-              "url": "https://www.newsis.com/view/NISX20261229_0003927120",
-              "photo": "https://img1.newsis.com/2026/12/26/NISI20261226_0002331690_web.jpg",
-              "sha": "61afc78474921dd0243fc0ba224e8ab843684574cb7c1ed4c27bdb0701f28079",
-              "pub": "2026-12-29T10:21:16+09:00",
+              "id": 5,
+              "body": "#아제르바이잔 의회, #암호화폐 결제 금지와 #디지털자산 서비스 사업자 인가제를 담은 법안 의결\n\n• 법안은 암호화폐 매매와 보유는 허용하되 상품이나 서비스의 결제 수단으로 사용하는 것은 금지하는 내용",
+              "tags": "#Azerbaijan",
+              "title": "Azerbaijan moves to ban crypto payments as parliament approves new law",
+              "url": "https://crypto.news/azerbaijan-crypto-payments-ban-new-law/",
+              "photo": "https://meclis.gov.az/photos/1esasWhatsApp%20Image%202026-12-28%20at%2016.29.56%20%281%29_1798466348.jpeg",
+              "sha": "6f411c531ce4c6bb343023ea08ec6e9288d6767ddab103ec6d18ad10466b4af6",
+              "pub": "2026-12-28T18:18:54+00:00",
               "topic": [
-                "트럼프|Trump",
-                "연준|연방준비|\\bFed(?:eral Reserve)?\\b",
-                "위험한\\s*적|최대의?\\s*적|가장\\s*큰\\s*적|중국.{0,18}러시아|enemy|biggest.threat|27일.{0,48}금리|27일.{0,48}트루스소셜"
+                "아제르바이잔|Azerbaijan",
+                "가상자산|암호화폐|디지털자산|크립토|crypto",
+                "결제|지불|payment|결재|인가제|licens"
               ]
             },
             {
-              "id": 4,
-              "body": "#리플, 올해 #스테이블코인 공급량 약 19억 달러 증가\n\n• #토큰터미널 집계에 따르면 리플의 공급 증가액은 같은 기간 오픈스탠더드의 약 15억 달러보다 약 4억 달러 많았음",
-              "tags": "#Ripple #TokenTerminal",
-              "title": "Ripple Outperforms Stablecoin Issuers After Adding $1.9 Billion in 2026",
-              "url": "https://u.today/ripple-outperforms-stablecoin-issuers-after-adding-19-billion-in-2026",
-              "photo": "https://cdn.sanity.io/images/ior4a5y3/production/2d68bddfdadc14c0f89edee840ab78a579d19aa9-1200x630.jpg",
-              "sha": "a531bbabb1037df787c4f9f1867376831db0e86c5d9eaa567d35818c701cded3",
-              "pub": "2026-12-28T15:45:42+0000",
+              "id": 6,
+              "body": "#금융위원회, #저축은행 구조조정 특별계정 운영 기한을 2027년 12월 31일까지 1년 연장하는 #예금자보호법 개정안이 #국회 본회의를 통과했다고 밝힘\n\n• 은행과 보험사 등 금융권이 납부하는 예금보험료 일부를 활용해 남은 결손을 메울 예정",
+              "tags": "#FSC",
+              "title": "예금자보호법 개정안 국회 통과…저축은행 특별계정 1년 연장",
+              "url": "https://www.etoday.co.kr/news/view/2666498",
+              "photo": "https://image.ajunews.com/content/image/2026/12/29/20261229154712533379.png",
+              "sha": "6e310e6b31744dea117908b6e96501dad7712241a3f4b2e6652cabc635f2376e",
+              "pub": "2026-12-29T15:54:00+09:00",
               "topic": [
-                "리플|Ripple|RLUSD",
-                "공급|발행|supply|issu(?:er|ance)",
-                "19\\s*억|1[.,]9\\s*(?:b|bn)|1,900,000,000|토큰\\s*터미널|Token.?Terminal"
+                "저축\\s*은행|예금자\\s*보호법|예보법",
+                "특별\\s*계정|구조\\s*조정",
+                "1\\s*년|2027|연장"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T10:57:44+00:00').timestamp()
-          FLOOR = 168775
+          EARLIEST = datetime.fromisoformat('2026-12-29T11:27:59.417+00:00').timestamp()
+          FLOOR = 168778
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T11:17:44+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T11:47:59.417000+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -161,8 +161,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[3, 4]
-              assert group=='pair2'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[5, 6]
+              assert group=='pair3'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
