@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair7]
+        options: [pair8]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,41 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 13,
-              "body": "#아르헨티나, 투자로 #시민권 을 취득할 때 #가상자산 으로 납입한 금액은 투자금으로 인정하지 않기로 함\n\n• 아르헨티나 #경제부 가 관보에 게재한 규정은 현지시간 12월 30일부터 시행",
-              "tags": "#Argentina",
-              "title": "\"아르헨티나, 시민권 취득 목적 투자금에 가상자산 불인정…30일부터 시행\"",
-              "url": "https://bloomingbit.io/feed/news/127599",
-              "photo": "https://media.bloomingbit.io/news/3a568a7b-6fa7-429c-b589-91663ee836d9.webp",
-              "sha": "214d8439bdd051c25e0f9ae08f01d8fb46bd7f1c1a09cfdb26e6d3a63fd4decc",
-              "pub": "2026-12-29T16:45:12+04:00",
+              "id": 15,
+              "body": "#고플러스, 실제 #구글문서 링크를 악용해 #가상자산 탈취를 노리는 사기 주의 당부\n\n• 채용 담당자나 기자 등을 사칭한 뒤 문서에 오류가 생긴 것처럼 꾸며 #악성프로그램 설치를 유도하는 방식",
+              "tags": "#GoPlus #GoogleDocs",
+              "title": "GoPlus warns of crypto theft scams using genuine Google Docs",
+              "url": "https://crypto.news/goplus-google-docs-crypto-theft-scam/",
+              "photo": "https://media.crypto.news/2025/02/crypto-news-scam-option05.webp",
+              "sha": "c783bf3b95648929e3fa79d9da3024549d36dea081166bfe3cedc80bed621033",
+              "pub": "2026-12-29T12:39:42+00:00",
               "topic": [
-                "아르헨|argentin",
-                "시민권|국적|시민자격|citizenship|passport",
-                "가상자산|암호화폐|비트코인|스테이블코인|디지털화폐|코인|crypto|bitcoin|digital asset"
+                "구글.?문서|구글.?독스|google.?docs",
+                "사기|사칭|악성|탈취|피싱|theft|steal|malware|scam|phishing"
               ]
             },
             {
-              "id": 14,
-              "body": "#이더리움 #스테이킹 프로토콜 라이도, #양자내성암호 도입을 위한 첫 #거버넌스 투표를 2027년 1월 11일 시작할 예정\n\n• 첫 안건은 검증 노드 운영자의 새 키 등록을 허용하는 개선안(LIP-46)으로, 실제 적용에는 별도 투표가 필요함",
-              "tags": "#Lido #ETH",
-              "title": "라이도, 이더리움 양자컴퓨터 위협 대응 나선다…내달 11일 투표",
-              "url": "https://bloomingbit.io/feed/news/127589",
-              "photo": "https://media.crypto.news/2025/11/crypto-news-Ethereum-community-option03.webp",
-              "sha": "046ca2db3dffcc3cd11d29a30fe5ff1abec4d4873b82db4fdfa05fdad7940678",
-              "pub": "2026-12-29T13:51:06+04:00",
+              "id": 16,
+              "body": "솔라나 네트워크에서 2026년 #스테이블코인 이동액 6조 달러 돌파\n\n• 솔라나가 공개한 네트워크 현황 보고서에 따르면 #탈중앙화거래소(#DEX)와 #무기한선물 시장의 거래액은 합계 1조 3,000억 달러로 집계",
+              "tags": "#Stablecoin",
+              "title": "솔라나, 올해 스테이블코인 이동액 6조달러 돌파…네트워크 가동률 100%",
+              "url": "https://bloomingbit.io/feed/news/127597",
+              "photo": "https://media.crypto.news/2025/09/crypto-news-Stablecoins-can-option03.webp",
+              "sha": "ff32fa895ed0593164bafcd61313124633797f55e9bb2871b285b34ce398e8e9",
+              "pub": "2026-12-29T15:50:04+04:00",
               "topic": [
-                "라이도|리도|Lido|LIP.?46",
-                "양자|quantum|LIP.?46",
-                "투표|표결|vote|voting|LIP.?46"
+                "솔라나|solana|\\bSOL\\b",
+                "스테이블|stable.?coin",
+                "6조|6\\s*조|6\\s*(trillion|T)\\b|이동액|이체액|전송액|가동률|송금액|transfer"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T14:09:39+00:00').timestamp()
-          FLOOR = 168787
+          EARLIEST = datetime.fromisoformat('2026-12-29T14:39:46+00:00').timestamp()
+          FLOOR = 168789
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T14:32:39+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T15:02:46+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -168,8 +167,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[13, 14]
-              assert group=='pair7'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[15, 16]
+              assert group=='pair8'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
