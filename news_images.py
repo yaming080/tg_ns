@@ -32,15 +32,17 @@ IMAGE_CHECKS = ('relevant', 'clear', 'not_advertisement', 'not_text_screenshot',
 # of a regulator, so only inspect the image filename and visual descriptions.
 _OUTSIDE_NAME = re.compile(
     r'(?<![a-z0-9])(?:solana|sui|dogecoin|pepe|doge|bonk|'
-    r'polkadot|litecoin|chainlink|hyperliquid|avalanche|hedera|arbitrum|'
+    r'polkadot|litecoin|ltc|chainlink|hyperliquid|avalanche|hedera|arbitrum|'
     r'aptos|cosmos|uniswap|polygon|lido(?:-dao)?|songbird|optimism|sol|avax|ldo|ousd|inj|injective|celestia)'
     r'(?![a-z0-9])|솔라나|도지코인|폴카닷|라이트코인|아발란체|체인링크|폴리곤|하이퍼리퀴드|라이도|수이(?=\s*(?:로고|코인))|헤데라|아비트럼|셀레스티아',
     re.I,
 )
 _ART = re.compile(r'logo|ticker|(?<![a-z])(?:tokens?|coins?)(?![a-z])|심벌|심볼|문양|토큰(?!화)|(?<!스테이블)코인|로고', re.I)
-# Obscure filenames carry no coin name. Block known Solana and Lido logo
+# Obscure filenames carry no coin name. Block known Solana, Litecoin and Lido logo
 # covers at download and after local conversion. Other bytes require review.
 _BLOCKED_COVERS = frozenset({
+    '05f68041bad4c5fd97e9302df01d75d211f4338f2d283710d5bc6f44407a5bc0',
+    'e2f60c19a3a7a45504a920d3b5308ff697cbbd0dce6d2a3f44d91d50200d4216',
     '2dc3a210c1d79e4f3228da1a884301063ca33ca319f91d35de2b24f534f3351c',
     'e557df0209798fe2fb78c2de205e770d111eaba9b17fb501c410e3a4f50b5b22',
     '250dee92d148e2f9e1f684b8fdbf88acfc55fcf157cbf728d7fc569942952c85',

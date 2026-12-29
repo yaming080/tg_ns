@@ -435,20 +435,34 @@ def primary_policy_event(story):
     return kind
 
 
+def _event_start(story, kind):
+    if kind == events.reports.REACTION and events.reports.office_review(story.get('title') or ''):
+        return events.updates.coverage.ENABLED_AT
+    if kind in events.ROLLOUT:
+        return events.enabled_at(kind)
+    return None
+
+
 def policy_event_intake_reason(story):
     kind = primary_policy_event(story)
     if not kind:
         return ''
+    if kind in events.updates.coverage.NOTES or kind == events.reports.REACTION:
+        from news_asset_scope import outside_coin_reason
+        outside = outside_coin_reason(story.get('title') or '')
+        if outside:
+            return outside
     # Apply the new intake date only to newly eligible headlines.
-    if kind in events.ROLLOUT or channel_scope_reason(story) == kind:
-        cutoff = events.enabled_at(kind)
+    start = _event_start(story, kind)
+    if start or channel_scope_reason(story) == kind:
+        cutoff = start or events.enabled_at(kind)
         for field in ('pub', 'page_published_at'):
             if field == 'pub' or story.get(field):
                 reason = _scope_intake_reason({'pub': story.get(field)}, cutoff, kind)
                 if reason:
                     return reason
-    if kind in events.ROLLOUT:
-        reason = events.verified.startup_reason(story, since=events.enabled_at(kind))
+    if start:
+        reason = events.verified.startup_reason(story, since=start)
         if reason:
             return reason
     return events.evidence_reason(kind, story)
@@ -458,7 +472,8 @@ def limited_rollout(story):
     if story.get('_feed_ramp'):
         return True
     kind = primary_policy_event(story)
-    return kind in events.ROLLOUT and events.verified.in_startup(story, since=events.enabled_at(kind))
+    start = _event_start(story, kind)
+    return bool(start and events.verified.in_startup(story, since=start))
 
 
 def korea_intake_reason(story):
@@ -857,7 +872,7 @@ def valid_caption(caption):
 
 def publication_scope_reason(story, caption):
     """Recheck approved and cached copy as well as regular news at the upload boundary."""
-    from news_asset_scope import outside_project_reason
+    from news_asset_scope import outside_project_reason, outside_coin_reason
     from news_event_review import caption_body
     parser = CaptionParser()
     parser.feed(caption)
@@ -866,5 +881,10 @@ def publication_scope_reason(story, caption):
         reason = manual_post_reason({'url': link})
         if reason:
             return reason
+    body = caption_body(caption)
+    kind = primary_policy_event(story)
+    strict = kind in events.updates.coverage.NOTES or kind == events.reports.REACTION
     return (manual_post_reason(story) or outside_project_reason(story)
-            or outside_project_reason({'title': caption_body(caption)}))
+            or outside_coin_reason(' '.join(parser.parts), tagged_only=True)
+            or (outside_coin_reason(body) if strict else '')
+            or outside_project_reason({'title': body}))

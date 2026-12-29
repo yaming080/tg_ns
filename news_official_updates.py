@@ -4,6 +4,7 @@ from functools import lru_cache
 import re
 
 import news_confirmed_events as confirmed
+import news_verified_coverage as coverage
 from news_korea_economy import lending_release
 from news_dec26_scope import _all
 from news_digital_policy import PLACE, payment_vote
@@ -21,6 +22,7 @@ SHARING = '금융당국의 위협정보 공동 대응'
 DEFENCE = '정부의 핵심 시스템 보안 조치'
 CREDIT = '정부의 금융권 대출제도 검토 지시'
 NOTES = {
+    **coverage.NOTES,
     **confirmed.NOTES,
     RESERVE: '정부가 채굴한 비트코인 일부를 국가 준비자산으로 배정하는 정책을 확인한다. 사업 개시와 실제 적립 완료를 구별한다. 매수, 실제 보유량, 초기 출자액으로 해석하지 않는다. 배분율·채굴량·전기료는 생략한다.',
     SUPPLY: '주요 발행사가 발행한 결제용 스테이블코인의 기간별 실제 공급 변화를 심사한다. 리플의 RLUSD 등은 발행사와 직접 연결된 사업 지표다. 지정 코인 여부만으로 제외하지 않는다. 출처와 기간, 증가액을 밝히고 잔액·거래액·가격과 구분한다. 발행사 전체 수치를 한 상품 수치로 추정하지 않는다.',
@@ -32,6 +34,7 @@ NOTES = {
     CREDIT: '대출제도 검토를 지시한 주체와 대상을 쓴다. 확정·시행이나 개별 주담대 상품 안내로 쓰지 않는다.',
 }
 TOPICS = {
+    **coverage.TOPICS,
     **confirmed.TOPICS,
     RESERVE: ('카자흐스탄', '엘살바도르', '러시아', '미국', '브라질', '파키스탄', '아르헨티나',
               '준비자산', '준비금', '채굴', '정부', '중앙은행'),
@@ -142,9 +145,14 @@ def _direction(text):
 
 @lru_cache(maxsize=2048)
 def scope(title):
-    if not title or NOISE.search(title):
+    if not title:
         return ''
-    specific = confirmed.scope(title)
+    # Only the narrow, dated customer-notice rule can match a question
+    # suffix. Other categories retain the original speculative-title check.
+    specific = coverage.scope(title)
+    if NOISE.search(title):
+        return specific if specific == coverage.NOTICE else ''
+    specific = confirmed.scope(title) or specific
     if specific:
         return specific
     if reserve_country(title) and not re.search(
@@ -275,6 +283,8 @@ def _supports(kind, title, part):
 
 
 def evidence_reason(kind, title, body):
+    if kind in coverage.NOTES:
+        return coverage.evidence_reason(kind, title, body, _period_conflict)
     if kind in confirmed.NOTES:
         return confirmed.evidence_reason(kind, title, _passages(title, body), _period_conflict)
     if kind == RESERVE:
@@ -302,6 +312,8 @@ def caption_reason(kind, title, body, text):
     if kind not in NOTES:
         return ''
     text = text.replace('#', '')
+    if kind in coverage.NOTES:
+        return coverage.caption_reason(kind, title, body, text)
     if kind in confirmed.NOTES:
         return confirmed.caption_reason(kind, title, body, text, _period_conflict)
     if kind == RESERVE:
@@ -401,6 +413,9 @@ def announcement(title, summary='', year=None):
     lead = title.replace('#', '')
     if not lead.strip():
         return None
+    event = coverage.announcement(lead, summary, year)
+    if event:
+        return event
     if '금리' in lead:
         monthly = lending_release(lead, year)
         if monthly:

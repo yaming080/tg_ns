@@ -34,6 +34,7 @@ PEOPLE = {
     '앤서니스카라무치': ('Anthony Scaramucci', '앤서니 스카라무치'),
     '주리엔팀머': ('Jurrien Timmer', '주리엔 팀머', '주리엔 티머'),
     '팀드레이퍼': ('Tim Draper', '팀 드레이퍼'),
+    '데이브리플리': ('Dave Ripley', '데이브 리플리', '데이비드 리플리'),
 }
 FIRMS = {
     '스트라이브': ('Strive', '스트라이브'), '리플': ('Ripple', '리플'),
@@ -94,9 +95,35 @@ def _leaders(text):
     # Bind the office to its organization instead of treating any mention of
     # "strategy" in a story about an unrelated CEO as the speaker.
     return {label for label, pattern in _FIRMS.items() for firm in pattern.finditer(text)
-            if re.search(r'^(?:의|[’\x27]s)?\s*(?:공동|co-)?(?:' + ROLE + r')', text[firm.end():], re.I)
+            if re.search(r'^(?:의|[’\x27]s)?\s*(?:공동\s*|co[- ])?(?:' + ROLE + r')', text[firm.end():], re.I)
             or re.search(r'(?:' + ROLE + r')\s+(?:of|at)\s+$', text[:firm.start()], re.I)
-            or re.search(r'^(?:의)?\s*(?:[가-힣]{1,6}\s+[가-힣]{1,6}|[가-힣]{2,6}|[A-Z][a-z]+ [A-Z][a-z]+)\s+(?:' + ROLE + r')', text[firm.end():])}
+            or re.search(r'^(?:의)?\s*(?:[가-힣]{1,6}\s+[가-힣]{1,6}|[가-힣]{2,6}|[A-Z][a-z]+ [A-Z][a-z]+)\s+(?:공동\s*|co[- ])?(?:' + ROLE + r')', text[firm.end():])}
+
+
+def _office_names(title, sentence):
+    """Bind names to the reported employer and office, not to a byline or another speaker."""
+    people = set()
+    role = r'(?i:(?:공동\s*|co[- ])?(?:' + ROLE + r'))'
+    person = r'([A-Z][a-z]{1,20} [A-Z][a-z]{1,24}|[가-힣]{2,5}\s+[가-힣]{1,6})'
+    for label in _leaders(title):
+        for firm in _FIRMS[label].finditer(sentence):
+            before, after = sentence[:firm.start()], sentence[firm.end():]
+            matches = [
+                re.match(r'^(?:의|[’\x27]s)?\s*' + role + r'\s+' + person + r'(?=[, :]|$)', after),
+                re.match(r'^(?:의)?\s+' + person + r'\s+' + role, after),
+                re.search(person + r',?\s+' + role + r'\s+(?:of|at)\s+$', before),
+            ]
+            if re.match(r'^(?:의|[’\x27]s)?\s*' + role, after):
+                matches.append(re.search(r'(?:^|[,=]\s*|따르면\s+|인터뷰에서\s+)' + person + r',?\s+$', before))
+                for name, pattern in _NAMES.items():
+                    if any(not before[m.end():].strip(' ,') for m in pattern.finditer(before)):
+                        people.add(name)
+            for match in filter(None, matches):
+                value = match.group(1)
+                if re.search(r'회사의|업체|익명|거래소|관계자|업계|행사|대변인|인터뷰|전문가|기자|지난|올해|오늘|현지|에서|하는|따르면|회사|최고|공동|대형|글로벌|크립토|암호화폐|가상자산|비트코인|대표|임원|Unknown|Chief Executive', value):
+                    continue
+                people.update(_hits(value, _NAMES) or [value.replace(' ', '')])
+    return people
 
 
 @lru_cache(maxsize=2048)
@@ -126,6 +153,11 @@ def same_speaker(title, text):
     return bool(_leaders(title) & _leaders(text))
 
 
+def office_review(title):
+    """Role-only titles require an identity from the original article."""
+    return bool(_NAMES['데이브리플리'].search(title) or (_leaders(title) and not _hits(title, _NAMES)))
+
+
 def evidence_reason(kind, title, body):
     if kind == WALLET:
         if not (_all(body, TECH, TX, SETTLED, r'메인넷|실제\s*네트워크|\b(?:mainnet|main network|live network)\b',
@@ -147,10 +179,7 @@ def evidence_reason(kind, title, body):
                               if re.search(REPORTED, part, re.I) and same_speaker(title, part))
         if not attributed:
             return '발언자 또는 실제 발언 확인 불가'
-        if not _hits(attributed, _NAMES) and not re.search(
-                r'(?:의|소속)\s+[가-힣]{1,4}\s+[가-힣]{1,6}\s+(?:최고경영자|CEO|공동창업자)|'
-                r'\b(?:CEO|chairman|founder|chief executive) [A-Z][a-z]+ [A-Z][a-z]+|'
-                r'\b[A-Z][a-z]+ [A-Z][a-z]+,? (?:CEO|chief executive) (?:of|at)\b', attributed):
+        if not _hits(title, _NAMES) and not _office_names(title, attributed):
             return '직함만 등장하고 실명 미확인'
         if re.search(BUY, title, re.I) and not _all(body, BUY, CONTEXT):
             return '매수 기회 발언의 근거·맥락 부족'
@@ -159,11 +188,19 @@ def evidence_reason(kind, title, body):
     return ''
 
 
-def caption_reason(kind, title, summary):
+def caption_reason(kind, title, summary, body=''):
     if kind != REACTION:
         return ''
+    if body and not _hits(title, _NAMES):
+        names = _office_names(title, body)
+        known = names & _NAMES.keys()
+        mentioned = _hits(summary.replace('#', ''), _NAMES)
+        # A company and confirmed office remain valid short attribution.
+        # An explicit name must not be borrowed from another quote.
+        if known and mentioned and not (known & mentioned):
+            return '원문에서 확인한 발언자 이름 대조 필요'
     if not same_speaker(title, summary) or not re.search(
-            REPORTED + r'|밝힘|전함|말함|발표함|내다봄|라고\s*봄|라고\s*함|입장을\s*냄|우려를\s*나타냄', summary, re.I):
+            REPORTED + r'|밝힘|전함|말함|발표함|내다봄|라고\s*봄|라고\s*함|입장을\s*냄|우려를\s*나타냄|(?:다고|라고)\s*(?:평가|설명|강조|전망)(?:\s|$)', summary, re.I):
         return '발언자와 의견 귀속이 빠진 요약'
     if re.search(SALES + r'|목표가|수익률|가격\s*(?:전망|목표|예상)|\d[\d,.]*\s*만?\s*달러.{0,10}(?:돌파할|도달할|오를)', summary, re.I):
         return '직접 투자 권유 또는 가격 목표'
@@ -177,6 +214,9 @@ def announcement(title):
     if re.search(r'철회|입장\s*변경|정정|부인|반박|번복|정식\s*출시|추가\s*지원|확대\s*적용|'
                  r'\b(?:denies|walks back|reverses|rejects|debunks|updated|launches|expands)\b', title, re.I):
         return None
+    if _all(title, r'크라켄|Kraken|Dave Ripley|데이브\s*리플리', r'스테이블코인|stablecoins?',
+            r'월가|월스트리트|Wall Street', r'블록체인|blockchains?', r'바꿨|바꾸|달라|chang\w*|reshap\w*'):
+        return REACTION, 'kraken', 'stablecoins-wall-street'
     if _all(title, TECH, TX, DONE) and re.search(r'양자|quantum|\bPQC\b', title, re.I):
         brands = ('탠젬|탱젬|Tangem', r'트레저|\bTrezor\b', r'레저\s*지갑|\bLedger wallet\b')
         providers = [b for b in brands if re.search(b, title, re.I)]

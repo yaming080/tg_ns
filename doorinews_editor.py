@@ -479,7 +479,10 @@ REPORT_CAPTION_SPECS = {
         EntitySpec('org', '비스톡스', ('비스톡스', 'bStocks'), '#bStocks', 22),
         EntitySpec('org', '엑스스톡스', ('엑스스톡스', 'xStocks'), '#xStocks', 22),
     ),
-    reports.REACTION: REPORT_PERSON_SPECS,
+    reports.REACTION: REPORT_PERSON_SPECS + (
+        EntitySpec('topic', '퍼블릭블록체인', ('퍼블릭 블록체인', '퍼블릭블록체인'), priority=21),
+        EntitySpec('topic', '주식', ('주식',), priority=23),
+    ),
 }
 
 
@@ -510,7 +513,22 @@ VERIFIED_CAPTION_SPECS = {
     kind: tuple(EntitySpec('topic', label, (label,), priority=21) for label in labels)
     for kind, labels in VERIFIED_TOPICS.items()
 }
-for _kind in (events.public.USAGE, events.updates.FUNDS):
+# A plain topic must not shadow a known company/asset and discard its
+# bilingual footer. Only names present in the reviewed summary can be tagged.
+_coverage_entities = {spec.label: spec for spec in ENTITY_SPECS if spec.kind in ('org', 'asset')}
+_coverage_entities.update({
+    label: EntitySpec('org', label, (label, english), '#' + english.replace(' ', ''), 18)
+    for label, english in (
+        ('코인메트릭스', 'Coin Metrics'), ('비트마인', 'Bitmine'), ('골드만삭스', 'Goldman Sachs'),
+        ('뱅가드', 'Vanguard'), ('비스톡스', 'bStocks'), ('엑스스톡스', 'xStocks'),
+        ('토큰터미널', 'Token Terminal'), ('아르테미스', 'Artemis'), ('비트겟월렛', 'Bitget Wallet'),
+        ('유엔', 'UN'), ('인민은행', 'PBOC'),
+    )
+})
+for _kind in events.updates.coverage.NOTES:
+    VERIFIED_CAPTION_SPECS[_kind] = tuple(
+        _coverage_entities.get(spec.label, spec) for spec in VERIFIED_CAPTION_SPECS[_kind])
+for _kind in (events.public.USAGE, events.updates.FUNDS, events.updates.coverage.ASSETS):
     VERIFIED_CAPTION_SPECS[_kind] = (
         EntitySpec('network', 'XRP레저', ('XRP 레저', 'XRP레저', 'XRPL', 'XRP Ledger'), '#XRPL', 12),
     ) + VERIFIED_CAPTION_SPECS[_kind]
@@ -1584,7 +1602,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, "예측·전망·투자의견"
     if _matches(title, LOW_VALUE_EXPLAINER_PATTERNS) and not channel_scope_reason(story):
         return True, "해설·질문형 기사"
-    if _matches(title, LOW_VALUE_PERIODIC_METRIC_PATTERNS):
+    event_kind = primary_policy_event(story)
+    if (_matches(title, LOW_VALUE_PERIODIC_METRIC_PATTERNS)
+            and event_kind not in (events.updates.coverage.RECORD, events.updates.coverage.ASSETS)):
         return True, "분기·생태계·온체인 단순 지표·수급"
     if _matches(raw, LOW_VALUE_PROMOTIONAL_PATTERNS):
         return True, "홍보·행사·캠페인"
@@ -1592,7 +1612,6 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         _matches(raw, EVENT_ATTENDANCE_PATTERNS) and not institutional_scope_reason(story)
     ):
         return True, "행사 참석·연사 홍보"
-    event_kind = primary_policy_event(story)
     wallet_text = raw
     if event_kind == events.updates.confirmed.DIVIDEND:
         # Secondary payout allocation is not the news. Still check the full
@@ -1624,6 +1643,10 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         # when 'shares' appears nearby. Keep price moves and all non-market checks.
         price_text = re.sub(r'\bcapital[ -]gains\b(?!\s*[+-]?\d)', 'taxable profit', raw, flags=re.I)
     market_text = title if attributed_view_scope_reason(title) or research else price_text
+    if event_kind == events.updates.coverage.ASSETS:
+        # The holder count of RWA certificates is not a whale purchase.
+        market_text = re.sub(r'\bwallets hold (?=tokeni[sz]ed (?:real.world )?assets?\b)',
+                             'holders of ', market_text, flags=re.I)
     chart_text = overnight.market_check_text(overnight_kind, market_text)
     chart_text = events.public.market_check_text(primary_policy_event(story), story.get('article_text'), chart_text)
     if primary_policy_event(story) == events.finance.FX:
@@ -1635,6 +1658,13 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
+    if event_kind == events.updates.coverage.STAKE:
+        # Only disambiguate shares and the provider label. Leave crypto
+        # exchange balances, inflows, wallet movements and prices untouched.
+        metric_text = re.sub(r'(?:주식|지분)\s*보유량|보유량(?=\s*추적\s*플랫폼)', '주식 수', raw)
+    if event_kind == events.updates.coverage.NOTICE:
+        metric_text = re.sub(r'\bexchange (?:checks?|reviews?|(?:will )?takes? a snapshot of) (?:eligible )?balances\b',
+                             'eligibility snapshot', raw, flags=re.I)
     if primary_policy_event(story) == events.updates.RESERVE:
         # Foreign exchange holdings are not holdings on a crypto exchange.
         metric_text = re.sub(r'\bforeign[ -]exchange(?=\s+(?:holdings?|reserves?|balances?)\b)',
@@ -1669,9 +1699,13 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if _matches(equity_text, EQUITY_MARKET_PATTERNS):
         return True, "주식 주가·장중 변동성"
 
+    risk_text = raw
+    if event_kind == events.updates.coverage.NOTICE:
+        # Here "security" is the underlying financial instrument.
+        risk_text = re.sub(r'\bsecurity(?= and its token\b)', 'instrument', raw, flags=re.I)
     aggregate_security_report = (
         _matches(
-            raw,
+            risk_text,
             (
                 r"\b(?:security|scam|phishing|fraud|social engineering)\b",
                 r"보안\s*사고|피싱|사기|사회공학",
@@ -3087,9 +3121,12 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     for spec in report_specs + ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
         if spec.label.upper() in PLAIN_ROLES:
             continue
-        if event_kind in (events.public.USAGE, events.updates.FUNDS) and spec.label == 'XRP' and 'XRP레저' in compact_summary:
+        if event_kind in (events.public.USAGE, events.updates.FUNDS, events.updates.coverage.ASSETS) and spec.label == 'XRP' and 'XRP레저' in compact_summary:
             continue
-        if event_kind == events.updates.FUNDS and spec.label == 'RWA' and 'RWA재단' in compact_summary:
+        if (event_kind in (events.updates.FUNDS, events.updates.coverage.ASSETS) and spec.label == 'RWA'
+                and 'RWA재단' in compact_summary and not re.search(r'\bRWA\b(?!\s*재단)', summary, re.I)):
+            continue
+        if event_kind == reports.REACTION and spec.label == '블록체인' and '퍼블릭블록체인' in compact_summary:
             continue
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
@@ -3247,7 +3284,8 @@ def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec
     kind = primary_policy_event(story)
     if kind in (events.updates.confirmed.TRANSFERS, events.updates.confirmed.DIVIDEND):
         tagged = _ROUTE_TAG.sub(lambda match: match.group()[1:], tagged)
-    limit = min(6, MAX_INLINE_TAGS) if kind in events.finance.NOTES or kind in events.updates.NOTES else MAX_INLINE_TAGS
+    constrained = kind in events.finance.NOTES or kind in events.updates.NOTES or kind == reports.REACTION
+    limit = min(6, MAX_INLINE_TAGS) if constrained else MAX_INLINE_TAGS
     for spec in _candidate_specs(tagged, story):
         if len(selected) >= limit:
             break
@@ -3556,7 +3594,7 @@ def build_message(story: dict) -> str:
         _log(f"[전송전 지지선·시황 제외] {story.get('title', '')}")
         return ""
     kind = primary_policy_event(story)
-    reason = (reports.caption_reason(kind, story.get('title') or '', summary)
+    reason = (reports.caption_reason(kind, story.get('title') or '', summary, report_body)
               or events.updates.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.security.caption_reason(kind, story.get('title') or '', report_body, summary)
               or events.finance.caption_reason(kind, story.get('title') or '', report_body, summary)

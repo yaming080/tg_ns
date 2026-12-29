@@ -111,6 +111,17 @@ def outside_metric_reason(title, lead=''):
     return ''
 
 
+def outside_coin_reason(text, *, tagged_only=False):
+    """Never promote a non-portfolio asset in a hashtag or a newly admitted topic."""
+    tags = re.findall(r'#([a-zA-Z0-9가-힣_]+)', text)
+    for symbol, pattern in _METRIC_PROJECTS:
+        if any(tag.upper() == symbol or pattern.fullmatch(tag) for tag in tags):
+            return f'포트폴리오 외 {symbol} 태그'
+        if not tagged_only and pattern.search(text):
+            return f'포트폴리오 외 {symbol} 자산 포함'
+    return ''
+
+
 def outside_project_reason(story):
     """High precision project ownership/adoption gate, before model calls.
 
