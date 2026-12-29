@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair1]
+        options: [pair2]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,41 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 1,
-              "body": "#유럽연합(#EU), 12월 31일 #가상자산 과세정보 보고 지침(#DAC8)에 따른 첫 거래정보 수집 기간 종료\n\n• EU 납세 거주자가 거래소에서 #개인지갑 으로 가상자산을 옮긴 내역도 해당 사업자의 보고 대상에 포함",
-              "tags": "#CryptoTax",
-              "title": "EU 가상자산 과세 정보 수집 첫해 종료…개인지갑 이체도 보고 대상",
-              "url": "https://bloomingbit.io/feed/news/127564",
-              "photo": "https://media.bloomingbit.io/news/2093af1c-e896-48d0-9882-e4239623b86f.webp?w=800",
-              "sha": "4b3dcf527b2ef4932d3a27df2e54035c5fb24b9abc32b42c7cc37b4f0ff63faa",
-              "pub": "2026-12-29T08:40:16+04:00",
+              "id": 3,
+              "body": "#트럼프 대통령, #연준 을 미국의 가장 크고 위험한 적으로 지목하며 #금리 인하 재차 촉구\n\n• 27일 #트루스소셜 에서 높은 금리가 미국의 경제성장을 저해한다며 미국에 세계 최저 수준의 금리를 적용해야 한다고 주장함",
+              "tags": "#DonaldTrump #Fed",
+              "title": "트럼프 \"美 최대의 적은 중국·러시아 아닌 연준\"…금리 인하 압박",
+              "url": "https://www.newsis.com/view/NISX20261229_0003927120",
+              "photo": "https://img1.newsis.com/2026/12/26/NISI20261226_0002331690_web.jpg",
+              "sha": "61afc78474921dd0243fc0ba224e8ab843684574cb7c1ed4c27bdb0701f28079",
+              "pub": "2026-12-29T10:21:16+09:00",
               "topic": [
-                "유럽연합|\\bEU\\b|DAC8|European Union",
-                "개인.?지갑|자체.?보관|개인용.?지갑|self.custod|external.wallet|DAC8",
-                "보고|세무|과세|신고|tax|report"
+                "트럼프|Trump",
+                "연준|연방준비|\\bFed(?:eral Reserve)?\\b",
+                "위험한\\s*적|최대의?\\s*적|가장\\s*큰\\s*적|중국.{0,18}러시아|enemy|biggest.threat|27일.{0,48}금리|27일.{0,48}트루스소셜"
               ]
             },
             {
-              "id": 2,
-              "body": "#쿠바, #미국 의 군사 공격에 대응해 양국 간 #외교관계 단절 선언\n\n• #디아스카넬 대통령은 미국과 대화 중이라는 트럼프 대통령의 주장을 부인하고, 상호 존중과 내정 불간섭을 전제로 협상할 의향이 있다고 밝힘",
-              "tags": "#Cuba #DiazCanel",
-              "title": "쿠바 대통령 \"美, 정당화할 수 없는 전쟁 시도\"…외교 관계 단절",
-              "url": "https://bloomingbit.io/feed/news/127543",
-              "photo": "https://media.bloomingbit.io/news/585dc507-397a-4a36-9115-41ad37b7f2db.webp?w=800",
-              "sha": "61cec13169671f215996c9cff3830678df2b96fd04974a413e8a88582c478553",
-              "pub": "2026-12-29T02:40:43+04:00",
+              "id": 4,
+              "body": "#리플 의 달러 연동 #스테이블코인 #RLUSD, 올해 공급량 약 19억 달러 증가\n\n• #토큰터미널 집계에 따르면 리플의 공급 증가액은 같은 기간 오픈스탠더드의 약 15억 달러보다 약 4억 달러 많았음",
+              "tags": "#Ripple #TokenTerminal",
+              "title": "Ripple Outperforms Stablecoin Issuers After Adding $1.9 Billion in 2026",
+              "url": "https://u.today/ripple-outperforms-stablecoin-issuers-after-adding-19-billion-in-2026",
+              "photo": "https://cdn.sanity.io/images/ior4a5y3/production/2d68bddfdadc14c0f89edee840ab78a579d19aa9-1200x630.jpg",
+              "sha": "a531bbabb1037df787c4f9f1867376831db0e86c5d9eaa567d35818c701cded3",
+              "pub": "2026-12-28T15:45:42+0000",
               "topic": [
-                "쿠바|cuba|아바나|havana",
-                "단교|단절|외교관.{0,6}(?:철수|추방)|관계.{0,5}끊|sever|breaks?.{0,15}ties|cut.{0,20}ties|diplomatic (?:ties|relations)"
+                "리플|Ripple|RLUSD",
+                "공급|발행|supply|issu(?:er|ance)",
+                "19\\s*억|1[.,]9\\s*(?:b|bn)|1,900,000,000|토큰\\s*터미널|Token.?Terminal"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T10:23:34+00:00').timestamp()
-          FLOOR = 168773
+          EARLIEST = datetime.fromisoformat('2026-12-29T10:57:44+00:00').timestamp()
+          FLOOR = 168775
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T10:46:07.729387+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T11:17:44+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -160,8 +161,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[1, 2]
-              assert group=='pair1'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[3, 4]
+              assert group=='pair2'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
