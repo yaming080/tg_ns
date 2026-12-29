@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair8]
+        options: [pair9]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,41 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 15,
-              "body": "#고플러스, 실제 #구글문서 링크를 악용해 #가상자산 탈취를 노리는 사기 주의 당부\n\n• 채용 담당자나 기자 등을 사칭한 뒤 문서에 오류가 생긴 것처럼 꾸며 #악성프로그램 설치를 유도하는 방식",
-              "tags": "#GoPlus #GoogleDocs",
-              "title": "GoPlus warns of crypto theft scams using genuine Google Docs",
-              "url": "https://crypto.news/goplus-google-docs-crypto-theft-scam/",
-              "photo": "https://media.crypto.news/2025/02/crypto-news-scam-option05.webp",
-              "sha": "c783bf3b95648929e3fa79d9da3024549d36dea081166bfe3cedc80bed621033",
-              "pub": "2026-12-29T12:39:42+00:00",
+              "id": 17,
+              "body": "#홍콩 #금융관리국(#HKMA), #자금세탁방지 의무 위반으로 RD월렛 테크놀로지스에 140만 홍콩달러 과징금 부과\n\n• 2023년 11월부터 2025년 3월까지 고객 확인과 거래 모니터링, 경영진의 관리와 감독 등에서 미비점 확인",
+              "tags": "#RDWallet #AML",
+              "title": "Hong Kong fines RD Wallet HK$1.4 million over anti-money laundering failures",
+              "url": "https://crypto.news/hong-kong-fines-rd-wallet-aml-violations/",
+              "photo": "https://media.crypto.news/2025/08/crypto-news-Hong-Kong-option06.webp",
+              "sha": "78ef1be2da283082584b54f61fe294ac54fe8cc044dc7736a3c3bdb9f2fe0532",
+              "pub": "2026-12-29T10:00:04+00:00",
               "topic": [
-                "구글.?문서|구글.?독스|google.?docs",
-                "사기|사칭|악성|탈취|피싱|theft|steal|malware|scam|phishing"
+                "홍콩|Hong Kong|HKMA",
+                "RD.?월렛|알디.?월렛|RD.?Wallet|140만\\s*홍콩|1\\.4\\s*m",
+                "과징금|벌금|제재|자금세탁|AML|penalt|fine|laundering"
               ]
             },
             {
-              "id": 16,
-              "body": "솔라나 네트워크에서 2026년 #스테이블코인 이동액 6조 달러 돌파\n\n• 솔라나가 공개한 네트워크 현황 보고서에 따르면 #탈중앙화거래소(#DEX)와 #무기한선물 시장의 거래액은 합계 1조 3,000억 달러로 집계",
-              "tags": "#Stablecoin",
-              "title": "솔라나, 올해 스테이블코인 이동액 6조달러 돌파…네트워크 가동률 100%",
-              "url": "https://bloomingbit.io/feed/news/127597",
-              "photo": "https://media.crypto.news/2025/09/crypto-news-Stablecoins-can-option03.webp",
-              "sha": "ff32fa895ed0593164bafcd61313124633797f55e9bb2871b285b34ce398e8e9",
-              "pub": "2026-12-29T15:50:04+04:00",
+              "id": 18,
+              "body": "#서클, #시큐리타이즈 가 지난 11월 #토큰화 #애플 주식 보유자에게 분기 배당금을 #USDC 로 지급한 과정 공개\n\n• 블록체인 분석업체 비트쿼리에 따르면 지갑 20개에 총 43.14달러가 지급됨",
+              "tags": "#Securitize #Apple #Circle",
+              "title": "Apple dividend paid in USDC on Solana as Circle reveals how it worked",
+              "url": "https://crypto.news/apple-dividend-usdc-solana-securitize/",
+              "photo": "https://media.crypto.news/2024/10/crypto-news-Apple-AI-option05.webp",
+              "sha": "1eda9754243d4e8904408bb697d22e7d09708ef26a15533dfb25c3225f536efe",
+              "pub": "2026-12-28T20:36:54+00:00",
               "topic": [
-                "솔라나|solana|\\bSOL\\b",
-                "스테이블|stable.?coin",
-                "6조|6\\s*조|6\\s*(trillion|T)\\b|이동액|이체액|전송액|가동률|송금액|transfer"
+                "애플|Apple|AAPL",
+                "배당|dividend",
+                "USDC|스테이블코인|솔라나|토큰화|solana|Securitize|tokenized"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T14:39:46+00:00').timestamp()
-          FLOOR = 168789
+          EARLIEST = datetime.fromisoformat('2026-12-29T15:09:52+00:00').timestamp()
+          FLOOR = 168790
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T15:02:46+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T15:32:52+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -167,8 +168,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[15, 16]
-              assert group=='pair8'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[17, 18]
+              assert group=='pair9'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
