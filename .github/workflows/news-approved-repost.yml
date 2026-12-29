@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair13]
+        options: [pair14]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 25,
-              "body": "#미국 투자은행 #모건스탠리 의 3분기 말 #스트래티지 주식 보유량, 연초 대비 약 16% 증가\n\n• 비트코인 트레저리스는 모건스탠리가 보유한 스트래티지 주식을 1,088만 1,757주로 집계하고 평가액을 약 16억 7,000만 달러로 제시",
-              "tags": "#MorganStanley #Strategy #MSTR",
-              "title": "모건스탠리, 스트래티지 주식 보유량 연초 대비 16% 증가",
-              "url": "https://bloomingbit.io/feed/news/127603",
-              "photo": "https://media.bloomingbit.io/news/3c7fec88-3df7-4eb8-bd00-072b49a609e9.webp",
-              "sha": "6911a07191742c66293a699859778663e709bf304c2d677275fa6ebb749232e7",
-              "pub": "2026-12-29T17:33:05+04:00",
+              "id": 27,
+              "body": "#트럼프 #미국 대통령, #이란 과의 협상이 타결에 가까워졌지만 미국 내 정치적 분열이 합의를 가로막고 있다고 주장\n\n• 트루스소셜에서 이란이 합의를 원하고 있다며 #민주당 과 #공화당 이 단결하면 전쟁을 끝낼 수 있다고 밝힘",
+              "tags": "#DonaldTrump #Iran",
+              "title": "트럼프 \"이란, 협상 타결 간절히 원해…민주·공화당 단결하면 전쟁 즉각 종식\"",
+              "url": "https://bloomingbit.io/feed/news/127607",
+              "photo": "https://media.bloomingbit.io/news/1615be5a-5fe0-4fe3-b794-0fa678d16f15.webp",
+              "sha": "9b659ac8517ea3fe95c6a4b3973b6f592a9f291d2a2926aa04a7a933ebeec1de",
+              "pub": "2026-12-29T18:30:40+04:00",
               "topic": [
-                "모건\\s*스탠리|morgan\\s*stanley",
-                "스트[래레]티지|strategy|mstr",
-                "보유|지분|주식|stake|shares|holding"
+                "트럼프|trump",
+                "이란|iran",
+                "타결|합의|협상|종전|negotiation|deal"
               ]
             },
             {
-              "id": 26,
-              "body": "#구테흐스 #유엔 사무총장, #미국 의 #쿠바 공습을 국제법 위반으로 규탄하고 추가 군사행동 자제 촉구\n\n• #안보리 긴급회의에서 군사행동으로는 양국 간 이견을 해결할 수 없다며 미국과 쿠바에 직접 소통을 유지하고 긴장을 낮출 것을 요청",
-              "tags": "#UN #Cuba",
-              "title": "[美 쿠바 공습] 유엔 사무총장 \"국제법 위반\"…추가 군사행동 자제 촉구",
-              "url": "https://www.newsis.com/view/NISX20261230_0003928479",
-              "photo": "https://img1.newsis.com/2026/12/29/NISI20261229_0001849455_web.jpg",
-              "sha": "f00aca971c3ef29fbcf35b46767bf37bc2e0fac89b912934bbb7619a6fc0d3d3",
-              "pub": "2026-12-30T01:44:24+09:00",
+              "id": 28,
+              "body": "#중국, 내수 진작을 위해 #대출이자 지원 정책 4가지를 2027년 말까지 연장\n\n• #재정부 와 #인민은행 등 6개 부처가 공동 발표한 조치로, #중소기업 과 영세기업 대출, 설비 교체 대출, 서비스업 대출, 개인 소비 대출의 이자 일부를 지원",
+              "tags": "#China #PBOC",
+              "title": "[올댓차이나] 中, 4개 대출이자 보조 정책 2027년 말까지 연장…내수 진작",
+              "url": "https://www.newsis.com/view/NISX20261229_0003928451",
+              "photo": "https://img1.newsis.com/2022/03/17/NISI20220317_0018602742_web.jpg",
+              "sha": "054d42442e680f5289bb0fded1c880c2fce0d102092260ebb41e8d9aa2e46a39",
+              "pub": "2026-12-29T22:59:46+09:00",
               "topic": [
-                "구테[흐레]스|유엔|안보리|guterres|unsc",
-                "쿠바|cuba",
-                "군사|공습|규탄|자제|strike|condemn"
+                "중국|中|china",
+                "대출|loan",
+                "이자\\s*(보조|지원)|interest subsid|이차보전"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T20:46:43+00:00').timestamp()
-          FLOOR = 168803
+          EARLIEST = datetime.fromisoformat('2026-12-29T21:16:56+00:00').timestamp()
+          FLOOR = 168805
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T20:58:43+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T21:28:56+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -170,8 +170,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[25, 26]
-              assert group=='pair13'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[27, 28]
+              assert group=='pair14'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
