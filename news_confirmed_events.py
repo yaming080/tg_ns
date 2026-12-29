@@ -274,6 +274,37 @@ def _figure(amounts):
     return currency, format(value.normalize(), 'f')
 
 
+def _wallet_names(text):
+    names = re.findall(r'(?<![a-z0-9])([a-z]{2,14})\s*(?:월렛|wallet)(?![a-z])', text, re.I)
+    return {name.upper() for name in names} - {
+        'THE', 'AN', 'ITS', 'DIGITAL', 'ELECTRONIC', 'CRYPTO', 'MOBILE', 'ONLINE',
+        'PAYMENT', 'STORED', 'FINES', 'FINED', 'HIS', 'HER', 'THIS', 'THAT', 'HOT', 'COLD'}
+
+
+def _sanction_key(lead, summary):
+    # A generic e-wallet headline can omit both the company and the penalty.
+    # Never take the amount from an unrelated sentence, or merge an appeal.
+    first = re.split(r'(?<=[.!?])\s+|…|\n+', summary.replace('#', '').strip()[:350], 1)[0]
+    text = lead + ' ' + first
+    if _has(r'항소|불복|이의\s*신청|취소|철회|추가\s*제재|정정|감면|감액|증액|미부과|부과하지|'
+            r'\b(?:not|never|appeal\w*|overturn\w*|withdraw\w*|reduc\w*|revis\w*|another|second|additional)\b', text):
+        return None
+    names = _wallet_names(lead)
+    amounts = _fines(lead)
+    if not names or not amounts:
+        parties, fines = _wallet_names(first), _fines(first)
+        if (_has(HYPOTHESIS + '|' + UNSETTLED, first)
+                or not _all(first, FINE, r'부과|처분|제재했|\bfine[ds]\b|\bimpose[ds]\b')
+                or not _has(BANK, text) or len(parties) != 1 or len(fines) != 1
+                or sum(_has(pattern, text) for pattern in _AUTHORITIES.values()) > 1):
+            return None
+        names |= parties
+        amounts |= fines
+    if len(names) == len(amounts) == 1:
+        return SANCTION, next(iter(names)), _figure(amounts)
+    return None
+
+
 def announcement(kind, lead, summary, year, report_year):
     """Return only a specific repeat. Unclear pairs still go to semantic comparison."""
     text = lead + ' ' + summary.replace('#', '')[:350]
@@ -298,10 +329,7 @@ def announcement(kind, lead, summary, year, report_year):
         if proposal:
             return kind, proposal[1].upper(), proposal[2], _ballot_stage(lead)
     if kind == SANCTION:
-        provider = re.search(r'(?<![a-z])([a-z]{2,14})\s*(?:월렛|wallet)(?![a-z])', text, re.I)
-        amounts = _fines(lead)
-        if provider and len(amounts) == 1:
-            return kind, provider[1].upper(), _figure(amounts)
+        return _sanction_key(lead, summary)
     if kind == TRANSFERS:
         network = _named(lead, _NETWORK_NAMES)
         period = report_year(lead, year)

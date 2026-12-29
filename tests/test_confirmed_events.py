@@ -152,6 +152,32 @@ class ConfirmedEvents(unittest.TestCase):
                 live['channel/1']['ts'] = (datetime.now(timezone.utc)-timedelta(hours=73)).isoformat()
                 self.assertFalse(events.repeated_announcement(article, {}, live))
 
+    def test_aml_repeat_uses_named_fine_in_leading_summary_before_paid_review(self):
+        headline = 'HKMA fines e-wallet founded by former chief over anti-money laundering failures'
+        detail = 'HKMA fined AB Wallet HK$2.5 million for failures in AML checks.'
+        caption = '#홍콩 #금융관리국, 자금세탁방지 위반으로 AB월렛에 250만 홍콩달러 과징금 부과'
+        item = story(ce.SANCTION, title=headline, desc=detail)
+        posted = {'earlier': {'title': CASES[ce.SANCTION][0], 'ts': item['pub']}}
+        self.assertTrue(events.repeated_announcement(item, posted))
+        brief = dict(item, desc='')
+        self.assertFalse(events.repeated_announcement(brief, posted))
+        with patch.object(ed, 'review_event', side_effect=AssertionError('unnecessary paid comparison')):
+            self.assertEqual(ed.review_article_event(brief, caption, posted)['status'], 'duplicate')
+        for other in (detail.replace('AB Wallet', 'ZX Wallet'), detail.replace('2.5', '2.7'),
+                      detail.replace('HK$', 'US$'), detail.replace('AB Wallet', 'the wallet'),
+                      detail.replace('AB Wallet', 'AB Wallet and XY Wallet'),
+                      'HKMA fined AB Wallet over AML. Another business raised HK$2.5 million.',
+                      'HKMA plans to impose a fine of HK$2.5 million on AB Wallet.',
+                      'AB Wallet was not fined HK$2.5 million by HKMA.',
+                      'FCA fined AB Wallet HK$2.5 million over AML failures.',
+                      'AB Wallet appeals the HK$2.5 million fine imposed by HKMA.'):
+            with self.subTest(other=other):
+                self.assertFalse(events.repeated_announcement(dict(item, desc=other), posted))
+        appeal = dict(item, title='AB Wallet appeals HK$2.5 million AML fine imposed by HKMA')
+        self.assertFalse(events.repeated_announcement(appeal, posted))
+        posted['earlier']['ts'] = (datetime.now(timezone.utc)-timedelta(hours=73)).isoformat()
+        self.assertFalse(events.repeated_announcement(item, posted))
+
     def test_secondary_context_never_authorizes_unrelated_news(self):
         title = 'Kazakhstan adds mined Bitcoin to crypto reserve, minister says'
         body = ('Kazakhstan has begun adding domestically mined Bitcoin to its national cryptocurrency reserve. '
