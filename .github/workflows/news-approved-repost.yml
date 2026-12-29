@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair11]
+        options: [pair12]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 21,
-              "body": "비트코인, 하루 #온체인 #거래 건수 사상 처음 100만 건 돌파\n\n• #코인메트릭스 집계에 따르면 12월 28일(UTC) 100만 7,961건을 기록해 11월 15일의 종전 최고치 96만 6,414건을 넘어섬\n\n• 일반 송금 외에 토큰 관련 거래도 포함한 수치",
-              "tags": "#CoinMetrics",
-              "title": "Bitcoin Breaks Historic Milestone With 1 Million Daily Transactions",
-              "url": "https://u.today/bitcoin-breaks-historic-milestone-with-1-million-daily-transactions",
-              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/Depositphotos_738022044_L%20%281%29.jpg",
-              "sha": "bdecc543a901fe7b08a5f93285754f0f77b45e7291ec6459d32881946522b301",
-              "pub": "2026-12-29T16:11:08+0000",
+              "id": 23,
+              "body": "#크라켄 공동 CEO #데이브리플리, #스테이블코인 의 성공이 월가의 블록체인 인식을 바꿨다고 평가\n\n• 은행의 사전 승인 없이도 달러 연동 자산을 쓸 수 있게 되면서 금융사들이 #퍼블릭블록체인 을 다시 보기 시작했다고 설명\n\n• 다음으로는 #토큰화 #주식 이 퍼블릭 블록체인의 대중화를 이끌 것으로 전망",
+              "tags": "#Kraken #DaveRipley",
+              "title": "크라켄 공동 CEO \"스테이블코인이 월가의 블록체인 인식 바꿨다…다음은 토큰화 주식\"",
+              "url": "https://bloomingbit.io/feed/news/127611",
+              "photo": "https://media.bloomingbit.io/news/161f1327-d939-46ce-bd1d-c4e6544932fb.webp",
+              "sha": "8b5680a2b973d608fcaad36e549df80ea54074e960281ef50d92a1aaaa5b7133",
+              "pub": "2026-12-29T19:24:57+04:00",
               "topic": [
-                "비트코인|bitcoin|\\bBTC\\b",
-                "거래|트랜잭션|transaction",
-                "100만|1,?00[057],?\\d{3}|million"
+                "크라켄|Kraken|리플리|Ripley",
+                "스테이블|stablecoin",
+                "월가|토큰화|wall.street|tokeni[sz]ed|인식"
               ]
             },
             {
-              "id": 22,
-              "body": "#XRP레저 의 #토큰화 #실물자산(#RWA) 규모, 연초 1억 7,200만 달러에서 30억 4,000만 달러로 약 1,667% 증가\n\n• RWA재단이 공개한 집계에서 #스테이블코인 은 제외됐으며, 전체 금액의 약 80%는 전력 계약을 토큰화한 자산이 차지",
-              "tags": "#XRPL #XRP",
-              "title": "Home of Ripple's 'North Star' XRP Hits $3.04 Billion in Tokenized RWAs After 1,667% Surge",
-              "url": "https://u.today/home-of-ripples-north-star-xrp-hits-304-billion-in-tokenized-rwas-after-1667-surge",
-              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/digital-art-xrp-logo-symbol-Depositphotos_453484730_L%20%284%29.jpg",
-              "sha": "3b4852cc99a944d82435bb6b96815113ad0f7ab7126d8d3b6ba4d5f6d38ea76d",
-              "pub": "2026-12-29T16:38:15+0000",
+              "id": 24,
+              "body": "#바이낸스, #토큰화 #증권 비스톡스(bStocks) 13종의 연말 분배 일정 안내\n\n• 한국시간 12월 30일 9종, 31일 4종의 입출금과 전환을 각각 오전 9시부터 일시 중단하고 오전 10시 잔액을 기준으로 분배 대상 확인\n\n• #USDT 거래는 계속되며 실제 분배 여부는 각 펀드 운용사가 결정",
+              "tags": "#Binance #bStocks",
+              "title": "Binance Sets Two Midnight Deadlines for 13 bStocks. Who Gets Paid?",
+              "url": "https://bitcoinist.com/binance-bstocks-year-end-distributions/",
+              "photo": "https://bitcoinist.com/wp-content/uploads/2026/12/binance-bstocks-a24777ce090e-640x360.jpg",
+              "sha": "3a50905a9645e4aafcaeec71fa655fce8832d523dc4cdbb30f8a1b49a924b7a5",
+              "pub": "2026-12-29T10:31:22-05:00",
               "topic": [
-                "XRP|리플레저|리플 레저",
-                "RWA|실물|토큰화|tokenized",
-                "30억|3\\.04|1,?667|실물연계자산.{0,18}증가"
+                "바이낸스|binance",
+                "비스톡스|bStocks|토큰화\\s*증권|tokeni[sz]ed securities",
+                "분배|입출금|잔액|배당|deadline|snapshot|distribut"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T19:44:48+00:00').timestamp()
-          FLOOR = 168799
+          EARLIEST = datetime.fromisoformat('2026-12-29T20:16:27+00:00').timestamp()
+          FLOOR = 168801
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T19:56:48+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T20:28:27+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -170,8 +170,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[21, 22]
-              assert group=='pair11'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[23, 24]
+              assert group=='pair12'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
