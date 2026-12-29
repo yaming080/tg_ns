@@ -64,6 +64,26 @@ def monthly_lending_stats(title):
                 and not re.search(r'상품|우대|특판|최저|최고\s*금리|상단|금리표|한도|가능성', title))
 
 
+def lending_release(title, year):
+    """Same published monthly rate, with the metric and observation month preserved."""
+    if not monthly_lending_stats(title) or scope(title) != BANK_DATA or re.search(r'수정|정정|전망|변경', title):
+        return None
+    month = re.search(r'(?<!\d)(1[012]|[1-9])월\s+(?:예금)?은행', title)
+    value = re.search(r'(주담대|주택담보대출|가계대출|예금)\s*금리\s*[가는도]?(?:\s*신규\s*취급액\s*기준)?'
+                      r'\s*(?:연\s*)?(\d+\.\d+)\s*%', title)
+    if month and value:
+        item = '주담대' if value[1] == '주택담보대출' else value[1]
+        return BANK_DATA, year, int(month[1]), item, value[2].rstrip('0').rstrip('.')
+
+
+def lending_background(title, raw):
+    """Keep market checks intact outside the official rate commentary."""
+    raw = re.sub(r'하락세(?=를\s*보인\s*(?:주담대|주택담보대출|가계대출|예금금리))', '하락', raw)
+    return title + '\n' + re.sub(
+        r'((?:대출|주담대|예금|수신|여신)\s*금리(?:가|는|도|의)?\s*)'
+        r'(?:반등|상승\s*가능성|하락\s*가능성)', r'\1변동', raw)
+
+
 def savings_account_extension(title):
     return (bool(re.search(r'저축은행.{0,15}특별\s*계정', title)) and
             bool(re.search(r'운영\s*(?:기한|기간).{0,18}\d+\s*년\s*연장', title)))

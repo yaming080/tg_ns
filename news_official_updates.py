@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 from functools import lru_cache
 import re
 
+import news_confirmed_events as confirmed
+from news_korea_economy import lending_release
 from news_dec26_scope import _all
 from news_digital_policy import PLACE, payment_vote
 from news_industry_evidence import AMOUNT, _amounts
@@ -19,6 +21,7 @@ SHARING = '금융당국의 위협정보 공동 대응'
 DEFENCE = '정부의 핵심 시스템 보안 조치'
 CREDIT = '정부의 금융권 대출제도 검토 지시'
 NOTES = {
+    **confirmed.NOTES,
     RESERVE: '정부가 채굴한 비트코인 일부를 국가 준비자산으로 배정하는 정책을 확인한다. 사업 개시와 실제 적립 완료를 구별한다. 매수, 실제 보유량, 초기 출자액으로 해석하지 않는다. 배분율·채굴량·전기료는 생략한다.',
     SUPPLY: '주요 발행사가 발행한 결제용 스테이블코인의 기간별 실제 공급 변화를 심사한다. 리플의 RLUSD 등은 발행사와 직접 연결된 사업 지표다. 지정 코인 여부만으로 제외하지 않는다. 출처와 기간, 증가액을 밝히고 잔액·거래액·가격과 구분한다. 발행사 전체 수치를 한 상품 수치로 추정하지 않는다.',
     FUNDS: '집계 주체·기간과 네트워크별 토큰화 펀드 증감액을 보존한다. 성장액과 두 네트워크 간 격차, 잔액, 코인 시세는 각각 다르다. 매수나 가격 해석은 제외한다.',
@@ -29,6 +32,7 @@ NOTES = {
     CREDIT: '대출제도 검토를 지시한 주체와 대상을 쓴다. 확정·시행이나 개별 주담대 상품 안내로 쓰지 않는다.',
 }
 TOPICS = {
+    **confirmed.TOPICS,
     RESERVE: ('카자흐스탄', '엘살바도르', '러시아', '미국', '브라질', '파키스탄', '아르헨티나',
               '준비자산', '준비금', '채굴', '정부', '중앙은행'),
     SUPPLY: ('리플', 'RLUSD', '테더', 'USDT', '서클', 'USDC', '페이팔', 'PYUSD', '스테이블코인', '토큰터미널'),
@@ -89,7 +93,7 @@ BTC = r'비트코인|(?<![a-z])(?:bitcoin|btc)(?![a-z])'
 SOVEREIGN = (r'국가\s*(?:전략\s*)?(?:비트코인|디지털\s*자산|가상자산|암호화폐)?\s*(?:준비자산|준비금|비축금)|'
              r'\b(?:national|sovereign|state) (?:strategic )?(?:crypto(?:currency)? |bitcoin |BTC |digital asset )?reserves?\b')
 ALLOCATE = (r'비축|편입|귀속|적립|배정|배분|이관|'
-            r'\b(?:launch(?:es|ed)?|grow|replenish\w*|allocat\w*|channel\w*|rout(?:e|es|ed|ing)|earmark\w*|taking)\b')
+            r'\b(?:launch(?:es|ed)?|grow|replenish\w*|allocat\w*|channel\w*|rout(?:e|es|ed|ing)|earmark\w*|taking|adding|adds?)\b')
 RESERVE_HOLD = (r'검토|예상|구상|제안|무산|부인|계획만|않|가능성|중단|철회|취소|업체|거래소|예측|사실무근|'
                 r'\b(?:not|never|denies|halts?|proposal|plans? to|reportedly|considers?|seeks?|company|'
                 r'private|could|might|may|should|crypto exchange)\b')
@@ -97,7 +101,11 @@ RESERVE_HOLD = (r'검토|예상|구상|제안|무산|부인|계획만|않|가능
 
 def reserve_country(text):
     """Match an allocation policy, not the value of a treasury or the cost of mining."""
-    if not re.search(SOVEREIGN, text, re.I) or not _all(text, MINED, BTC, ALLOCATE):
+    minister = _all(text, r'\b(?:minister|government|state)\b',
+                    r'\b(?:adds?|adding|allocat\w*)\b.{0,45}\bmined (?:Bitcoin|BTC)\b.{0,30}\bcrypto(?:currency)? reserve\b')
+    if not minister and (not re.search(SOVEREIGN, text, re.I) or not _all(text, MINED, BTC, ALLOCATE)):
+        return ''
+    if re.search(r'\b(?:private|corporate|company|exchange|bank) reserve\b', text, re.I):
         return ''
     if re.search(RESERVE_HOLD, text, re.I):
         return ''
@@ -136,6 +144,9 @@ def _direction(text):
 def scope(title):
     if not title or NOISE.search(title):
         return ''
+    specific = confirmed.scope(title)
+    if specific:
+        return specific
     if reserve_country(title) and not re.search(
             r'계획|예정|보유량|잔액|변경|확대|전기료|전력|전기요금|매입|매수|'
             r'\b(?:electricity|power|tariff|fees?|energy|holdings?|balance|buys?|purchases?)\b', title, re.I):
@@ -264,7 +275,19 @@ def _supports(kind, title, part):
 
 
 def evidence_reason(kind, title, body):
+    if kind in confirmed.NOTES:
+        return confirmed.evidence_reason(kind, title, _passages(title, body), _period_conflict)
     if kind == RESERVE:
+        # An official can describe the share in the next sentence only when
+        # the preceding one already specifies asset, action, state and reserve.
+        first = re.split(r'(?<=[.!?])\s+|\n+', body[:1200], maxsplit=2)
+        if (len(first) > 1 and first[0].strip() != title.strip() and reserve_country(title)
+                and reserve_country(title) == reserve_country(first[0]) and _all(
+                    first[0], r'\b(?:has begun|started|began)\s+adding\b', r'\bmined (?:Bitcoin|BTC)\b')
+                and not re.search(RESERVE_HOLD, first[1], re.I)
+                and _all(first[1], r'\b(?:minister|government)\b', MINED, r'\b(?:share|portion|part)\b.{0,40}\breserve\b')
+                and all(m.lastgroup == reserve_country(title) for m in PLACE.finditer(first[1]))):
+            return ''
         # A mining headline and unrelated reserve paragraph cannot be joined.
         if not any(p.strip() != title.strip() and _supports(kind, title, p)
                    for p in re.split(r'(?<=[.!?])\s+|\n+', body[:6000])):
@@ -279,6 +302,8 @@ def caption_reason(kind, title, body, text):
     if kind not in NOTES:
         return ''
     text = text.replace('#', '')
+    if kind in confirmed.NOTES:
+        return confirmed.caption_reason(kind, title, body, text, _period_conflict)
     if kind == RESERVE:
         if (not reserve_country(title) or reserve_country(title) != reserve_country(text)
                 or not re.search('일부', text)
@@ -376,6 +401,10 @@ def announcement(title, summary='', year=None):
     lead = title.replace('#', '')
     if not lead.strip():
         return None
+    if '금리' in lead:
+        monthly = lending_release(lead, year)
+        if monthly:
+            return monthly
     disclosure = treasury_buyback(lead, summary)
     if disclosure:
         return disclosure
@@ -383,6 +412,8 @@ def announcement(title, summary='', year=None):
     if ties:
         return ties
     kind = scope(lead)
+    if kind in confirmed.NOTES:
+        return confirmed.announcement(kind, lead, summary, year, _report_year)
     if kind == RESERVE and not re.search(
             r'완료|입금|조정|비율\s*(?:인상|인하)|실적|첫\s*이체|'
             r'\b(?:deposited|received|credited|revised|transferred|changes?)\b', lead, re.I):

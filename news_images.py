@@ -33,14 +33,19 @@ IMAGE_CHECKS = ('relevant', 'clear', 'not_advertisement', 'not_text_screenshot',
 _OUTSIDE_NAME = re.compile(
     r'(?<![a-z0-9])(?:solana|sui|dogecoin|pepe|doge|bonk|'
     r'polkadot|litecoin|chainlink|hyperliquid|avalanche|hedera|arbitrum|'
-    r'aptos|cosmos|uniswap|polygon|lido-dao|songbird|optimism|sol|avax|ldo|ousd)'
-    r'(?![a-z0-9])|솔라나|도지코인|폴카닷|라이트코인|아발란체|체인링크|폴리곤|하이퍼리퀴드',
+    r'aptos|cosmos|uniswap|polygon|lido(?:-dao)?|songbird|optimism|sol|avax|ldo|ousd|inj|injective|celestia)'
+    r'(?![a-z0-9])|솔라나|도지코인|폴카닷|라이트코인|아발란체|체인링크|폴리곤|하이퍼리퀴드|라이도|수이(?=\s*(?:로고|코인))|헤데라|아비트럼|셀레스티아',
     re.I,
 )
-_ART = re.compile(r'logo|ticker|token|coin(?!base|telegraph)|심벌|심볼|문양|토큰|코인|로고', re.I)
-# A known recurring Solana-only cover has an opaque filename. Also match a
-# mirror that serves identical bytes. Different files still need visual review.
-_BLOCKED_COVERS = frozenset({'2dc3a210c1d79e4f3228da1a884301063ca33ca319f91d35de2b24f534f3351c'})
+_ART = re.compile(r'logo|ticker|(?<![a-z])(?:tokens?|coins?)(?![a-z])|심벌|심볼|문양|토큰(?!화)|(?<!스테이블)코인|로고', re.I)
+# Obscure filenames carry no coin name. Block known Solana and Lido logo
+# covers at download and after local conversion. Other bytes require review.
+_BLOCKED_COVERS = frozenset({
+    '2dc3a210c1d79e4f3228da1a884301063ca33ca319f91d35de2b24f534f3351c',
+    'e557df0209798fe2fb78c2de205e770d111eaba9b17fb501c410e3a4f50b5b22',
+    '250dee92d148e2f9e1f684b8fdbf88acfc55fcf157cbf728d7fc569942952c85',
+    '3f8468bcf4abe83e8fa7994d91923c4536d1669ac548a02683d231f9af68e231',
+})
 
 
 def outside_coin_art(url, description=''):
@@ -50,7 +55,7 @@ def outside_coin_art(url, description=''):
         return True
     stem = name.rsplit('.', 1)[0]
     label = str(description or '')
-    return bool(_OUTSIDE_NAME.fullmatch(stem)
+    return bool(_OUTSIDE_NAME.fullmatch(stem) or _OUTSIDE_NAME.fullmatch(label.strip())
                 or (_OUTSIDE_NAME.search(stem) and _ART.search(stem))
                 or (_OUTSIDE_NAME.search(label) and _ART.search(label)))
 
@@ -162,7 +167,7 @@ def article_images(url, page):
         parser.meta + parser.article) if len(u) <= 4096)[:16]
 
 
-def image_candidates(story, fetch=fetch_bytes):
+def image_candidates(story, fetch=fetch_bytes, *, descriptions=None):
     if story.get('_source_kind') == 'doori_x':
         return list(story.get('_x_images', []))[:4]
     urls=[story.get('image_url','')]
@@ -175,7 +180,10 @@ def image_candidates(story, fetch=fetch_bytes):
             references = article_images(source, fetch(source, 2*1024*1024).decode('utf-8', errors='replace'))
         except Exception:
             pass  # A valid RSS image may still be reviewed.
-    descriptions = dict(references)
+    # Preserve the same alt text for image checks on RSS fallback and cached articles.
+    if descriptions is None:
+        descriptions = {}
+    descriptions.update(references)
     urls += list(descriptions)
     unique=[]
     for url in urls:
@@ -329,9 +337,8 @@ def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_imag
             except Exception as exc:
                 attempts.append({'url':story.get('url',''), 'accepted':False,
                                  'reason':'인용 미디어 확인 실패: '+type(exc).__name__})
-    cached = story.get('_article_images')
-    descriptions = dict(cached[1]) if cached and cached[0] == story.get('url') else {}
-    for url in image_candidates(story,fetch):
+    descriptions = {}
+    for url in image_candidates(story, fetch, descriptions=descriptions):
         if outside_coin_art(url, descriptions.get(url, '')) or excluded_publisher(url) or placeholder_url(url):
             attempts.append({'url':url,'accepted':False,'reason':'비지정 코인 또는 금지 이미지'})
             continue

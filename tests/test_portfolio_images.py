@@ -76,3 +76,28 @@ class ImageAssetTests(TestCase):
         self.assertTrue(images.outside_coin_art('https://img.example/31.png', 'Sui coin'))
         self.assertFalse(images.outside_coin_art('https://img.example/solarium.jpg'))
         self.assertFalse(images.outside_coin_art('https://img.example/office.jpg', '은행이 솔라나를 지원'))
+
+    def test_fresh_page_descriptions_checked_before_fetching_the_photo(self):
+        url = 'https://news.example/report'
+        page = ('<article><img src="/1.jpg" alt="ETH / SOL logos">'
+                '<img src="/2.jpg" alt="라이도 로고">'
+                '<img src="/3.jpg" alt="Solana stablecoin payment report"></article>')
+        downloaded = []
+        def fetch(address, *_):
+            if address == url:
+                return page.encode()
+            downloaded.append(address)
+            return photo('white')
+        review = Mock(return_value=(True, '달러 자료사진'))
+        pic, rejected = images.select_image({'url':url}, '', None, None, fetch=fetch, review=review)
+        self.assertEqual(pic.source_url, 'https://news.example/3.jpg')
+        self.assertEqual(downloaded, [pic.source_url])
+        self.assertEqual([r['accepted'] for r in rejected], [False, False, True])
+        review.assert_called_once()
+
+    def test_only_network_context_does_not_label_a_neutral_photo(self):
+        self.assertFalse(images.outside_coin_art('https://img.example/solana-stablecoins.jpg'))
+        self.assertFalse(images.outside_coin_art('https://img.example/office.jpg', '솔라나 스테이블코인 송금액'))
+        self.assertTrue(images.outside_coin_art('https://img.example/office.jpg', 'SOL'))
+        self.assertTrue(images.outside_coin_art('https://img.example/solana-token.jpg'))
+        self.assertTrue(images.outside_coin_art('https://img.example/a.jpg', '라이도 코인'))

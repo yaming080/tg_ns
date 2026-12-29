@@ -40,6 +40,7 @@ from news_quality import precise_event_tokens
 from news_coverage import coverage_scope, coverage_intake_reason, source_packet, GUIDANCE as COVERAGE_GUIDANCE, POLICY as COVERAGE_POLICY
 from news_portfolio_policy import adverse_portfolio_reason, GUIDANCE as PORTFOLIO_GUIDANCE, POLICY as PORTFOLIO_POLICY
 from news_asset_scope import outside_project_reason, GUIDANCE as ASSET_SCOPE_GUIDANCE, POLICY as ASSET_SCOPE_POLICY
+from news_asset_scope import OUTSIDE_PROJECTS
 from news_nov2_scope import guidance as nov2_guidance
 from news_nov7_scope import guidance as nov7_guidance
 from news_nov8_scope import guidance as nov8_guidance
@@ -1591,8 +1592,16 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         _matches(raw, EVENT_ATTENDANCE_PATTERNS) and not institutional_scope_reason(story)
     ):
         return True, "행사 참석·연사 홍보"
+    event_kind = primary_policy_event(story)
+    wallet_text = raw
+    if event_kind == events.updates.confirmed.DIVIDEND:
+        # Secondary payout allocation is not the news. Still check the full
+        # headline, other movements, and any inferred holder in the caption.
+        wallet_text = re.sub(r'\bwallet linked to (?:the |a )?market maker (?:collected|received)'
+                             r' (?:nearly |about |over )?[\d.]+% of the (?:payout|dividend)\b',
+                             'payout detail', raw, flags=re.I)
     if _matches(title, UNVERIFIED_WALLET_ATTRIBUTION_PATTERNS) or (
-        _matches(raw, UNVERIFIED_WALLET_ATTRIBUTION_PATTERNS) and not official_oversight_context(story)
+        _matches(wallet_text, UNVERIFIED_WALLET_ATTRIBUTION_PATTERNS) and not official_oversight_context(story)
         # A related wallet can be background to a confirmed freeze. The source
         # gate above still requires the freeze, actors, amount and attribution.
         and events.scope(title) != events.industry.FREEZE
@@ -1602,6 +1611,14 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # is reviewed in context by the source gate instead of blocking the quote.
     research = institutional_research_scope_reason(story)
     price_text = raw
+    if event_kind == events.updates.confirmed.FRAUD:
+        # A security firm's analysis of software is not chart analysis.
+        price_text = title + '\n' + re.sub(
+            r'\btechnical analysis(?= (?:found|showed|revealed|of)\b[^.!?\n]{0,100}\b'
+            r'(?:document|browser|malware|software|app|link|phishing)\b)',
+            'security analysis', raw, flags=re.I)
+    if korea.monthly_lending_stats(title) and korea.scope(title) == korea.BANK_DATA:
+        price_text = korea.lending_background(title, raw)
     if primary_policy_event(story) == events.finance.TAX:
         # The tax base 'capital gains' can otherwise match two market filters
         # when 'shares' appears nearby. Keep price moves and all non-market checks.
@@ -1622,6 +1639,8 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         # Foreign exchange holdings are not holdings on a crypto exchange.
         metric_text = re.sub(r'\bforeign[ -]exchange(?=\s+(?:holdings?|reserves?|balances?)\b)',
                              'FX', metric_text, flags=re.I)
+        metric_text = re.sub(r'\bin exchange for (?:contributing|allocating|sharing)\b',
+                             'in return for contributing', metric_text, flags=re.I)
     if institution.scope(title) == institution.BOND:
         # A government debt plan may give background on foreign bond flows.
         metric_text = re.sub(r'(?:국고채|국채)[^.\n]{0,70}순유입', '국고채 외국인 투자', raw)
@@ -3006,8 +3025,16 @@ def _first_surface_match(text: str, spec: EntitySpec):
     return min(matches, key=lambda item: (item[0], item[1])) if matches else None
 
 
-def _secondary_network_tag(spec: EntitySpec, summary: str, story: dict) -> bool:
+_ROUTE_LABEL = re.compile('|'.join(f'(?:{symbol}|{names})' for symbol, names in OUTSIDE_PROJECTS), re.I)
+_ROUTE_TAG = re.compile(r'#(?:' + _ROUTE_LABEL.pattern + r')(?![a-z0-9_])', re.I)
+
+
+def _secondary_network_tag(spec: EntitySpec, summary: str, story: dict, event_kind='') -> bool:
     """Keep incidental non-portfolio networks in prose, without promoting their ticker."""
+    activity = events.updates.confirmed
+    if event_kind in (activity.TRANSFERS, activity.DIVIDEND):
+        if _ROUTE_LABEL.fullmatch(spec.label) or _ROUTE_TAG.fullmatch(spec.footer):
+            return True
     if spec.label != "솔라나" and spec.footer != "#SOL":
         return False
     title = str(story.get("title", "") or "")
@@ -3075,7 +3102,7 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
             continue
         if spec.label in seen:
             continue
-        if _secondary_network_tag(spec, summary, story):
+        if _secondary_network_tag(spec, summary, story, event_kind):
             continue
         if spec.label == "드리프트" and not re.search(
             r'드리프트|\bDrift\s+(?:Foundation|Protocol|Labs)\b|'
@@ -3218,6 +3245,8 @@ def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec
     for surface in ("비트코인", "BTC", "Bitcoin", *PLAIN_ROLES):
         tagged = re.sub(_hashed_surface_pattern(surface), lambda m: m.group(0)[1:], tagged, flags=re.I)
     kind = primary_policy_event(story)
+    if kind in (events.updates.confirmed.TRANSFERS, events.updates.confirmed.DIVIDEND):
+        tagged = _ROUTE_TAG.sub(lambda match: match.group()[1:], tagged)
     limit = min(6, MAX_INLINE_TAGS) if kind in events.finance.NOTES or kind in events.updates.NOTES else MAX_INLINE_TAGS
     for spec in _candidate_specs(tagged, story):
         if len(selected) >= limit:
@@ -3561,9 +3590,9 @@ def build_message(story: dict) -> str:
         _log(f"[요약거부 스킵] {story.get('title', '')}")
         return ""
 
-    if kind == events.industry.FREEZE and _matches(
+    if kind in (events.industry.FREEZE, events.updates.confirmed.DIVIDEND) and _matches(
             summary, UNVERIFIED_WALLET_ATTRIBUTION_PATTERNS):
-        story['_preparation_reason'] = '자금 동결 기사에 미확인 지갑 귀속 포함'
+        story['_preparation_reason'] = '동결 또는 지급 기사에 미확인 지갑 귀속 포함'
         return ""
     summary, selected = _inject_inline_tags(summary, story)
     summary = fix_hashtag_particles(summary)
