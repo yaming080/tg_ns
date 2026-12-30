@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair23]
+        options: [pair24]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,27 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 45,
-              "body": "#게이트재팬, #일본 #금융청 심사를 통과해 현지 거주자 대상 #암호화폐 거래 서비스 출시를 준비 중이라고 블록비츠가 보도\n\n• 게이트그룹은 2024년 12월 일본 거래소 운영사 코인마스터를 인수한 뒤 회사 이름을 게이트재팬으로 변경",
-              "tags": "#GateJapan #FSA",
-              "title": "게이트, 日 금융청 승인 획득…현지 거래소 인수 2년만",
-              "url": "https://bloomingbit.io/feed/news/127669",
-              "photo": "https://media.bloomingbit.io/news/0cb6a861-8340-4811-892a-a7b5914c32f3.webp",
-              "sha": "374d6fe36a5d0865649e67421a36f033b6cb98df73f1417f7da22ebf37e693fd",
-              "pub": "2026-12-30T11:39:42+04:00",
+              "id": 47,
+              "body": "#스카이브릿지캐피털 의 #앤서니스카라무치, 비트코인을 폰지 사기에 비유한 #나심탈레브 의 영상 속 주장에 반박\n\n• 스카라무치는 12월 29일 글에서 폰지 사기에는 수익을 약속하고 신규 투자금으로 기존 투자자에게 돈을 주는 운영자가 필요하다며, 비트코인은 수익을 약속하지 않는다고 설명",
+              "tags": "#AnthonyScaramucci #NassimTaleb",
+              "title": "Scaramucci Rebukes Taleb: Bitcoin Is Not a Ponzi",
+              "url": "https://u.today/scaramucci-rebukes-taleb-bitcoin-is-not-a-ponzi",
+              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/Screenshot%20at%20Dec%2016%2022-23-09_0.png",
+              "sha": "28cf8c779b54e898ab4c35b79d3f18c1aec2f7f10f0d92b54f252e197e88246c",
+              "pub": "2026-12-29T18:51:20+00:00",
               "topic": [
-                "게이트|Gate\\b|GateJapan",
-                "일본|Japan|금융청|FSA",
-                "심사|승인|허가|본격화|인가|통과|approved|launch"
-              ]
-            },
-            {
-              "id": 46,
-              "body": "#미국 의 #쿠바 공습 이후 #LNG 운반선 2척이 플로리다 해협 대신 유카탄 해협으로 우회\n\n• 플로리다 해협은 미국 멕시코만 연안에서 유럽으로 액화천연가스를 운송하는 최단 항로",
-              "tags": "#UnitedStates #Cuba",
-              "title": "호르무즈 이어 플로리다 해협도 긴장⋯美 에너지 수출길 흔들 [美 쿠바 공격 경제 파장]",
-              "url": "https://www.etoday.co.kr/news/view/2666976",
-              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261230165703_2441335_439_463.jpg",
-              "sha": "e79c8bef2af68f62cf506845abe8d452013d432a153d12cb0e5beab0e01fa65a",
-              "pub": "2026-12-30T16:58:00+09:00",
-              "topic": [
-                "LNG|가스\\s*운반선|액화천연가스|가스선|유조선",
-                "쿠바|플로리다|유카탄|Cuba|Florida|Yucatan",
-                "우회|항로\\s*변경|경로.{0,30}변경|rerout|divert"
+                "스카라무치|스카라마치|Scaramucci",
+                "폰지|ponzi|탈레브|Taleb",
+                "비트코인|bitcoin|BTC\\b"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T22:11:28.930949+00:00').timestamp()
+          EARLIEST = datetime.fromisoformat('2026-12-30T22:12:17.078635+00:00').timestamp()
           FLOOR = 168842
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T22:23:28.930949+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T22:24:17.078635+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +157,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[45, 46]
-              assert group=='pair23'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[47]
+              assert group=='pair24'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
