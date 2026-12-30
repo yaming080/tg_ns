@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair22]
+        options: [pair23]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,43 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 43,
-              "body": "#미국 연방법원, #상품선물거래위원회 가 내린 개별주식 #무기한선물 승인의 효력을 최종 판결 전까지 잠정 정지\n\n• #코인베이스, #칼시, 비트노미얼이 상장한 개별주식 무기한선물 상품이 대상",
-              "tags": "#CFTC #Coinbase #Kalshi #Bitnomial",
-              "title": "CFTC Overstepped in Approving Stock Perps, Judge Rules, Halting Kalshi and Coinbase Bets",
-              "url": "https://decrypt.co/385762/cftc-overstepped-approving-stock-perps-kalshi-coinbase",
-              "photo": "https://wp.decrypt.co/wp-content/uploads/2025/05/Judge-decrypt-style-2-gID_7.png",
-              "sha": "64b385ff9f3f9829895c10a5f6733a1f9d9289a1f19782dcf2754b2fa2e45c5e",
-              "pub": "2026-12-29T20:08:10+00:00",
+              "id": 45,
+              "body": "#게이트재팬, #일본 #금융청 심사를 통과해 현지 거주자 대상 #암호화폐 거래 서비스 출시를 준비 중이라고 블록비츠가 보도\n\n• 게이트그룹은 2024년 12월 일본 거래소 운영사 코인마스터를 인수한 뒤 회사 이름을 게이트재팬으로 변경",
+              "tags": "#GateJapan #FSA",
+              "title": "게이트, 日 금융청 승인 획득…현지 거래소 인수 2년만",
+              "url": "https://bloomingbit.io/feed/news/127669",
+              "photo": "https://media.bloomingbit.io/news/0cb6a861-8340-4811-892a-a7b5914c32f3.webp",
+              "sha": "374d6fe36a5d0865649e67421a36f033b6cb98df73f1417f7da22ebf37e693fd",
+              "pub": "2026-12-30T11:39:42+04:00",
               "topic": [
-                "법원|판사|court|judge",
-                "주식|stock|개별주|주가",
-                "무기한|perp",
-                "금지|정지|중단|제동|보류|bar|stay|block|halt|freez"
+                "게이트|Gate\\b|GateJapan",
+                "일본|Japan|금융청|FSA",
+                "심사|승인|허가|본격화|인가|통과|approved|launch"
               ]
             },
             {
-              "id": 44,
-              "body": "#산업은행, 2027년 1월 4일 총 6조 원 규모의 정책금융 대출상품 2종 출시 계획\n\n• #반도체, #AI 데이터센터, 피지컬 AI 관련 기업과 공급망에 4조 원, 지역 특화산업에 2조 원 지원 예정",
-              "tags": "#KDB",
-              "title": "산은, '3대 메가프로젝트'에 4조원 지원…지역 특화산업에도 2조원",
-              "url": "https://www.newsis.com/view/NISX20261230_0003929982",
-              "photo": "https://img1.newsis.com/2026/12/17/NISI20261217_0002322896_web.jpg",
-              "sha": "714cde107f00d502c38651a8fcbacf35015c72ba8cdd046991893d78f55b2e23",
-              "pub": "2026-12-30T17:04:57+09:00",
+              "id": 46,
+              "body": "#미국 의 #쿠바 공습 이후 #LNG 운반선 2척이 플로리다 해협 대신 유카탄 해협으로 우회\n\n• 플로리다 해협은 미국 멕시코만 연안에서 유럽으로 액화천연가스를 운송하는 최단 항로",
+              "tags": "#UnitedStates #Cuba",
+              "title": "호르무즈 이어 플로리다 해협도 긴장⋯美 에너지 수출길 흔들 [美 쿠바 공격 경제 파장]",
+              "url": "https://www.etoday.co.kr/news/view/2666976",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261230165703_2441335_439_463.jpg",
+              "sha": "e79c8bef2af68f62cf506845abe8d452013d432a153d12cb0e5beab0e01fa65a",
+              "pub": "2026-12-30T16:58:00+09:00",
               "topic": [
-                "산업은행|산은|KDB",
-                "메가프로젝트|피지컬|특화산업|지역\\s*전략산업|특별자금",
-                "6조|4조|2조"
+                "LNG|가스\\s*운반선|액화천연가스|가스선|유조선",
+                "쿠바|플로리다|유카탄|Cuba|Florida|Yucatan",
+                "우회|항로\\s*변경|경로.{0,30}변경|rerout|divert"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T22:02:54.741528+00:00').timestamp()
-          FLOOR = 168840
+          EARLIEST = datetime.fromisoformat('2026-12-30T22:11:28.930949+00:00').timestamp()
+          FLOOR = 168842
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T22:14:54.741528+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T22:23:28.930949+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -173,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[43, 44]
-              assert group=='pair22'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[45, 46]
+              assert group=='pair23'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
