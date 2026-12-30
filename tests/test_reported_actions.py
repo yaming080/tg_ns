@@ -93,6 +93,24 @@ class ReportedActionsTests(TestCase):
                     self.assertTrue(quality.policy_event_intake_reason(dict(story, article_text=bad)))
                 self.assertTrue(quality.policy_event_intake_reason(dict(story, _source_kind='rss_description')))
 
+    def test_last_hour_at_rollout_boundary_is_still_limited(self):
+        edge = self.now - timedelta(minutes=4)
+        since = edge - events.verified.STARTUP
+        recent = (self.now - timedelta(minutes=6)).isoformat()
+        prior = (self.now - timedelta(minutes=61)).isoformat()
+        title, body = CASES[0][1:3]
+        story = self.article(title, body)
+        with patch.object(actions, 'ENABLED_AT', since):
+            for field in ('pub', 'page_published_at'):
+                fresh = dict(story, **{field: recent})
+                self.assertTrue(quality.limited_rollout(fresh))
+                self.assertFalse(quality.policy_event_intake_reason(fresh))
+                expired = dict(story, **{field: prior})
+                self.assertTrue(quality.policy_event_intake_reason(expired))
+                self.assertTrue(events.verified.startup_reason(fresh, self.now+timedelta(hours=1), since=since))
+            self.assertFalse(quality.limited_rollout(story))
+            self.assertTrue(quality.policy_event_intake_reason(dict(story, article_text='근거 없는 예측')))
+
     def test_team_and_syndicated_posts_not_just_same_urls(self):
         for kind, title, body, korean in CASES:
             with self.subTest(kind=kind):

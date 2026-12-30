@@ -11,6 +11,7 @@ import news_team_reports as reports
 ENABLED_AT = datetime(2026, 12, 27, 16, 45, tzinfo=timezone.utc)
 STARTUP = timedelta(days=1)
 FRESH = timedelta(hours=2)
+POLL_INTERVAL = timedelta(hours=1)
 MONEY = '중앙은행의 디지털화폐·예금토큰·지급결제 계획'
 EXEC = '주요 거래소 경영진의 이용자 정책 설명'
 SERVICE = '디지털자산 신규 기능·기술 실증'
@@ -227,8 +228,10 @@ def scope(title):
 
 def in_startup(story, *, since=None):
     since = since or ENABLED_AT
-    stamp = publication_time(story)
-    return bool(stamp and since < stamp <= since + STARTUP)
+    # Keep the limited slot if the page was published before the boundary
+    # but its feed entry arrived just after it.
+    return any(stamp and since < stamp <= since + STARTUP for stamp in (
+        publication_time(story), publication_time({'pub': story.get('page_published_at')})))
 
 
 def startup_reason(story, now=None, *, since=None):
@@ -241,7 +244,11 @@ def startup_reason(story, now=None, *, since=None):
         if stamp and stamp > now + timedelta(minutes=5):
             return '신규 심사 유형 발행 시각이 미래임'
         if stamp and since < stamp <= since + STARTUP:
-            if now - stamp > FRESH or now > since + STARTUP:
+            # Crossing the rollout boundary during an hourly run must not
+            # discard a story that just appeared. Measure the last interval
+            # from the original publication, never from the end of rollout.
+            age_limit = min(FRESH, POLL_INTERVAL) if now > since + STARTUP else FRESH
+            if now - stamp > age_limit:
                 return '신규 심사 유형 초기 보류분 재발송 방지'
     return ''
 
