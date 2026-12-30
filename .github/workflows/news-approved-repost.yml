@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair21]
+        options: [pair22]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,43 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 41,
-              "body": "#이더리움, 2027년 1월 7일 #메인넷 업그레이드로 #검증자 가 서로 모순되는 투표를 하면 받는 자동 제재를 일시 중단할 예정\n\n• 이더리움 재단은 #AI 기술의 발전으로 다수의 검증자가 부당하게 제재받을 위험에 대비한 조치라고 설명\n\n• 서로 충돌하는 블록을 제안한 검증자에 대한 제재는 유지",
-              "tags": "#Ethereum #ETH",
-              "title": "Ethereum to pause attester slashing amid AI security concerns",
-              "url": "https://cointelegraph.com/news/ethereum-to-pause-attester-slashing-over-ai-security-concerns",
-              "photo": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1JD3S67F699BG74Y3M3A63/hi-key-ethereum-eips-to-watch.png",
-              "sha": "2710dc235d207239caab309968244fc565d9ab4dee250d64b9b84beabb034cb4",
-              "pub": "2026-12-29T20:35:54+00:00",
+              "id": 43,
+              "body": "#미국 연방법원, #상품선물거래위원회 가 내린 개별주식 #무기한선물 승인의 효력을 최종 판결 전까지 잠정 정지\n\n• #코인베이스, #칼시, 비트노미얼이 상장한 개별주식 무기한선물 상품이 대상",
+              "tags": "#CFTC #Coinbase #Kalshi #Bitnomial",
+              "title": "CFTC Overstepped in Approving Stock Perps, Judge Rules, Halting Kalshi and Coinbase Bets",
+              "url": "https://decrypt.co/385762/cftc-overstepped-approving-stock-perps-kalshi-coinbase",
+              "photo": "https://cdn.decrypt.co/resize/1024/height/512/wp-content/uploads/2025/05/Judge-decrypt-style-2-gID_7.png",
+              "sha": "0e41f0ad18ae2fc8c8284ce8fa195df54eda5f2bb7908d85652aad7aee3f67e3",
+              "pub": "2026-12-29T20:08:10+00:00",
               "topic": [
-                "이더리움|에테리움|Ethereum|ETH\\b",
-                "슬래싱|슬래시|벌칙|제재|slashing|상충\\s*투표",
-                "중단|유예|비활성|해제|일시|정지|pause|disable|suspend"
+                "법원|판사|court|judge",
+                "주식|stock|개별주|주가",
+                "무기한|perp",
+                "금지|정지|중단|제동|보류|bar|stay|block|halt|freez"
               ]
             },
             {
-              "id": 42,
-              "body": "#인도 델리 경찰, 암호화폐를 이용한 #자금세탁 혐의로 23명 체포\n\n• 경찰은 사이버 사기 피해금이 #USDT 로 바뀌어 해외로 송금됐는지 수사 중\n\n• 수사 과정에서 추적한 거래 규모는 약 8억 5천만 달러로, 실제 피해액은 확정되지 않음",
-              "tags": "#India",
-              "title": "Delhi Police arrest 23 after uncovering suspected $850M USDT laundering network",
-              "url": "https://crypto.news/delhi-police-850m-usdt-money-laundering-crackdown/",
-              "photo": "https://media.crypto.news/2023/12/crypto-news-policeman-option02.webp",
-              "sha": "3a58452a1bf5e93c941ff5126b824d8b02ed6f2eb9f814db7ee30b9030a73b2f",
-              "pub": "2026-12-30T09:27:30+00:00",
+              "id": 44,
+              "body": "#산업은행, 2027년 1월 4일 총 6조 원 규모의 정책금융 대출상품 2종 출시 계획\n\n• #반도체, #AI 데이터센터, 피지컬 AI 관련 기업과 공급망에 4조 원, 지역 특화산업에 2조 원 지원 예정",
+              "tags": "#KDB",
+              "title": "산은, '3대 메가프로젝트'에 4조원 지원…지역 특화산업에도 2조원",
+              "url": "https://www.newsis.com/view/NISX20261230_0003929982",
+              "photo": "https://img1.newsis.com/2026/12/17/NISI20261217_0002322896_web.jpg",
+              "sha": "714cde107f00d502c38651a8fcbacf35015c72ba8cdd046991893d78f55b2e23",
+              "pub": "2026-12-30T17:04:57+09:00",
               "topic": [
-                "인도|델리|Delhi|India",
-                "자금\\s*세탁|money laundering|사기",
-                "23명|23\\s*(people|suspects)|8억\\s*5|850\\s*(million|M)|테더|USDT"
+                "산업은행|산은|KDB",
+                "메가프로젝트|피지컬|특화산업|지역\\s*전략산업|특별자금",
+                "6조|4조|2조"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T21:30:19.839000+00:00').timestamp()
-          FLOOR = 168838
+          EARLIEST = datetime.fromisoformat('2026-12-30T22:00:34.301000+00:00').timestamp()
+          FLOOR = 168840
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T21:42:19.839000+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T22:12:34.301000+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +173,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[41, 42]
-              assert group=='pair21'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[43, 44]
+              assert group=='pair22'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
