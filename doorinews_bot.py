@@ -2799,11 +2799,10 @@ def filter_final_tags(tags: list[str]) -> list[str]:
 def fetch_article_text(url: str, metadata=None) -> str:
     if metadata is not None:
         metadata.pop('_article_images', None)
-    try:
-        html_text = http_get(url, timeout=10)
-    except Exception as exc:
-        if metadata is not None:
-            metadata['_source_fetch_error'] = type(exc).__name__
+        metadata.pop('_source_fetch_error', None)
+    from news_source_cleanup import fetch_source_page
+    html_text = fetch_source_page(url, metadata, http_get)
+    if not html_text:
         return ""
 
     from news_source_cleanup import extract_article_text, page_publication_date, publisher_promotion

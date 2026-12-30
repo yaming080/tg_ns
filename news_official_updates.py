@@ -151,6 +151,8 @@ def scope(title):
     # suffix. Other categories retain the original speculative-title check.
     specific = coverage.scope(title)
     checked = coverage.markets.without_market_name(title) if specific == coverage.markets.POSITION else title
+    if specific == coverage.disclosures.FX:
+        return specific  # the measured portion is independently checked in the article
     if NOISE.search(checked):
         return specific if specific == coverage.NOTICE else ''
     specific = confirmed.scope(title) or specific

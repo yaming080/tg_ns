@@ -2,6 +2,36 @@
 from html.parser import HTMLParser
 import json
 import re
+import time
+import urllib.error
+
+
+def _article_retry_delay(exc):
+    # Retry only transient failures, never access denials or a publisher's
+    # request to back off longer than this short run can accommodate.
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code not in (408, 502, 503, 504):
+            return None
+        after = (exc.headers or {}).get('Retry-After', '1').strip()
+        return max(1, int(after)) if after in ('0', '1', '2') else None
+    cause = getattr(exc, 'reason', exc)
+    return 1 if isinstance(cause, (TimeoutError, ConnectionResetError, ConnectionAbortedError)) else None
+
+
+def fetch_source_page(url, metadata, fetch, sleep=time.sleep):
+    for attempt in range(2):
+        try:
+            return fetch(url, timeout=10)
+        except Exception as exc:
+            from news_verified_coverage import scope
+            delay = _article_retry_delay(exc)
+            if not attempt and delay and scope((metadata or {}).get('title') or ''):
+                sleep(delay)
+                continue
+            if metadata is not None:
+                code = f' {exc.code}' if isinstance(exc, urllib.error.HTTPError) else ''
+                metadata['_source_fetch_error'] = type(exc).__name__ + code
+            return ""
 
 
 def publisher_promotion(source, url):

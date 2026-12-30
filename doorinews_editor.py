@@ -523,6 +523,7 @@ _coverage_entities.update({
         ('뱅가드', 'Vanguard'), ('비스톡스', 'bStocks'), ('엑스스톡스', 'xStocks'),
         ('토큰터미널', 'Token Terminal'), ('아르테미스', 'Artemis'), ('비트겟월렛', 'Bitget Wallet'),
         ('유엔', 'UN'), ('인민은행', 'PBOC'),
+        ('스탠퍼드대', 'Stanford'), ('블룸버그', 'Bloomberg'),
     )
 })
 for _kind in events.updates.coverage.NOTES:
@@ -1652,6 +1653,10 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     chart_text = events.public.market_check_text(primary_policy_event(story), story.get('article_text'), chart_text)
     if primary_policy_event(story) == events.finance.FX:
         chart_text = events.finance.swap_background(title, chart_text)
+    if event_kind == events.updates.coverage.disclosures.FX:
+        # Ignore rate speculation in background paragraphs only. The reviewed
+        # copy must contain the reported index, period and matching movement.
+        chart_text = title
     if events.scope(title) == reports.REACTION:
         # The quote can cite a moving average in passing. A trend headline,
         # other excluded metrics and chart-driven briefs stay subject to review.
