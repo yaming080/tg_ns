@@ -34,7 +34,7 @@ GOV = r'부처|당국|관계\s*기관|감독기관|정부\s*기관|재무부|중
 DEAL = r'협약|양해각서|공조\s*협정|\b(?:agreement|MoU|memorandum|pact)\b'
 SUPERVISION = r'감독|공동\s*관리|규제|oversight|regulat\w+|supervis\w+'
 SIGN = r'체결|서명|합의했|\b(?:sign(?:s|ed)?|formaliz\w+|entered into)\b'
-ANTITRUST = r'공정위|공정거래위원회|\b(?:KFTC|Korea(?:n)? Fair Trade Commission)\b'
+ANTITRUST = r"공정위|공정거래위원회|\b(?:KFTC|Korea(?:n|['’]s)? Fair Trade Commission)\b"
 KOREA = ANTITRUST + r'|한국|South Korea'
 COMBINE = r'기업\s*결합|결합|합병|인수|주식\s*교환|merger|acquir\w*|acquisition|takeover|share swap|\bbid\b'
 REJECT = r'불허|금지|승인\s*거부|\b(?:block(?:s|ed)?|prohibi\w+|reject(?:s|ed)?|bars?|barred)\b'
@@ -129,8 +129,14 @@ def caption_reason(kind, title, body, text):
                 not _all(text, ANTITRUST, COMBINE, REJECT) or re.search(r'파산|폐쇄|영업\s*정지|수혜|붕괴|청산', text)):
             return '기업결합 금지와 영업 중단 구분 필요'
     elif kind == PACT:
+        # A signed supervisory agreement may include a separate, explicitly
+        # future service target. Never turn this into a licence or actual launch.
+        stage = text
+        if _all(body, r'계획|목표|준비|plans? to|prepares? to|aims? to|targets?', r'출시|개시|launch'):
+            stage = re.sub(r'인가받은\s*사업자(?:의)?', '대상 사업자', stage)
+            stage = re.sub(r'(?:서비스|거래)\s*(?:개시|출시)를?\s*목표로', '서비스 목표로', stage)
         if (names(COUNTRIES, text) != {value[1]} or not _all(text, CRYPTO, GOV, DEAL, SIGN, SUPERVISION)
-                or re.search(r'면허|인가|승인|개장|개시|출시|확정', text)):
+                or re.search(r'면허|인가|승인|개장|개시|출시|확정', stage)):
             return '기관 간 감독 협약과 면허·거래 개시 구분 필요'
     elif kind == REPORT:
         if (names(COUNTRIES, text) != {value[1]} or age(text) != value[2]

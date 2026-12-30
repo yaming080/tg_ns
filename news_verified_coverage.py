@@ -12,7 +12,9 @@ import news_market_rules as markets
 import news_financial_disclosures as disclosures
 import news_bank_events as banking
 import news_exchange_oversight as oversight
+import news_reported_actions as actions
 
+from news_coverage import coverage_scope
 from news_dec26_scope import _all
 from news_industry_evidence import _amounts
 from news_world_policy import PARTIES
@@ -30,6 +32,7 @@ TALKS = '분쟁 당사국 정상의 직접 협상 발언'
 RELIEF = '정부의 대출이자 지원 또는 금융규제 기한 변경'
 TRADE = '정부가 발표한 월간 상품무역수지'
 NOTES = {
+    **actions.NOTES,
     **markets.NOTES,
     **disclosures.NOTES,
     **banking.NOTES,
@@ -46,6 +49,7 @@ NOTES = {
     TRADE: '통계기관, 해당 월, 상품수지 흑자·적자와 금액을 명시한다. 잠정·수정 여부 및 서비스 포함 여부를 구분한다. 근거 없는 역대 최대 표현은 생략한다.',
 }
 TOPICS = {
+    **actions.TOPICS,
     **markets.TOPICS,
     **disclosures.TOPICS,
     **banking.TOPICS,
@@ -182,6 +186,11 @@ def scope(title):
             return market
     if re.search(NOISE, title, re.I):
         return ''
+    action = actions.scope(title, NETWORK)
+    # Keep prior public-interest reporting on its original route (including
+    # international multi-agency investigations) at both intake and editing.
+    if action and not coverage_scope({'title': title}):
+        return action
     if (_key(VENUE, title) and _all(title, SECURITIES, SCHEDULE, r'\d|분배|배당|distribution|snapshot')
             and not re.search(r'상장|매수|수익률|검토|buy now|giveaway|airdrop|rumou?r|\b(?:could|might|may)\b', title, re.I)):
         return NOTICE
@@ -323,6 +332,8 @@ def _month(text):
 
 
 def evidence_reason(kind, title, body, period_conflict):
+    if kind in actions.NOTES:
+        return actions.evidence_reason(kind, title, body, _parts(title, body), NETWORK)
     if kind in oversight.NOTES:
         return oversight.evidence_reason(kind, title, body, _parts(title, body))
     if kind == NOTICE and not _all(body, r'스냅샷|잔액|snapshot|check[s]? balances', r'배당|분배|dividend|distribution'):
@@ -334,6 +345,8 @@ def evidence_reason(kind, title, body, period_conflict):
 
 
 def caption_reason(kind, title, body, text):
+    if kind in actions.NOTES:
+        return actions.caption_reason(kind, title, body, text, NETWORK)
     if kind in oversight.NOTES:
         return oversight.caption_reason(kind, title, body, text)
     if kind in banking.NOTES:
@@ -387,7 +400,8 @@ def announcement(title, summary='', year=None):
         return None
     lead = title.replace('#', '')
     text = lead + ' ' + summary.replace('#', '')
-    policy = (oversight.key(lead) or banking.announcement(lead, summary)
+    policy = (oversight.key(lead) or actions.announcement(lead, text, NETWORK)
+              or banking.announcement(lead, summary)
               or disclosures.announcement(lead, text, year) or markets.announcement(lead, text))
     if policy:
         return policy

@@ -32,7 +32,8 @@ POWER = r'규제\s*(?:권|관할)|관할권|감독\s*권|jurisdiction|regulatory
 CLAIM = r'입장|강조|주장|추진|총력|확보에|나섰|밝혔|assert\w*|argu\w*|claim\w*|seek\w*'
 COURT = r'법원|판사|\b(?:court|judge)\b'
 PRODUCT = r'(?:(?:개별|단일)\s*)?주식\s*무기한\s*선물|\bstock[ -]perp(?:s|etuals?)?\b'
-HALT = r'효력(?:을|이)?\s*(?:(?:일시|잠정|임시)\s*)?정지|잠정\s*중단|일시\s*중단|\b(?:halt(?:s|ed|ing)?|stay(?:s|ed|ing)?|froze|freez\w+|block(?:s|ed)?)\b'
+HALT = (r'효력(?:을|이)?\s*(?:최종\s*(?:판결|판단)\s*(?:전)?까지\s*)?(?:(?:일시|잠정|임시)\s*)?정지|'
+        r'잠정\s*중단|일시\s*중단|\b(?:halt(?:s|ed|ing)?|stay(?:s|ed|ing)?|froze|freez\w+|block(?:s|ed)?)\b')
 APPROVAL = r'승인|인가|approv\w+'
 VENUES = {'coinbase': r'코인베이스|\bCoinbase\b', 'kalshi': r'칼시|\bKalshi\b', 'bitnomial': r'비트노미얼|\bBitnomial\b'}
 LATER = (r'철회|기각|항소|번복|법안\s*통과|제정\s*완료|발의했|재개|정지\s*해제|승소|패소|'
@@ -75,7 +76,14 @@ def supports(kind, title, line, passage):
                 and _all(passage, r'독점|전속|배타|exclusive', r'성명|인터뷰|발언|밝혔|강조|입장|statement|said|interview')
                 and not re.search(r'전직|전\s*위원장|former', passage, re.I))
     if kind == STAY:
-        return (_all(line, COURT, HALT, PRODUCT, CFTC, APPROVAL)
+        # A ruling can call the product "the contracts" on first reference
+        # and identify those contracts in an adjacent sentence.
+        identified = re.search(PRODUCT, line, re.I) or (
+            re.search(r'\b(?:the|those|these) (?:contracts|products)\b|해당\s*(?:상품|계약)', line, re.I)
+            and re.search(PRODUCT, passage, re.I)
+            and not re.search(r'비트코인|암호화폐|다른\s*계약|\b(?:crypto|bitcoin|different|unrelated)\b',
+                              passage, re.I))
+        return (_all(line, COURT, HALT, CFTC, APPROVAL) and identified
                 and _names(VENUES, passage) and _names(VENUES, title) <= _names(VENUES, passage)
                 and not re.search(LATER+r'|청구|요청|filed for|sought|seeks?|asked', line, re.I))
     return False

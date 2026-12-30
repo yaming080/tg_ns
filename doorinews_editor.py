@@ -13,6 +13,7 @@ import news_dec25_scope as overnight
 import news_korea_economy as korea
 import news_dec26_scope as institution
 import news_policy_events as events
+import news_reported_actions as actions
 import news_team_reports as reports
 from news_quality import policy_event_intake_reason, primary_policy_event
 from news_quality import overnight_intake_reason, korea_intake_reason, institution_intake_reason
@@ -465,6 +466,8 @@ REPORT_PERSON_SPECS = tuple(
     for name, aliases in reports.PEOPLE.items()
 )
 REPORT_CAPTION_SPECS = {
+    actions.REBUTTAL: REPORT_PERSON_SPECS,
+    actions.ARREST: (EntitySpec('topic', '자금세탁', ('자금세탁', '자금 세탁'), priority=18),),
     reports.WALLET: (
         EntitySpec('org', '탠젬', ('Tangem', '탠젬', '탱젬'), '#Tangem', 15),
         EntitySpec('topic', '양자내성암호', ('양자내성암호', '양자 내성 암호', '양자내성 암호'), priority=21),
@@ -532,7 +535,9 @@ _coverage_entities.update({
 for _kind in events.updates.coverage.NOTES:
     VERIFIED_CAPTION_SPECS[_kind] = tuple(
         _coverage_entities.get(spec.label, spec) for spec in VERIFIED_CAPTION_SPECS[_kind])
-for _kind in (events.public.USAGE, events.updates.FUNDS, events.updates.coverage.ASSETS):
+LEDGER_TOPICS = (events.public.USAGE, events.updates.FUNDS, events.updates.coverage.ASSETS,
+                 actions.BENCHMARK, actions.VALIDATION)
+for _kind in LEDGER_TOPICS:
     VERIFIED_CAPTION_SPECS[_kind] = (
         EntitySpec('network', 'XRP레저', ('XRP 레저', 'XRP레저', 'XRPL', 'XRP Ledger'), '#XRPL', 12),
     ) + VERIFIED_CAPTION_SPECS[_kind]
@@ -1648,6 +1653,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         # when 'shares' appears nearby. Keep price moves and all non-market checks.
         price_text = re.sub(r'\bcapital[ -]gains\b(?!\s*[+-]?\d)', 'taxable profit', raw, flags=re.I)
     market_text = title if attributed_view_scope_reason(title) or research else price_text
+    market_text = actions.market_context(event_kind, market_text)
     if event_kind == events.updates.coverage.ASSETS:
         # The holder count of RWA certificates is not a whale purchase.
         market_text = re.sub(r'\bwallets hold (?=tokeni[sz]ed (?:real.world )?assets?\b)',
@@ -3084,6 +3090,10 @@ def _first_surface_match(text: str, spec: EntitySpec):
                 continue  # A suffix such as 애자일에너지X is not the social platform.
             if surface == "인도" and _non_geographic_india(text, match):
                 continue
+            if surface == '멕시코' and re.match(r'만(?:에서|으로|의|에|을|과|은|이|[ ,.]|$)', text[match.end():]):
+                # In maritime coverage the Gulf is a location, not the country.
+                if re.search(r'해협|원유|연안|해역|항로|유조선|해상|시추|항만|해저', text):
+                    continue
             if surface == "선물" and not (
                 re.search(r"(?:무기한|주식|지수|비트코인|통화|원자재|암호화폐)\s*$", text[:match.start()])
                 or re.match(r"\s*(?:거래|계약|상품|시장|포지션|증거금|ETF|상장|[0-9]+종)", text[match.end():])
@@ -3156,7 +3166,7 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     for spec in report_specs + ENTITY_SPECS + CAPTION_POLICY_SPECS + institutions + extra + reviewed_names + tuple(_dynamic_specs(raw)):
         if spec.label.upper() in PLAIN_ROLES:
             continue
-        if event_kind in (events.public.USAGE, events.updates.FUNDS, events.updates.coverage.ASSETS) and spec.label == 'XRP' and 'XRP레저' in compact_summary:
+        if event_kind in LEDGER_TOPICS and spec.label == 'XRP' and 'XRP레저' in compact_summary:
             continue
         if (event_kind in (events.updates.FUNDS, events.updates.coverage.ASSETS) and spec.label == 'RWA'
                 and 'RWA재단' in compact_summary and not re.search(r'\bRWA\b(?!\s*재단)', summary, re.I)):
@@ -3324,8 +3334,11 @@ def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec
     for spec in _candidate_specs(tagged, story):
         if len(selected) >= limit:
             break
-        tagged, replaced = _replace_surface_with_tag(tagged, spec)
+        candidate, replaced = _replace_surface_with_tag(tagged, spec)
         if replaced:
+            # A failed shorter alias can otherwise erase a previously
+            # selected compound whose last syllable looks like a particle.
+            tagged = candidate
             selected.append(spec)
 
     tagged = fix_hashtag_particles(tagged, (spec.label for spec in selected))
@@ -3646,7 +3659,7 @@ def build_message(story: dict) -> str:
         _log(f"[발언 검토 보류] {reason}")
         return ""
     # Only the name of the newly released product is exempt, never a price prediction.
-    checked_summary = summary
+    checked_summary = actions.uncertainty_check_text(kind, summary)
     if kind == events.verified.SERVICE:
         checked_summary = re.sub(events.verified.PREDICTION, '거래서비스', summary, flags=re.I)
     if kind == events.finance.POLICY:
@@ -3660,6 +3673,7 @@ def build_message(story: dict) -> str:
         and not institutional_research_scope_reason(story)
         and not coverage_scope(story)
         and feedback_scope_reason(story) != POLICY_STATEMENT_SCOPE):
+        story['_preparation_reason'] = '전송 전 예측·불확실 표현 제외'
         _log(f"[전송전 예측·불확실 표현 제외] {story.get('title', '')}")
         return ""
 
@@ -3673,7 +3687,9 @@ def build_message(story: dict) -> str:
         story['_preparation_reason'] = '동결 또는 지급 기사에 미확인 지갑 귀속 포함'
         return ""
     summary, selected = _inject_inline_tags(summary, story)
-    summary = fix_hashtag_particles(summary)
+    # Preserve the selected names in the last pass as well. Otherwise a
+    # compound place name ending in a particle (e.g. 멕시코만) can be split.
+    summary = fix_hashtag_particles(summary, (spec.label for spec in selected))
     if kind in VERIFIED_TOPICS and not selected:
         story['_preparation_reason'] = '주요 기관·인물·정책의 본문 태그 확인 필요'
         return ""
