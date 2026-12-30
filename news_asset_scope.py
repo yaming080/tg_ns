@@ -130,6 +130,13 @@ def outside_project_reason(story):
     """
     title = str(story.get('title', '') or '')
     lead = str(story.get('article_text') or story.get('desc') or '')
+    # Explicit ETF closures identify the underlying coins, not incidental
+    # payment networks. Reject mixed outside-coin funds before paid review.
+    if (re.search(r'(?<![A-Za-z])ETFs?(?![A-Za-z])|상장지수펀드', title, re.I)
+            and re.search(r'\b(?:clos(?:e[sd]?|ures?|ing)|liquidat\w*|shut\w*)\b|청산|상장폐지|운용\s*종료', title, re.I)):
+        outside = outside_coin_reason(title)
+        if outside:
+            return outside
     performance = outside_metric_reason(title, lead)
     if performance:
         return performance

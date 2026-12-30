@@ -184,4 +184,10 @@ class IndustryEvidenceTests(unittest.TestCase):
                     out = prepare_publication(self.full(title), editor.build_message, None, 'mock',
                                               selector=selector, event_review=lambda _: {'status': decision})
                     self.assertEqual(out['status'], 'held')
-                    self.assertEqual(selector.call_count, int(decision == 'new'))
+                    if title == OUTLOOK:
+                        # A Solana hashtag vetoes even an otherwise attributable
+                        # view before either paid comparison or image selection.
+                        self.assertIn('포트폴리오 외 SOL', out['reason'])
+                        selector.assert_not_called()
+                    else:
+                        self.assertEqual(selector.call_count, int(decision == 'new'))

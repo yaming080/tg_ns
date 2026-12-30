@@ -591,6 +591,7 @@ KOREA_CAPTION_SPECS = tuple(
     EntitySpec("topic", term, (term,), priority=18 if term in ("한국은행", "통계청", "금통위") else 26)
     for term in ("한국은행", "금통위", "한은", "통계청", "국가데이터처", "관세청", "국민연금", "기획재정부",
                  "기준금리", "소비자물가", "생산자물가", "GDP", "실업률", "고용률", "경상수지", "무역수지",
+                 "전산업생산", "산업생산", "소매판매", "설비투자", "취업자", "고용동향",
                  "외환보유액", "지급준비율", "가계대출", "DSR", "외환시장", "외국환거래법", "통안증권",
                  "은행연합회", "예금보험공사", "금융감독원", "금융위원회", "코픽스", "예금자보호",
                  "주택담보대출", "대출금리", "예금금리", "예대금리차", "연체율", "중도상환수수료", "정책금융")
@@ -1696,6 +1697,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # A corporate IPO report can cite competitors' share performance in its
     # background. Price-led headlines remain excluded; source review still runs.
     equity_text = title if crypto_ipo_scope_reason(story) or overnight_kind == overnight.STAKE else price_text
+    if event_kind == events.updates.coverage.markets.STAY:
+        # Retain price headlines, ignore background on the underlying share.
+        equity_text = title
     if _matches(equity_text, EQUITY_MARKET_PATTERNS):
         return True, "주식 주가·장중 변동성"
 
@@ -3560,6 +3564,9 @@ publish=true일 때 body_entities 배열에 요약 본문에 실제로 쓰인 �
 def _excluded_market_content(story, text):
     patterns = EXCLUDED_MARKET_CONTENT_PATTERNS
     kind = primary_policy_event(story)
+    if kind in events.updates.coverage.markets.NOTES:
+        # A proper exchange name is not evidence of options trading.
+        text = re.sub(r'시카고\s*옵션\s*거래소|Chicago Board Options Exchange', 'CBOE', text, flags=re.I)
     if kind in (events.world.RATE, events.updates.REQUEST) or (kind == events.insights.OUTLOOK
                                      and events.insights.accompanying_rates(story.get('title') or '', text)):
         patterns = tuple(p for p in patterns if p not in RATE_COMMENTARY_PATTERNS)
@@ -3614,6 +3621,8 @@ def build_message(story: dict) -> str:
     if kind == events.finance.POLICY:
         # Only the central bank's own inflation assessment, never a rate forecast.
         checked_summary = re.sub(r'(물가[^.!?\n]{0,55}?)(?:전망|내다[봤봐]|것으로\s*보)', r'\1판단', checked_summary)
+    if kind == events.updates.coverage.markets.POSITION:
+        checked_summary = events.updates.coverage.markets.without_market_name(summary)
     if (_summary_has_uncertain_claim(checked_summary)
         and kind not in (reports.REACTION, events.insights.OUTLOOK)
         and not attributed_view_scope_reason(str(story.get('title', '') or ''))

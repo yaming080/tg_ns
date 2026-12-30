@@ -73,7 +73,11 @@ class VerifiedCoverage(TestCase):
                 item = story(title, body)
                 self.assertEqual(events.scope(title), kind)
                 self.assertFalse(quality.policy_event_intake_reason(item))
-                self.assertTrue(quality.limited_rollout(item))
+                # Simulate the first day independently of the deployment date.
+                with patch.object(coverage, 'ENABLED_AT', datetime.now(timezone.utc) - timedelta(minutes=15)):
+                    self.assertTrue(quality.limited_rollout(item))
+                with patch.object(coverage, 'ENABLED_AT', datetime.now(timezone.utc) - timedelta(days=2)):
+                    self.assertFalse(quality.limited_rollout(item))
                 self.assertFalse(editor._is_hard_blocked(item)[0])
                 self.assertTrue(quality.policy_event_intake_reason(story(title, title)))
                 self.assertTrue(quality.policy_event_intake_reason(story(title, '핵심 사건과 무관한 설명')))

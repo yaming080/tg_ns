@@ -1,5 +1,5 @@
 """One preparation path for both live sending and previews; never sends itself."""
-from news_quality import valid_caption
+from news_quality import valid_caption, publication_scope_reason
 from news_images import select_image
 from news_review_cache import content_result, fingerprint, request_options, record_content_reuse
 
@@ -10,6 +10,11 @@ def prepare_publication(story,build_message,client,model,selector=select_image,e
         return {'status':'held','reason':story.get('_preparation_reason') or '본문 편집·금지기사·원문검사 통과 실패','caption':'','image':None,'attempts':[]}
     if not valid_caption(caption):
         return {'status':'held','reason':'캡션 길이/링크 검증 실패','caption':caption,'image':None,'attempts':[]}
+    # Cached captions also need the final portfolio and publisher checks.
+    # An ineligible caption must not trigger event or image API calls.
+    rejection = publication_scope_reason(story, caption)
+    if rejection:
+        return {'status':'held','reason':rejection,'caption':caption,'image':None,'attempts':[]}
     scope = {'url': story.get('url', ''), 'title': story.get('title', ''),
              'source': story.get('_review_source_sha256', ''), 'published': str(story.get('pub', '')),
              'caption': fingerprint(caption), 'model': model, 'options': request_options(model)}

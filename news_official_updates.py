@@ -150,7 +150,8 @@ def scope(title):
     # Only the narrow, dated customer-notice rule can match a question
     # suffix. Other categories retain the original speculative-title check.
     specific = coverage.scope(title)
-    if NOISE.search(title):
+    checked = coverage.markets.without_market_name(title) if specific == coverage.markets.POSITION else title
+    if NOISE.search(checked):
         return specific if specific == coverage.NOTICE else ''
     specific = confirmed.scope(title) or specific
     if specific:

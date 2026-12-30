@@ -8,6 +8,8 @@ from decimal import Decimal
 from functools import lru_cache
 import re
 
+import news_market_rules as markets
+
 from news_dec26_scope import _all
 from news_industry_evidence import _amounts
 from news_world_policy import PARTIES
@@ -25,6 +27,7 @@ TALKS = '분쟁 당사국 정상의 직접 협상 발언'
 RELIEF = '정부의 대출이자 지원 또는 금융규제 기한 변경'
 TRADE = '정부가 발표한 월간 상품무역수지'
 NOTES = {
+    **markets.NOTES,
     RECORD: '일반 거래량 집계와 구분해 최초 돌파·종전 기록 경신을 확인한다. 집계 기관·기준일·거래 건수를 밝힌다. 사용자 수, 결제 건수, 투자 수요로 해석하지 않는다.',
     ASSETS: '해당 원장에 올라간 토큰화 실물자산 잔액의 출처·기간·금액을 명시한다. 기초자산의 범위를 설명하고 신규 자금 유입·코인 시세로 바꾸지 않는다. 펀드 증감액과 구분한다.',
     STAKE: '투자 기관, 투자 대상 기업, 비교 기간과 주식 수 또는 지분 변화를 밝힌다. 주가 등락, 당일 매수나 코인 직접 보유로 바꾸지 않는다.',
@@ -37,6 +40,7 @@ NOTES = {
     TRADE: '통계기관, 해당 월, 상품수지 흑자·적자와 금액을 명시한다. 잠정·수정 여부 및 서비스 포함 여부를 구분한다. 근거 없는 역대 최대 표현은 생략한다.',
 }
 TOPICS = {
+    **markets.TOPICS,
     RECORD: ('온체인', '거래', '거래건수', '트랜잭션', '코인메트릭스', '블록체인', '신기록', '이더리움'),
     ASSETS: ('XRP레저', '이더리움', '스텔라', '토큰화', '실물연계자산', '실물자산', 'RWA', '스테이블코인'),
     STAKE: ('모건스탠리', 'JP모건', '골드만삭스', '블랙록', '피델리티', '뱅가드', '스트래티지', '비트마인', '주식', '지분', '미국'),
@@ -156,7 +160,15 @@ def _financial_kind(text):
 
 @lru_cache(maxsize=2048)
 def scope(title):
-    if not title or re.search(NOISE, title, re.I):
+    if not title:
+        return ''
+    # Only the product name is exempt from the prediction-word filter.
+    neutral = markets.without_market_name(title)
+    if not re.search(NOISE, neutral, re.I):
+        market = markets.scope(title)
+        if market:
+            return market
+    if re.search(NOISE, title, re.I):
         return ''
     if (_key(VENUE, title) and _all(title, SECURITIES, SCHEDULE, r'\d|분배|배당|distribution|snapshot')
             and not re.search(r'상장|매수|수익률|검토|buy now|giveaway|airdrop|rumou?r|\b(?:could|might|may)\b', title, re.I)):
@@ -221,6 +233,8 @@ def _parts(title, body):
 
 
 def _supports(kind, title, line, passage):
+    if kind in markets.NOTES:
+        return markets.supports(kind, title, line, passage)
     if kind == IMPERSONATION:
         return (_all(passage, FAKE, TOOL, WALLET, DENIES, r'공식|공개|확인|official|statement',
                      r'격리|차단|삭제|quarantin|removed|blocked')
@@ -302,6 +316,8 @@ def evidence_reason(kind, title, body, period_conflict):
 
 
 def caption_reason(kind, title, body, text):
+    if kind in markets.NOTES:
+        return markets.caption_reason(kind, title, body, text)
     if kind == RECORD:
         if (not _subject(NETWORK, title, text) or not _all(text, TRANSACTION, REACHED, INTERVAL)
                 or not _counts(text) or not _counts(text) <= (_counts(body) | _counts(title))):
@@ -347,6 +363,9 @@ def announcement(title, summary='', year=None):
         return None
     lead = title.replace('#', '')
     text = lead + ' ' + summary.replace('#', '')
+    policy = markets.announcement(lead, text)
+    if policy:
+        return policy
     if _all(lead, TRANSACTION, INTERVAL, REACHED) and _key(NETWORK, lead) and _counts(lead):
         return RECORD, _key(NETWORK, lead), 'total' if re.search('누적|cumulative', lead, re.I) else 'day', min(_counts(lead))
     if _key(NETWORK, lead) and re.search(RWA, lead, re.I) and _money(lead):
