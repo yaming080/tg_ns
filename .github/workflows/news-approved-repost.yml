@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair17]
+        options: [pair18]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,41 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 33,
-              "body": "#카스퍼스키, 안드로이드용 가짜 #VPN 앱이 #암호화폐 지갑 개인키를 빼낼 수 있다고 경고\n\n• VPN을 찾는 이용자를 가짜 웹사이트로 유도해 앱 설치 파일을 내려받게 하는 방식\n\n• 실제 자산 탈취 여부와 피해 기기 수는 공개되지 않음",
-              "tags": "#Kaspersky #Android",
-              "title": "Kaspersky warns of fake Android VPN app capable of draining crypto wallets",
-              "url": "https://crypto.news/kaspersky-android-malware-fake-vpn-crypto-wallets/",
-              "photo": "https://media.crypto.news/2025/08/crypto-news-The-dangers-of-centralization-option01.webp",
-              "sha": "68b9ac390bc25794d1393acf5852bb9b2822aa961b22cb4a7da062641e52e1b8",
-              "pub": "2026-12-30T08:54:10+00:00",
+              "id": 35,
+              "body": "#암호화폐 세금 신고 서비스 비트코인택스, 고객 데이터베이스를 백업한 #클라우드 에 무단 접근이 있었다고 발표\n\n• 12월 14일부터 25일 사이 고객 정보와 거래 내역, 거래소 #API 키가 노출됐을 가능성이 있으며 실제로 복사된 파일 범위는 조사 중\n\n• 회사는 거래소 연동 권한이 조회 전용이라 해당 키로 출금이나 이체는 할 수 없다고 설명",
+              "tags": "#BitcoinTax",
+              "title": "Bitcoin.Tax data breach puts entire customer database at risk",
+              "url": "https://crypto.news/bitcoin-tax-data-breach-customer-records/",
+              "photo": "https://media.crypto.news/2024/07/crypto-news-What-is-crypto-tax-calculator-option02.webp",
+              "sha": "999c4a240a8dc49d1de75ca635ba32c94bd07007bdb2e0bcf6cca08d504fb56b",
+              "pub": "2026-12-30T18:59:28+00:00",
               "topic": [
-                "카스퍼스키|Kaspersky|안드로이드|Android",
-                "VPN|가상\\s*사설망",
-                "지갑|개인\\s*키|wallet|가짜|악성|fake"
+                "비트코인\\s*택스|bitcoin[. -]?tax|암호화폐\\s*세금.{0,8}(신고|서비스)",
+                "노출|유출|접근|공격|침해|breach|expos|비인가|해킹"
               ]
             },
             {
-              "id": 34,
-              "body": "#베트남 재무부 · 공안부 · 중앙은행, #암호화폐 거래 감독을 위한 업무협약 체결\n\n• 세 기관은 #거래소 등 가상자산 사업자 감독과 규정 집행, 투자자 보호에 협력하기로 함\n\n• 베트남은 2027년 초 인가받은 사업자의 거래 및 수탁 서비스 개시를 목표로 준비 중",
-              "tags": "#Vietnam",
-              "title": "Vietnam targets early 2027 crypto market launch after three agencies sign oversight agreement",
-              "url": "https://crypto.news/vietnam-crypto-market-launch-early-2027/",
-              "photo": "https://media.crypto.news/2023/11/crypto-news-license-approval-check02.webp",
-              "sha": "dc4e9f526c6a4bde464feb1243ed5a6c926ad49fbb003058f5b24b6ba8f534ab",
-              "pub": "2026-12-30T08:21:48+00:00",
+              "id": 36,
+              "body": "#공정위, #네이버파이낸셜 과 #업비트 운영사 #두나무 의 기업결합 불허\n\n• 네이버와 업비트의 이용자 기반 및 데이터가 결합하면 국내 8개 시장에서 경쟁이 제한될 우려가 있다고 판단",
+              "tags": "#NaverFinancial #Dunamu #Upbit",
+              "title": "South Korea blocks Naver Financial’s bid for Upbit operator Dunamu",
+              "url": "https://cointelegraph.com/news/south-koreas-ftc-blocks-naver-acquisition-upbit-dunamu",
+              "photo": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB2XCPCS0JR0WSYTRG1AGMF8/hi-what-crypto-industry-should-expect-from-regulators-in-2022-experts-answer-part-3.jpg",
+              "sha": "5580daac61d2090a0b409042a275dddaf8b8e95d622ac7986c51403b6c8594db",
+              "pub": "2026-12-30T07:44:17+00:00",
               "topic": [
-                "베트남|Vietnam",
-                "공안부|공안|공공안전부|공안부처|3개\\s*기관|세\\s*기관|agencies|Public Security",
-                "협약|협력|공조|agreement|coordination|협조"
+                "네이버|naver",
+                "두나무|업비트|dunamu|upbit",
+                "불허|금지|제동|차단|무산|거부|막아|block|reject|prohibit|barred"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T19:27:52.444089+00:00').timestamp()
-          FLOOR = 168826
+          EARLIEST = datetime.fromisoformat('2026-12-30T19:59:32.376000+00:00').timestamp()
+          FLOOR = 168830
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T19:39:52.444089+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T20:11:32.376000+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +171,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[33, 34]
-              assert group=='pair17'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[35, 36]
+              assert group=='pair18'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
