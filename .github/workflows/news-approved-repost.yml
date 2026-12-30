@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair20]
+        options: [pair21]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,43 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 39,
-              "body": "#금융위원회, 2027년 1분기부터 #AI 에이전트가 본인 계좌 간 이체와 한도 내 #결제 를 수행하는 서비스 실증 추진\n\n• #규제샌드박스 에서 단계적으로 시험하고 마지막 결제 단계에서는 이용자 승인을 받도록 할 계획",
-              "tags": "#FSC",
-              "title": "내년 1분기 금융권 'AI 에이전트' 첫 실증…본인계좌 간 이체부터",
-              "url": "https://www.newsis.com/view/NISX20261230_0003928812",
-              "photo": "https://img1.newsis.com/2026/03/10/NISI20260310_0021203193_web.jpg",
-              "sha": "842adf02df3a6ad81476313c9a06ce512251229f92c314ac708d8afccf4e10c6",
-              "pub": "2026-12-30T10:00:00+09:00",
+              "id": 41,
+              "body": "#이더리움, 2027년 1월 7일 #메인넷 업그레이드로 #검증자 가 서로 모순되는 투표를 하면 받는 자동 제재를 일시 중단할 예정\n\n• 이더리움 재단은 #AI 기술의 발전으로 다수의 검증자가 부당하게 제재받을 위험에 대비한 조치라고 설명\n\n• 서로 충돌하는 블록을 제안한 검증자에 대한 제재는 유지",
+              "tags": "#Ethereum #ETH",
+              "title": "Ethereum to pause attester slashing amid AI security concerns",
+              "url": "https://cointelegraph.com/news/ethereum-to-pause-attester-slashing-over-ai-security-concerns",
+              "photo": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1JD3S67F699BG74Y3M3A63/hi-key-ethereum-eips-to-watch.png",
+              "sha": "2710dc235d207239caab309968244fc565d9ab4dee250d64b9b84beabb034cb4",
+              "pub": "2026-12-29T20:35:54+00:00",
               "topic": [
-                "금융위|금융권|금융당국|금융결제|FSC",
-                "AI|인공지능",
-                "실증|시범|샌드박스|pilot|시험",
-                "이체|결제|송금|payment"
+                "이더리움|에테리움|Ethereum|ETH\\b",
+                "슬래싱|슬래시|벌칙|제재|slashing|상충\\s*투표",
+                "중단|유예|비활성|해제|일시|정지|pause|disable|suspend"
               ]
             },
             {
-              "id": 40,
-              "body": "#중국 #초상은행, #앤트인터내셔널 의 #블록체인 결제망 웨일에 합류\n\n• 중국 본토와 #홍콩, #싱가포르 사이에서 24시간 실시간으로 자금 이체 가능",
-              "tags": "#ChinaMerchantsBank #AntInternational",
-              "title": "China Merchants Bank joins Ant’s $1.1 trillion blockchain settlement network",
-              "url": "https://crypto.news/china-merchants-bank-ant-international-whale-blockchain-settlement/",
-              "photo": "https://media.crypto.news/2023/11/crypto-news-China-CBDC-option06.webp",
-              "sha": "4303f52605d0adb348a1545adad0b2b227bb658b718a79be53bdbeb278835450",
-              "pub": "2026-12-30T07:06:59+00:00",
+              "id": 42,
+              "body": "#인도 델리 경찰, 암호화폐를 이용한 #자금세탁 혐의로 23명 체포\n\n• 경찰은 사이버 사기 피해금이 #USDT 로 바뀌어 해외로 송금됐는지 수사 중\n\n• 수사 과정에서 추적한 거래 규모는 약 8억 5천만 달러로, 실제 피해액은 확정되지 않음",
+              "tags": "#India",
+              "title": "Delhi Police arrest 23 after uncovering suspected $850M USDT laundering network",
+              "url": "https://crypto.news/delhi-police-850m-usdt-money-laundering-crackdown/",
+              "photo": "https://media.crypto.news/2023/12/crypto-news-policeman-option02.webp",
+              "sha": "3a58452a1bf5e93c941ff5126b824d8b02ed6f2eb9f814db7ee30b9030a73b2f",
+              "pub": "2026-12-30T09:27:30+00:00",
               "topic": [
-                "초상은행|자오상은행|중국초상|China Merchants Bank|CMB\\b",
-                "앤트|앤트인터내셔널|웨일|Ant International|Whale",
-                "결제|송금|이체|합류|settlement|transfers?"
+                "인도|델리|Delhi|India",
+                "자금\\s*세탁|money laundering|사기",
+                "23명|23\\s*(people|suspects)|8억\\s*5|850\\s*(million|M)|테더|USDT"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T21:00:06.292000+00:00').timestamp()
-          FLOOR = 168836
+          EARLIEST = datetime.fromisoformat('2026-12-30T21:30:19.839000+00:00').timestamp()
+          FLOOR = 168838
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T21:12:06.292000+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T21:42:19.839000+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -173,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[39, 40]
-              assert group=='pair20'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[41, 42]
+              assert group=='pair21'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
