@@ -65,8 +65,8 @@ class OvernightCoverage(unittest.TestCase):
              '중국이 블록체인 기반 디지털신원인증 규정을 발표했으며 내년 3월 시행할 예정임', '#중국'),
             (EVENTS[2][1], 'Digital Asset Investor cites XRP accounts and forecasts a bull market.',
              '디지털에셋인베스터가 XRP 계정 증가와 AI 결제 활용을 근거로 상승장 가능성을 전망함', '#디지털에셋인베스터'),
-            (EVENTS[3][1], 'In an old interview, Eric Trump praised Brad Garlinghouse. It was personal, not government policy.',
-             '에릭트럼프가 과거 인터뷰에서 리플 CEO 브래드갈링하우스와 친분이 있으며 그의 사업 성과를 긍정적으로 평가한 내용이 재조명됨', '#에릭트럼프'),
+            (EVENTS[3][1], 'In a new interview, Eric Trump praised Brad Garlinghouse. It was personal, not government policy.',
+             '에릭트럼프가 새 인터뷰에서 리플 CEO 브래드갈링하우스와 친분이 있으며 그의 사업 성과를 긍정적으로 평가함', '#에릭트럼프'),
         )
         for title, source, summary, tag in cases:
             image = Mock(return_value=({'url':'https://example.com/relevant.jpg'}, []))
@@ -82,9 +82,9 @@ class OvernightCoverage(unittest.TestCase):
         for gate in ('facts', 'duplicate', 'image'):
             event = Mock(return_value={'status':'duplicate' if gate=='duplicate' else 'new'})
             image = Mock(return_value=(None, []) if gate=='image' else ({'url':'relevant'}, []))
-            responses = ['미국 정부가 XRP 채택을 발표함', verdict(faithful=False), 'SKIP: 원문 근거 없음'] if gate=='facts' else ['에릭트럼프의 과거 리플 관련 인터뷰가 재조명됨', verdict()]
+            responses = ['미국 정부가 XRP 채택을 발표함', verdict(faithful=False), 'SKIP: 원문 근거 없음'] if gate=='facts' else ['에릭트럼프가 새 인터뷰에서 리플 CEO 브래드갈링하우스의 사업 성과를 긍정적으로 평가함', verdict()]
             with patch.object(e, '_call_openai', side_effect=responses):
-                result = prepare_publication(story(EVENTS[3][1], article_text='An old personal interview, not a policy decision.'),
+                result = prepare_publication(story(EVENTS[3][1], article_text='A new personal interview, not a policy decision.'),
                     e.build_message, None, 'mock', selector=image, event_review=event)
             self.assertEqual(result['status'], 'held', (gate, result))
             if gate=='facts': event.assert_not_called(); image.assert_not_called()

@@ -708,9 +708,12 @@ def quantity_followup_reason(story):
 
 def freshness_reason(story, now=None, max_age_hours=72):
     """Check publication time, never mistake an old date in background for freshness."""
+    from news_remark_dates import remark_reason
     value = story.get('pub', '')
     if not value:
-        return ''  # Missing publication date is handled by the source-based review.
+        # Retain source review for ordinary undated feeds, but do not let
+        # an absent feed date bypass the checks for a recirculating speech.
+        return remark_reason(story, now or datetime.now(timezone.utc), max_age_hours)
     try:
         try:
             published = parsedate_to_datetime(value)
@@ -725,7 +728,7 @@ def freshness_reason(story, now=None, max_age_hours=72):
             return '오래된 발행 기사: 새 사실 확인 필요'
     except (ValueError, TypeError, OverflowError):
         return '발행 시각 해석 실패: 검토 필요'
-    return ''
+    return remark_reason(story, now, max_age_hours)
 
 
 def source_promotion_reason(story):

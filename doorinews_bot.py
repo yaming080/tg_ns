@@ -6997,6 +6997,7 @@ def main():
         }
 
         def candidate_stories():
+            from news_bank_events import scope as bank_event
             accepted_count = 0
             # Shared only for this batch. Never persist a duplicate verdict.
             signature_by_title: dict[str, str] = {}
@@ -7048,7 +7049,6 @@ def main():
                 log(f"  └ canonical_key: {canonical_key}")
 
                 accepted_count += 1
-                seen_titles.append(title)
                 seen_signatures.append(signature)
                 if signature and len(signature.split('|')) >= 3:
                     seen_topic_keys.add(signature)
@@ -7059,6 +7059,12 @@ def main():
 
                 # Complete this candidate before searching every later candidate.
                 yield s
+                # For a source-verified banking report, one publisher's missing
+                # body or image must not reserve the title for other outlets.
+                # Exact URL, confirmed history and uncertain sends stay protected.
+                if (not live or signature or not bank_event(title)
+                        or any(row.get('title') == title for row in posted.values())):
+                    seen_titles.append(title)
 
             log(f"중복 제거 후 {accepted_count}개")
             state['posted'] = posted

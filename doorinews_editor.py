@@ -524,6 +524,8 @@ _coverage_entities.update({
         ('토큰터미널', 'Token Terminal'), ('아르테미스', 'Artemis'), ('비트겟월렛', 'Bitget Wallet'),
         ('유엔', 'UN'), ('인민은행', 'PBOC'),
         ('스탠퍼드대', 'Stanford'), ('블룸버그', 'Bloomberg'),
+        ('초상은행', 'China Merchants Bank'), ('앤트인터내셔널', 'Ant International'),
+        ('게이트재팬', 'Gate Japan'),
     )
 })
 for _kind in events.updates.coverage.NOTES:
@@ -1664,6 +1666,12 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
+    if event_kind == events.updates.coverage.banking.FUND:
+        # Auditors checking reserves and liabilities is not a balance update.
+        metric_text = re.sub(r'\b(?:verification|audits?) of exchange reserves and liabilities\b',
+                             'audit of assets and liabilities', raw, flags=re.I)
+        metric_text = re.sub(r'\b(?:separat(?:e|ing)|segregat(?:e|ing)) customer holdings\b',
+                             'segregate client assets', metric_text, flags=re.I)
     if event_kind == events.updates.coverage.STAKE:
         # Only disambiguate shares and the provider label. Leave crypto
         # exchange balances, inflows, wallet movements and prices untouched.
@@ -1712,6 +1720,10 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if event_kind == events.updates.coverage.NOTICE:
         # Here "security" is the underlying financial instrument.
         risk_text = re.sub(r'\bsecurity(?= and its token\b)', 'instrument', raw, flags=re.I)
+    if event_kind == events.updates.coverage.banking.FUND:
+        # An annual cybersecurity audit is a proposed control, not a period
+        # for counting incidents. Keep all other aggregate-report indicators.
+        risk_text = re.sub(r'\bannual cybersecurity audits?\b', 'independent audit', risk_text, flags=re.I)
     aggregate_security_report = (
         _matches(
             risk_text,
@@ -1721,7 +1733,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
             ),
         )
         and _matches(
-            raw,
+            risk_text,
             (
                 r"\b(?:first half|second half|h1|h2|annual|quarterly|survey|statistics)\b",
                 r"\b(?:multiple|dozens of|hundreds of)\s+incidents?\b",
