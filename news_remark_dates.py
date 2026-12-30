@@ -17,7 +17,10 @@ RESHARE = re.compile(
     r'재게시|재공유|재조명|확산|보도된|다시\s*(?:공개|게시)|게시된|업로드|갈무리|'
     r'\b(?:shared|posted|reposted|uploaded|recirculated|circulated|resurfaced|replayed|retweeted|reshared|republished)\b', re.I)
 DATED_VENUE = re.compile(
-    r'행사|강연|연설|회의|포럼|컨퍼런스|콘퍼런스|인터뷰|기조발언|\b(?:conference|summit|forum|panel|speech|interview|keynote)\b', re.I)
+    r'행사|강연|연설|(?<!국)회의(?!원)|포럼|컨퍼런스|콘퍼런스|인터뷰|기조발언|'
+    r'\b(?:conference|summit|forum|panel (?:discussion|session|appearance)|speech|interview|keynote)\b|'
+    r'\b(?:at|during|on)\s+(?:(?:the|a|an)\s+)?(?:\w+[ -]){0,3}(?:panel|event)\b|'
+    r'\b(?:panel|event)\s+(?:held\s+)?on\b', re.I)
 DATED_PAST = re.compile(r'지난해|지난달|작년|수개월\s*전|지난\s*\d{1,2}월|last (?:year|month)|months? ago|in 20\d\d\b', re.I)
 MONTH = (r'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|'
          r'Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?')
@@ -26,13 +29,13 @@ MONTH_VENUE = re.compile(
     r'(?<!\d)(?:1[0-2]|0?[1-9])월(?!\s*\d)(?:에|의)?\s*(?:열린|있었던|진행한|개최된|진행된|촬영한)?'
     r'[^.!?\n]{0,28}?(?:행사|회의|강연|연설|포럼|컨퍼런스|콘퍼런스|인터뷰|촬영|발언)|'
     r'\b(?!(?-i:may)\b)(?:' + MONTH + r")\b(?:['’]s)?(?:\s+20\d\d)?\s+(?:[A-Za-z-]+\s+){0,3}"
-    r'(?:conference|forum|summit|interview|remarks?|panel|speech|keynote|clip|footage|video)\b|'
-    r'\b(?:conference|forum|summit|interview|panel|speech|filmed|recorded|remarks?|keynote|clip|footage|video|said|spoke|told|explained|discussed)\b\s+'
+    r'(?:conference|event|forum|summit|interview|remarks?|panel|speech|keynote|clip|footage|video)\b|'
+    r'\b(?:conference|event|forum|summit|interview|panel|speech|filmed|recorded|remarks?|keynote|clip|footage|video|said|spoke|told|explained|discussed)\b\s+'
     r'(?:(?:held|recorded|given|from)\s+)?(?:in|last|from|during)\s+(?:' + MONTH + r')\b(?!\.?\s+\d{1,2}\b)|'
     r'지난\s*(?:1[0-2]|0?[1-9])월(?!\s*\d|부터|까지)[^.!?\n]{0,42}(?:설명했|말했|밝혔|언급했|발언했|강조했)', re.I)
 ACTION = re.compile(r'출시|개시|승인|체결|시행|공포|발효|의결|인수\s*완료|'
                     r'\b(?:launch(?:ed|es)?|goes? live|went live|approv(?:es?|ed)|signed|enacted)\b', re.I)
-REMARK = re.compile(SPEECH + r'|인터뷰|연설|패널|말했|\b(?:spoke|told|praised|interview|panel|speech|addressed)\b', re.I)
+REMARK = re.compile(SPEECH + r'|인터뷰|연설|패널\s*토론|말했|발표했|전했|\b(?:spoke|told|praised|interview|panel discussion|speech|addressed)\b', re.I)
 DAY = re.compile(
     r'(?<!\d)(?:(?P<iso>20\d\d)[./-](?P<im>1[0-2]|0?[1-9])[./-](?P<id>\d{1,2})(?!\d)|'
     r'(?:(?P<ky>20\d\d)년\s*)?(?P<km>1[0-2]|0?[1-9])월\s*(?P<kd>\d{1,2})일|'
@@ -106,6 +109,7 @@ def remark_reason(story, now, max_age_hours=72):
                 if day and timedelta(days=-1) <= now.date() - day <= timedelta(hours=max_age_hours):
                     return ''
         return '과거 영상·발언의 월만 확인돼 원발언 날짜 확인 필요'
+    # A finance panel is a committee, not evidence of a spoken remark.
     if not rail and not (ARCHIVE.search(opening) or (
             DATED_VENUE.search(opening) and REMARK.search(opening)
             and (DAY.search(opening) or DATED_PAST.search(opening)))):

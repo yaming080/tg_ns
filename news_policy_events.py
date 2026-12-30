@@ -306,6 +306,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in updates.coverage.oversight.NOTES:
+        return updates.coverage.oversight.ENABLED_AT
     if kind in updates.coverage.banking.NOTES:
         return updates.coverage.banking.ENABLED_AT
     if kind in updates.coverage.disclosures.NOTES:

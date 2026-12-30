@@ -436,6 +436,8 @@ def primary_policy_event(story):
 
 
 def _event_start(story, kind):
+    if kind == events.updates.confirmed.FRAUD and events.updates.confirmed.app_warning(story.get('title') or ''):
+        return events.updates.coverage.oversight.ENABLED_AT
     if kind == events.reports.REACTION and events.reports.office_review(story.get('title') or ''):
         return events.updates.coverage.ENABLED_AT
     if kind in events.ROLLOUT:

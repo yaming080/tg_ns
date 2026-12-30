@@ -525,7 +525,8 @@ _coverage_entities.update({
         ('유엔', 'UN'), ('인민은행', 'PBOC'),
         ('스탠퍼드대', 'Stanford'), ('블룸버그', 'Bloomberg'),
         ('초상은행', 'China Merchants Bank'), ('앤트인터내셔널', 'Ant International'),
-        ('게이트재팬', 'Gate Japan'),
+        ('게이트재팬', 'Gate Japan'), ('두나무', 'Dunamu'),
+        ('네이버파이낸셜', 'Naver Financial'), ('카카오페이', 'Kakao Pay'),
     )
 })
 for _kind in events.updates.coverage.NOTES:
@@ -1666,6 +1667,10 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
+    if event_kind == events.updates.coverage.oversight.PACT:
+        # "Holdings" belongs to a corporate name, not a wallet balance.
+        metric_text = re.sub(r'\b(SBI|Galaxy Digital|Nomura|Mizuho Financial) Holdings\b',
+                             r'\1 Group', raw, flags=re.I)
     if event_kind == events.updates.coverage.banking.FUND:
         # Auditors checking reserves and liabilities is not a balance update.
         metric_text = re.sub(r'\b(?:verification|audits?) of exchange reserves and liabilities\b',
@@ -1697,6 +1702,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
                          r"\bwill\b.{0,40}\b(?:break\s+out|recover|rally|rise|fall)\b",
                          r"\bwill .{0,30} reach \$?\d"}
     hard_patterns = tuple(p for p in HARD_BLOCK_PATTERNS if not research or p not in forecast_patterns)
+    if event_kind == events.updates.coverage.oversight.REPORT:
+        market_text = re.sub(r'\bdistinct from investment promotion\b',
+                             'separate from marketing', market_text, flags=re.I)
     if _matches(market_text, hard_patterns):
         return True, "가격/전망/홍보/모음기사"
     # A closure notice can include historical fund flows in a later paragraph.
@@ -1710,6 +1718,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # A corporate IPO report can cite competitors' share performance in its
     # background. Price-led headlines remain excluded; source review still runs.
     equity_text = title if crypto_ipo_scope_reason(story) or overnight_kind == overnight.STAKE else price_text
+    if event_kind == events.updates.coverage.oversight.ORDER:
+        equity_text = re.sub(r'\bfell (?:inside|within) (?:the )?safe harbo[u]?r\b',
+                             'met the safe harbor criteria', equity_text, flags=re.I)
     if event_kind == events.updates.coverage.markets.STAY:
         # Retain price headlines, ignore background on the underlying share.
         equity_text = title
@@ -1724,6 +1735,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         # An annual cybersecurity audit is a proposed control, not a period
         # for counting incidents. Keep all other aggregate-report indicators.
         risk_text = re.sub(r'\bannual cybersecurity audits?\b', 'independent audit', risk_text, flags=re.I)
+    if event_kind == events.updates.coverage.oversight.REPORT:
+        risk_text = re.sub(r'\bannual (?:cyber[- ]?security )?audits?\b|연간\s*보안\s*감사',
+                           'required audit', risk_text, flags=re.I)
     aggregate_security_report = (
         _matches(
             risk_text,

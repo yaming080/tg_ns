@@ -151,6 +151,9 @@ def scope(title):
     # suffix. Other categories retain the original speculative-title check.
     specific = coverage.scope(title)
     checked = coverage.markets.without_market_name(title) if specific == coverage.markets.POSITION else title
+    if specific == coverage.oversight.TAX:
+        # Only the consequence of non-compliance is conditional.
+        checked = re.sub(r'(미제출\s*시\s*(?:출금|거래)\s*제한)\s*가능성', r'\1', checked)
     if specific == coverage.disclosures.FX:
         return specific  # the measured portion is independently checked in the article
     if NOISE.search(checked):

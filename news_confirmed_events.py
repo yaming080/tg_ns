@@ -31,7 +31,7 @@ NOTES = {
 TOPICS = {
     ELIGIBILITY: ('시민권', '영주권', '투자이민', '투자금', '경제부', '가상자산', '디지털자산', '암호화폐', '아르헨티나'),
     ACCESS: ('금융감독청', '금융당국', '금융감독원', 'FCA', '영국', 'AI', '인공지능', '은행', '계좌정보', '비밀번호'),
-    FRAUD: ('고플러스', '구글문서', '구글독스', '보안업체', '피싱', '지갑', '가상자산', '암호화폐', '악성코드', '사기'),
+    FRAUD: ('카스퍼스키', '안드로이드', 'VPN', '고플러스', '구글문서', '구글독스', '보안업체', '피싱', '지갑', '가상자산', '암호화폐', '악성코드', '사기'),
     SANCTION: ('금융관리국', '금융당국', 'HKMA', '홍콩', '자금세탁방지', 'AML', '전자지갑', '과징금', '제재'),
     BALLOT: ('라이도', '이더리움', '검증자', '스테이킹', '양자내성암호', '보안', '거버넌스', '투표', 'DAO'),
     TRANSFERS: ('스테이블코인', '이동액', '이체액', '전송액', '보고서', '블록체인', '네트워크', '결제', 'USDC', 'USDT'),
@@ -48,9 +48,9 @@ BANK = r'금융(?:감독청|감독원|당국|위원회)|금감원|금융위|금�
 AI = r'인공지능|(?:\bAI\b|AI(?=[가에의를로한와])|artificial intelligence)'
 CREDENTIAL = r'로그인|비밀\s*번호|인증\s*정보|계좌\s*정보|은행\s*정보|\b(?:bank(?:s|ing)? (?:details|info\w*|credentials)|passwords?|credentials|login|PIN)\b'
 WARN = r'경고|경보|주의|말라|말라고|금물|권고|\b(?:warn\w*|caution\w*|alert\w*|urg\w*|advis\w*)\b'
-FRAUD_SOURCE = r'보안(?:업체|기업|회사|연구|팀)|보안\s*전문|사이버수사|경찰|금감원|고플러스|슬로우미스트|\b(?:GoPlus|SlowMist|CertiK|Scam Sniffer|Blockaid|security (?:firm|agency|company|team|researchers?)|police|FBI)\b'
+FRAUD_SOURCE = r'카스퍼스키|\bKaspersky\b|보안(?:업체|기업|회사|연구|팀)|보안\s*전문|사이버수사|경찰|금감원|고플러스|슬로우미스트|\b(?:GoPlus|SlowMist|CertiK|Scam Sniffer|Blockaid|security (?:firm|agency|company|team|researchers?)|police|FBI)\b'
 FRAUD_METHOD = r'사칭|피싱|가짜|위장|악성|사기|탈취|\b(?:impersonat\w*|phishing|fake|malware|scams?|theft|steal\w*)\b'
-VECTOR = r'채용|면접|문서|전자우편|이메일|메신저|브라우저|확장\s*프로그램|악성\s*앱|소셜미디어|구글|화상회의|\b(?:jobs?|recruit\w*|interviews?|documents?|Google Docs|extensions?|browsers?|applications?|apps?|emails?|messages?|Zoom|Telegram|Discord)\b'
+VECTOR = r'채용|면접|문서|전자우편|이메일|메신저|브라우저|확장\s*프로그램|(?:악성|가짜|VPN)\s*앱|소셜미디어|구글|화상회의|\b(?:jobs?|recruit\w*|interviews?|documents?|Google Docs|extensions?|browsers?|applications?|apps?|emails?|messages?|Zoom|Telegram|Discord)\b'
 AML = r'자금\s*세탁\s*방지|고객\s*확인\s*의무|\b(?:AML|anti[ -]money[ -]laundering|customer due diligence)\b'
 PAYMENT = r'전자금융|전자\s*지갑|결제\s*(?:사|업체|업자)|송금업|월렛|가상자산사업자|\b(?:wallet\w*|payments?|remittance|e-money|virtual asset service provider)\b'
 FINE = r'과징금|과태료|벌금|제재금|\b(?:penalt(?:y|ies)|fine[ds]?|fining)\b'
@@ -190,6 +190,15 @@ def scope(title):
     return result
 
 
+def app_warning(text):
+    reporter = _named(text, {'kaspersky':r'카스퍼스키|Kaspersky', 'eset':r'이셋|\bESET\b',
+                             'avast':r'어베스트|Avast', 'microsoft':r'마이크로소프트|Microsoft'})
+    platform = _named(text, {'android':r'안드로이드|Android', 'ios':r'아이폰|iPhone|iOS'})
+    if reporter and platform and _all(text, r'VPN|가상사설망', r'앱|애플리케이션|\bapp(?:lications?)?s?\b',
+                                      r'위장|악성|가짜|사칭|fake|malicious|disguised', r'지갑|wallet'):
+        return FRAUD, reporter, platform, 'vpn'
+
+
 def _match(kind, title, part, period_conflict):
     if _has(HYPOTHESIS, part):
         return False
@@ -201,6 +210,12 @@ def _match(kind, title, part, period_conflict):
                      r'공유|제공|맡기|전달|알려|share|sharing|provid\w*|giv\w*|trust\w*')
                 and _countries(title) <= _countries(part) and _matches_subject(_AUTHORITIES, title, part))
     if kind == FRAUD:
+        app = app_warning(title)
+        if app:
+            return (app_warning(part) == app and _all(
+                part, WARN + r'|발견|확인|탐지|\b(?:discovered|detected|identified|uncovered)\b',
+                r'탈취|도난|steal|drain|theft', ASSET + r'|개인\s*키|private keys?')
+                and not _has(r'오보|허위|철회|부인|발견하지|거짓|did not|not (?:found|discovered)|debunked', part))
         return (_all(part, FRAUD_SOURCE, WARN, FRAUD_METHOD, VECTOR, ASSET + r'|지갑|wallet',
                      r'탈취|악성|피싱|자격증명|malware|theft|steal|drain|phishing')
                 and _topic_overlap(title, part, r'GoPlus|SlowMist|CertiK|Blockaid|Google Docs|구글\s*문서|Telegram|Discord|텔레그램'))
@@ -246,7 +261,11 @@ def caption_reason(kind, title, body, text, period_conflict):
         ok = (_all(text, AI, BANK, CREDENTIAL, WARN) and _matches_subject(_AUTHORITIES, title, text)
               and not _has(r'유출됐|피해\s*발생|금지법', text))
     elif kind == FRAUD:
-        ok = (_all(text, FRAUD_SOURCE, VECTOR, FRAUD_METHOD, WARN, ASSET + r'|지갑|wallet')
+        app = app_warning(title)
+        ok = ((app_warning(text) == app if app else _has(FRAUD_SOURCE, text))
+              and _all(text, VECTOR, FRAUD_METHOD, WARN, ASSET + r'|지갑|wallet')
+              and not (app and (not _has(r'위험|우려|주의|가능성|수 있', text)
+                                or _has(r'피해 발생|탈취됐|빼앗겼|전액|클릭|설치 방법|다운로드 링크', text)))
               and not _has(r'해킹당|해킹됐|침해됐|유출됐|https?://', text))
     elif kind == SANCTION:
         ok = (_all(text, BANK, PAYMENT, FINE, AML) and bool(_fines(text)) and _fines(text) <= _fines(body)
@@ -316,6 +335,8 @@ def announcement(kind, lead, summary, year, report_year):
         if regulator and _has(r'계좌|은행|bank|로그인|비밀번호|login|password', text):
             return kind, regulator, 'bank-credentials'
     if kind == FRAUD:
+        if app_warning(lead):
+            return app_warning(lead)
         service = _named(text, {'docs':r'구글\s*(?:문서|독스)|Google Docs', 'zoom':r'줌\s*회의|\bZoom\b',
                                 'telegram':r'텔레그램|\bTelegram\b', 'discord':r'디스코드|\bDiscord\b'})
         reporter = _named(text, {'goplus':r'고플러스|GoPlus', 'slowmist':r'슬로우미스트|SlowMist',
