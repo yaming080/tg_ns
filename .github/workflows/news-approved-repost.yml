@@ -56,8 +56,8 @@ jobs:
               "tags": "#CFTC #Coinbase #Kalshi #Bitnomial",
               "title": "CFTC Overstepped in Approving Stock Perps, Judge Rules, Halting Kalshi and Coinbase Bets",
               "url": "https://decrypt.co/385762/cftc-overstepped-approving-stock-perps-kalshi-coinbase",
-              "photo": "https://cdn.decrypt.co/resize/1024/height/512/wp-content/uploads/2025/05/Judge-decrypt-style-2-gID_7.png",
-              "sha": "0e41f0ad18ae2fc8c8284ce8fa195df54eda5f2bb7908d85652aad7aee3f67e3",
+              "photo": "https://wp.decrypt.co/wp-content/uploads/2025/05/Judge-decrypt-style-2-gID_7.png",
+              "sha": "64b385ff9f3f9829895c10a5f6733a1f9d9289a1f19782dcf2754b2fa2e45c5e",
               "pub": "2026-12-29T20:08:10+00:00",
               "topic": [
                 "법원|판사|court|judge",
@@ -83,11 +83,11 @@ jobs:
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T22:00:34.301000+00:00').timestamp()
+          EARLIEST = datetime.fromisoformat('2026-12-30T22:02:54.741528+00:00').timestamp()
           FLOOR = 168840
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T22:12:34.301000+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T22:14:54.741528+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -135,7 +135,7 @@ jobs:
                       if attempt==2:
                           raise
                       time.sleep(2)
-              assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest()==row['sha']
+              assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest()==row['sha'], ('IMAGE_CHECK',row['id'],len(raw),hashlib.sha256(raw).hexdigest()[:16])
               data,mime,w,h=prepare_image_bytes(raw)
               return caption, ReviewedImage(row['photo'],data,mime,w,h,'Checked against the approved news story')
 
