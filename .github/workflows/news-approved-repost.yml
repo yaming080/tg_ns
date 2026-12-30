@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair19]
+        options: [pair20]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,41 +51,43 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 37,
-              "body": "#서울남부지검, #빗썸 전 대표와 현 대표를 #배임 혐의로 불구속 기소\n\n• 검찰은 전 대표에게 담보 없이 회삿돈 11억 원을 빌려주는 과정에 두 사람이 공모한 것으로 보고 있음",
-              "tags": "#Bithumb",
-              "title": "Bithumb CEO and former chief indicted over 1.1 billion won loan",
-              "url": "https://crypto.news/bithumb-ceo-and-former-chief-indicted-over-1-1-billion-won-loan/",
-              "photo": "https://media.crypto.news/2023/12/crypto-news-the-judges-gavel-on-the-table-blurry-blockchain-pyramid-background-neon-colors-low-poly-style01.webp",
-              "sha": "0ded1c658f3802a30731326cc6dacc51a145fd9ecffeab883537869b72e3cd6b",
-              "pub": "2026-12-30T09:01:48+00:00",
+              "id": 39,
+              "body": "#금융위원회, 2027년 1분기부터 #AI 에이전트가 본인 계좌 간 이체와 한도 내 #결제 를 수행하는 서비스 실증 추진\n\n• #규제샌드박스 에서 단계적으로 시험하고 마지막 결제 단계에서는 이용자 승인을 받도록 할 계획",
+              "tags": "#FSC",
+              "title": "내년 1분기 금융권 'AI 에이전트' 첫 실증…본인계좌 간 이체부터",
+              "url": "https://www.newsis.com/view/NISX20261230_0003928812",
+              "photo": "https://img1.newsis.com/2026/03/10/NISI20260310_0021203193_web.jpg",
+              "sha": "842adf02df3a6ad81476313c9a06ce512251229f92c314ac708d8afccf4e10c6",
+              "pub": "2026-12-30T10:00:00+09:00",
               "topic": [
-                "빗썸|bithumb",
-                "기소|배임|indict|형사|11억|charged"
+                "금융위|금융권|금융당국|금융결제|FSC",
+                "AI|인공지능",
+                "실증|시범|샌드박스|pilot|시험",
+                "이체|결제|송금|payment"
               ]
             },
             {
-              "id": 38,
-              "body": "#XRP레저 재단, 연구용 시험망에서 초당 #결제 1만 건 돌파\n\n• 검증 서버에 직접 전송한 시험에서 초당 10,994건, 중간 서버를 거치는 별도 시험에서 초당 7,730건을 기록\n\n• 재단은 현재 #메인넷 에 이 기술이 적용되지 않았으며 도입 일정도 정해지지 않았다고 설명",
-              "tags": "#XRPL #XRP",
-              "title": "XRP Ledger (XRP) Proves It Can Hit 10,000 Payments a Second",
-              "url": "https://u.today/xrp-ledger-xrp-proves-it-can-hit-10000-payments-a-second",
-              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/digital-art-xrp-logo-symbol-Depositphotos_454474838_L.jpg",
-              "sha": "477eedc2a43711a563ad6e13b99cb1b3da615cae6f59e4c24c38a582d26168c3",
-              "pub": "2026-12-30T09:16:45+00:00",
+              "id": 40,
+              "body": "#중국 #초상은행, #앤트인터내셔널 의 #블록체인 결제망 웨일에 합류\n\n• 중국 본토와 #홍콩, #싱가포르 사이에서 24시간 실시간으로 자금 이체 가능",
+              "tags": "#ChinaMerchantsBank #AntInternational",
+              "title": "China Merchants Bank joins Ant’s $1.1 trillion blockchain settlement network",
+              "url": "https://crypto.news/china-merchants-bank-ant-international-whale-blockchain-settlement/",
+              "photo": "https://media.crypto.news/2023/11/crypto-news-China-CBDC-option06.webp",
+              "sha": "4303f52605d0adb348a1545adad0b2b227bb658b718a79be53bdbeb278835450",
+              "pub": "2026-12-30T07:06:59+00:00",
               "topic": [
-                "리플레저|XRP\\s*레저|XRPL|XRP Ledger",
-                "(?<!\\d)(1만\\s*(건|회|개|994)|10,?(000|994)|5,?079|7,?730)(?!\\d)|결제\\s*처리\\s*성능|payments (a|per) second",
-                "초당|결제|\\bTPS\\b|payments"
+                "초상은행|자오상은행|중국초상|China Merchants Bank|CMB\\b",
+                "앤트|앤트인터내셔널|웨일|Ant International|Whale",
+                "결제|송금|이체|합류|settlement|transfers?"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T20:29:48.706000+00:00').timestamp()
-          FLOOR = 168834
+          EARLIEST = datetime.fromisoformat('2026-12-30T21:00:06.292000+00:00').timestamp()
+          FLOOR = 168836
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T20:41:48.706000+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T21:12:06.292000+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -171,8 +173,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[37, 38]
-              assert group=='pair19'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[39, 40]
+              assert group=='pair20'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
