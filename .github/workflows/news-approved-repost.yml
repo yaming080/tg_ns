@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair16]
+        options: [pair17]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 31,
-              "body": "#미국 11월 #상품수지 적자 잠정치 1,627억 달러, 10월보다 130억 달러 확대\n\n• 미국 #인구조사국 집계에 따르면 상품 #수입 은 전월 대비 1.8% 증가한 3,736억 달러, #수출 은 3% 감소한 2,109억 달러",
-              "tags": "#UnitedStates #TradeBalance",
-              "title": "美 11월 상품무역 적자 1627억＄…AI 설비 수입 급증에 사상 최대",
-              "url": "https://www.newsis.com/view/NISX20261229_0003927604",
-              "photo": "https://img1.newsis.com/2021/12/18/NISI20211218_0018265094_web.jpg",
-              "sha": "cd0111428dbba14f9427a9ec0d1ea6ef3e4d207ae26a805bcea29342014ca7b2",
-              "pub": "2026-12-29T13:50:16+09:00",
+              "id": 33,
+              "body": "#카스퍼스키, 안드로이드용 가짜 #VPN 앱이 #암호화폐 지갑 개인키를 빼낼 수 있다고 경고\n\n• VPN을 찾는 이용자를 가짜 웹사이트로 유도해 앱 설치 파일을 내려받게 하는 방식\n\n• 실제 자산 탈취 여부와 피해 기기 수는 공개되지 않음",
+              "tags": "#Kaspersky #Android",
+              "title": "Kaspersky warns of fake Android VPN app capable of draining crypto wallets",
+              "url": "https://crypto.news/kaspersky-android-malware-fake-vpn-crypto-wallets/",
+              "photo": "https://media.crypto.news/2025/08/crypto-news-The-dangers-of-centralization-option01.webp",
+              "sha": "68b9ac390bc25794d1393acf5852bb9b2822aa961b22cb4a7da062641e52e1b8",
+              "pub": "2026-12-30T08:54:10+00:00",
               "topic": [
-                "미국|美|U\\.?S\\.?",
-                "상품\\s*(무역|수지)|무역\\s*(수지|적자)|goods trade",
-                "11월|1,?627|november|162\\.7"
+                "카스퍼스키|Kaspersky|안드로이드|Android",
+                "VPN|가상\\s*사설망",
+                "지갑|개인\\s*키|wallet|가짜|악성|fake"
               ]
             },
             {
-              "id": 32,
-              "body": "#한국 금융당국, #부동산 #PF 관련 한시적 #금융규제 완화 조치를 2027년 6월 말까지 연장하기로 결정\n\n• 올해 말 종료 예정이던 조치를 6개월 더 유지해 부실 사업장 정리와 자금 공급을 지원할 계획",
-              "tags": "#ProjectFinance",
-              "title": "경기 둔화에 부동산 PF 연체율 오름세…정부, 규제완화 연장키로",
-              "url": "https://www.newsis.com/view/NISX20261229_0003927134",
-              "photo": "https://img1.newsis.com/2026/12/27/NISI20261227_0002331962_web.jpg",
-              "sha": "8cfa60b660f4a7cb7adbc2b568d66d6ffac8ddca558ad32d197a161a52034991",
-              "pub": "2026-12-29T13:42:24+09:00",
+              "id": 34,
+              "body": "#베트남 재무부 · 공안부 · 중앙은행, #암호화폐 거래 감독을 위한 업무협약 체결\n\n• 세 기관은 #거래소 등 가상자산 사업자 감독과 규정 집행, 투자자 보호에 협력하기로 함\n\n• 베트남은 2027년 초 인가받은 사업자의 거래 및 수탁 서비스 개시를 목표로 준비 중",
+              "tags": "#Vietnam",
+              "title": "Vietnam targets early 2027 crypto market launch after three agencies sign oversight agreement",
+              "url": "https://crypto.news/vietnam-crypto-market-launch-early-2027/",
+              "photo": "https://media.crypto.news/2023/11/crypto-news-license-approval-check02.webp",
+              "sha": "dc4e9f526c6a4bde464feb1243ed5a6c926ad49fbb003058f5b24b6ba8f534ab",
+              "pub": "2026-12-30T08:21:48+00:00",
               "topic": [
-                "부동산|real.estate",
-                "PF|프로젝트\\s*(금융|파이낸싱)|project finance",
-                "연장|extend|완화"
+                "베트남|Vietnam",
+                "공안부|공안|공공안전부|공안부처|3개\\s*기관|세\\s*기관|agencies|Public Security",
+                "협약|협력|공조|agreement|coordination|협조"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T07:23:22+00:00').timestamp()
-          FLOOR = 168816
+          EARLIEST = datetime.fromisoformat('2026-12-30T19:27:52.444089+00:00').timestamp()
+          FLOOR = 168826
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T07:35:22+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T19:39:52.444089+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -112,6 +112,8 @@ jobs:
               assert not outside_coin_art(row['photo']) and row['sha'] not in _BLOCKED_COVERS
               assert not placeholder_url(row['photo'])
               assert not freshness_reason(row)
+              from news_images import publication_scope_reason
+              assert not publication_scope_reason(row,row['body'])
               body=row['body']
               assert not re.search(r'#(?:BTC|비트코인)|\w#|[#]\s',body,re.I)
               tags=re.findall(r'#\w+',body)
@@ -170,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[31, 32]
-              assert group=='pair16'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[33, 34]
+              assert group=='pair17'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
