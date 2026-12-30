@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair15]
+        options: [pair16]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,41 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 29,
-              "body": "#아르테미스, #가상자산 데이터 분석 서비스 4년 반 만에 종료\n\n• 해당 사업을 인수한 #토큰터미널 의 데이터를 활용해 소셜 투자 플랫폼 ‘아르테미스 인베스트’로 사업을 이어갈 예정",
-              "tags": "#Artemis #TokenTerminal",
-              "title": "아르테미스, 토큰터미널에 인수된 후 가상자산 데이터 사업 종료",
-              "url": "https://bloomingbit.io/feed/news/127582",
-              "photo": "https://media.bloomingbit.io/news/b4ae70d3-d273-4909-bce5-69d39cc53698.webp",
-              "sha": "7a6344b81367755e41201b36340a633de8da90baa25d631af9994ea0c2e12b5c",
-              "pub": "2026-12-29T12:23:56+04:00",
+              "id": 31,
+              "body": "#미국 11월 #상품수지 적자 잠정치 1,627억 달러, 10월보다 130억 달러 확대\n\n• 미국 #인구조사국 집계에 따르면 상품 #수입 은 전월 대비 1.8% 증가한 3,736억 달러, #수출 은 3% 감소한 2,109억 달러",
+              "tags": "#UnitedStates #TradeBalance",
+              "title": "美 11월 상품무역 적자 1627억＄…AI 설비 수입 급증에 사상 최대",
+              "url": "https://www.newsis.com/view/NISX20261229_0003927604",
+              "photo": "https://img1.newsis.com/2021/12/18/NISI20211218_0018265094_web.jpg",
+              "sha": "cd0111428dbba14f9427a9ec0d1ea6ef3e4d207ae26a805bcea29342014ca7b2",
+              "pub": "2026-12-29T13:50:16+09:00",
               "topic": [
-                "아르테미스|아테미스|artemis",
-                "토큰\\s*터미널|token.?terminal|사업\\s*종료|shut|wind.?down"
+                "미국|美|U\\.?S\\.?",
+                "상품\\s*(무역|수지)|무역\\s*(수지|적자)|goods trade",
+                "11월|1,?627|november|162\\.7"
               ]
             },
             {
-              "id": 30,
-              "body": "#비트겟월렛 의 #AI 에이전트 도구를 사칭한 악성 소프트웨어 발견\n\n• 비트겟월렛은 파이썬 패키지 저장소에 올라온 사칭 프로그램 4개가 격리됐으며 공식 #지갑 앱과 서버, 코드 저장소는 침해되지 않았다고 밝힘",
-              "tags": "#BitgetWallet",
-              "title": "Bitget Wallet denies breach after discovery of fake AI agent tools",
-              "url": "https://cointelegraph.com/news/bitget-wallet-denies-breach-discovery-fake-ai-agent-tools",
-              "photo": "https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAZ5JS0HKNFAFYF7ZADZPX2N/hi-can-ai-bots-verify-you.png",
-              "sha": "834b4bd1ddecc5686a9a7087c56838c9b444679a75611482b995965aec0a0b93",
-              "pub": "2026-12-28T21:14:45.871Z",
+              "id": 32,
+              "body": "#한국 금융당국, #부동산 #PF 관련 한시적 #금융규제 완화 조치를 2027년 6월 말까지 연장하기로 결정\n\n• 올해 말 종료 예정이던 조치를 6개월 더 유지해 부실 사업장 정리와 자금 공급을 지원할 계획",
+              "tags": "#ProjectFinance",
+              "title": "경기 둔화에 부동산 PF 연체율 오름세…정부, 규제완화 연장키로",
+              "url": "https://www.newsis.com/view/NISX20261229_0003927134",
+              "photo": "https://img1.newsis.com/2026/12/27/NISI20261227_0002331962_web.jpg",
+              "sha": "8cfa60b660f4a7cb7adbc2b568d66d6ffac8ddca558ad32d197a161a52034991",
+              "pub": "2026-12-29T13:42:24+09:00",
               "topic": [
-                "비트겟|bitget",
-                "사칭|가짜|악성|위장|fake|impersonat",
-                "도구|에이전트|패키지|agent|tools|AI"
+                "부동산|real.estate",
+                "PF|프로젝트\\s*(금융|파이낸싱)|project finance",
+                "연장|extend|완화"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-29T21:47:10+00:00').timestamp()
-          FLOOR = 168807
+          EARLIEST = datetime.fromisoformat('2026-12-30T07:23:22+00:00').timestamp()
+          FLOOR = 168816
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-29T21:59:10+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T07:35:22+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -169,8 +170,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[29, 30]
-              assert group=='pair15'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[31, 32]
+              assert group=='pair16'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
