@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair46]
+        options: [pair47]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,27 +51,43 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 334,
-              "body": "#한국, #월세 #세액공제 대상이 되는 월세액 한도를 연 1,000만 원에서 1,400만 원으로 확대\n\n• 2027년 1월 1일 이후 지급하는 월세부터 적용",
+              "id": 2,
+              "body": "#정부, 임시 #국무회의 에서 #지방세법 등 일몰을 앞둔 법안 5건 의결\n\n• 지방세기본법과 지방세법 개정안에는 1조 5,000억 원 규모의 지방교육세 재원을 지역 소방 안전과 주민 주거 여건 개선 등에 활용할 근거가 담김",
               "tags": "#SouthKorea",
-              "title": "월세세액공제 한도 1400만원…소득 5200만원 맞벌이도 근로장려금[새해 달라지는 것]",
-              "url": "https://www.newsis.com/view/NISX20261231_0003930355",
-              "photo": "https://img1.newsis.com/2026/12/22/NISI20261222_0002327258_web.jpg",
-              "sha": "2a5c843c05e8e8fceaa303b9aa745ac172a431d1d96122dd78b0beab94152270",
-              "pub": "2026-12-31T01:00:00+00:00",
+              "title": "정부, 지방세법 등 일몰법 5건 의결…3건 무산",
+              "url": "https://www.etoday.co.kr/news/view/2667532",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261223150838_2438178_1200_966.jpg",
+              "sha": "a753a8d5e502103fab94be4c14ace22082bf099ccbb151f0114d2e5a9a833de9",
+              "pub": "2026-12-31T13:48:00+00:00",
               "topic": [
-                "월세|rental",
-                "공제|세제|tax credit|deduction",
-                "1,?400|천사백|확대|인상|상향|rais|increas"
+                "지방세(?:기본)?법|지방\\s*교육세",
+                "의결|통과|가결|공포|처리",
+                "국무회의|5건|다섯|일몰|소방\\s*안전"
               ]
+            },
+            {
+              "id": 716,
+              "body": "#미국 #프레디맥, 30년 만기 고정형 #주택담보대출 평균 #금리 가 7.25%로 상승했다고 발표\n\n• 12월 31일 기준 한 주 전보다 0.04%포인트 상승",
+              "tags": "#UnitedStates #FreddieMac",
+              "title": "美 30년 만기 주택담보대출 금리 7.25%로 상승…전년 대비 1.1%p↑",
+              "url": "https://bloomingbit.io/feed/news/127782",
+              "photo": "https://upload.wikimedia.org/wikipedia/commons/5/5d/05_Suburban_homes_in_Las_Vegas_-_American_suburbia_aerial_view.jpg",
+              "sha": "854c2b4e7c1ab876b9618683a00707e32a966f3ad615394df012f34bb56027bc",
+              "pub": "2026-12-31T17:11:20+00:00",
+              "topic": [
+                "모기지|주택담보대출|주담대|mortgage",
+                "30\\s*년|30[- ]year",
+                "7[.]25\\s*%|7[.]25 percent"
+              ],
+              "credit": "<a href=\"https://commons.wikimedia.org/wiki/File:05_Suburban_homes_in_Las_Vegas_-_American_suburbia_aerial_view.jpg\">자료사진 © Marek Ślusarczyk</a> · <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>\n"
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T20:20:05+00:00').timestamp()
-          FLOOR = 168926
+          EARLIEST = datetime.fromisoformat('2026-12-31T20:50:13+00:00').timestamp()
+          FLOOR = 168927
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T20:33:05+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T21:03:13+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -106,7 +122,7 @@ jobs:
               assert not re.search(r'\w[·•]#?|[·•]#|#\w+[·•]',body)
               assert all(re.search(p, body.replace('#',''), re.I) for p in MATCH[row['id']])
               caption='\n\n'.join((body,'🌐 <a href="https://t.me/Doorinews">공식 글로벌 실시간 도리뉴스</a>',
-                                   '<a href="'+row['url']+'">출처</a>',' '.join([*row['tags'].split(),*FIXED_FOOTER_TAGS])))
+                                   row.get('credit', '') + '<a href="'+row['url']+'">출처</a>',' '.join([*row['tags'].split(),*FIXED_FOOTER_TAGS])))
               assert not excluded_publisher(caption)
               all_tags=re.findall(r'#\w+',caption)
               assert len(all_tags)==len(set(t.casefold() for t in all_tags))
@@ -157,8 +173,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[334]
-              assert group=='pair46'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[2, 716]
+              assert group=='pair47'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
