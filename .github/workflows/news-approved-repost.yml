@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair32]
+        options: [pair33]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,43 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 872,
-              "body": "#금융위원회, 새해 연 4.5% 금리의 #정책대출 #민생지킴크레딧 출시 예정\n\n• #신용점수 하위 50%이면서 #연소득 3,500만 원 이하인 사람 가운데 긴급 생활자금이 필요한 경우 지원\n\n• 처음 100만 원을 빌리고 6개월간 성실하게 상환하면 100만 원을 추가로 빌릴 수 있으며, 상환 기간은 최장 10년",
-              "tags": "#FSC",
-              "title": "연 4.5% ‘민생지킴크레딧’ 신설⋯햇살론 이자 절반 환급 [새해 달라지는 것]",
-              "url": "https://www.etoday.co.kr/news/view/2667294",
-              "photo": "https://img1.newsis.com/2026/03/10/NISI20260310_0021203193_web.jpg",
-              "sha": "842adf02df3a6ad81476313c9a06ce512251229f92c314ac708d8afccf4e10c6",
-              "pub": "2026-12-31T01:45:00+00:00",
+              "id": 1033,
+              "body": "#이동철 #여신금융협회 회장, #AI에이전트 결제를 위한 카드업계 공동 기준 마련 계획 발표\n\n• 2027년 신년사에서 결제 인프라를 검증하고, #스테이블코인 제도화에 맞춰 카드사가 관련 업무를 할 수 있도록 제도적 근거를 마련하겠다고 밝힘",
+              "tags": "#AI",
+              "title": "이동철 여신협회장 \"AI 에이전트 결제 공동기준 마련할 것\"",
+              "url": "https://www.hankyung.com/article/202612313028i",
+              "photo": "https://img.asiatoday.co.kr/file/2026y/12m/31d/2026123101002225400122091.jpg",
+              "sha": "fd79f5735cfa04be0b40236a54e7fe01ea206c75c5b2fe7e7cbbdc2dd0fb7601",
+              "pub": "2026-12-31T01:46:10+00:00",
               "topic": [
-                "민생지킴|서민금융|정책대출|저신용자",
-                "4\\.5\\s*%|민생지킴크레딧",
-                "1월|출시|도입|내년|새해"
+                "여신금융협회|여신협회|이동철|카드업계",
+                "AI|인공지능",
+                "공동\\s*기준|결제.*기준|공통\\s*기준"
               ]
             },
             {
-              "id": 1110,
-              "body": "#미국 정부, 민간 부문의 #양자내성암호 전환을 위한 후속 지침 공개\n\n• 미국 #국립표준기술연구소(#NIST)가 12월 30일 공개한 공동성명은 민감한 정보를 보호하는 데 쓰이는 암호 체계 가운데 우선 전환해야 할 대상을 제시",
-              "tags": "#UnitedStates",
-              "title": "NSA names cryptographic algorithms at risk from AI advances",
-              "url": "https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances",
-              "photo": "https://www.nist.gov/sites/default/files/styles/social/public/images/2025/03/11/PQC_Algo_Pre-standardization-vid.jpg?itok=QXe41lkd",
-              "sha": "4b580bfa44c86bd582bdcbb8e53d1e5470466faa8eb1ab1828ff9ab1433f0c6f",
-              "pub": "2026-12-30T23:26:58+00:00",
+              "id": 1158,
+              "body": "#트럼프 미국 대통령, #중국 등 규제 대상국 관련 차량의 미국 시장 진입을 제한하는 커넥티드 차량 보안법에 서명\n\n• 규제 대상국에서 또는 우려 외국 기업이 주로 설계하거나 제조한 차량 등이 대상이며, 일정 요건을 충족하면 예외 승인 가능\n\n• 일부 기존 사업자는 시행이 유예되고, 대형 트럭과 버스는 수입 금지를 제외한 완성차와 관련 기술 규제 적용이 2032년 말까지 유예됨\n\n• 별도 포고문에 따라 합금을 포함한 #정련구리 수입품에 2027년 1월 1일부터 15%, 2028년 1월 1일부터 30%의 #관세 부과",
+              "tags": "#Trump #China",
+              "title": "트럼프, '中 자동차 미 판매 금지법' 서명…정련 구리에 15% 관세",
+              "url": "https://www.newsis.com/view/NISX20261231_0003931180",
+              "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002338444_web.jpg",
+              "sha": "3cfea6bc2ef8e813bb9c4961e2ccf3f9dfdc45e64df8d21815577877adb31398",
+              "pub": "2026-12-31T05:02:30+00:00",
               "topic": [
-                "미국|美|US |U\\.S\\.|NIST",
-                "양자내성|양자 내성|post.quantum|암호",
-                "지침|공동성명|guidance|advisory|전환 권고|경고.*전환"
+                "중국|中|China",
+                "차량|자동차|중국차|vehicles|cars",
+                "규제|금지|제한|진입|ban",
+                "서명(?!\\s*(?:이\\s*남|을?\\s*앞|을?\\s*남|을?\\s*기다|예정|할|을?\\s*요청|전(?:\\s|$)|을?\\s*촉구))|법률로 확정|\\b(?:signed|signs|enacted)\\b|법안?\\s*공포"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T11:40:59+00:00').timestamp()
-          FLOOR = 168897
+          EARLIEST = datetime.fromisoformat('2026-12-31T12:11:12+00:00').timestamp()
+          FLOOR = 168899
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T11:54:59+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T12:25:12+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +173,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[872, 1110]
-              assert group=='pair32'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[1033, 1158]
+              assert group=='pair33'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
