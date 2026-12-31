@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair34]
+        options: [pair35]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,43 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 776,
-              "body": "#미국 #금융범죄단속네트워크(#FinCEN), #MEXC 글로벌 관련 일부 #송금 제한 명령의 시행일을 2027년 2월 8일로 재연기\n\n• 두 번째 30일 연장으로, 기존 명령의 다른 조항은 그대로 유지",
-              "tags": "#UnitedStates",
-              "title": "MEXC gets second 30-day reprieve as FinCEN delays US transfer ban to February 8",
-              "url": "https://crypto.news/mexc-fincen-extends-us-transfer-ban-february-2027/",
-              "photo": "https://media.crypto.news/2026/05/ChatGPT-Image-May-19-2026-02_11_07-PM.webp",
-              "sha": "240318435572e56bd10c6138bdfe1278f19990fe1d85baaee07a0e0c4248444f",
-              "pub": "2026-12-31T11:04:12+00:00",
+              "id": 40,
+              "body": "비트코인 #지갑 #비터(#Bither), 2027년 1월 1일부터 운영 · 업데이트 · 기술 지원 종료\n\n• 이미 설치한 지갑은 계속 사용할 수 있고, 이용자의 비트코인 소유권에도 변화가 없다고 설명",
+              "tags": "",
+              "title": "Bitcoin wallet Bither to shut down after 12 years, citing network changes and AI security risks",
+              "url": "https://crypto.news/bitcoin-wallet-bither-shutdown-january-2027/",
+              "photo": "https://is1-ssl.mzstatic.com/image/thumb/Purple112/v4/71/6b/81/716b8150-131f-0fd2-df28-fc70bbd7797f/mzl.bwknpcrh.png/392x696bb.png",
+              "sha": "a6bbe7a48a5d607766e779fea2a4c1c4dcaa663832485aa11bd65df1b7049674",
+              "pub": "2026-12-31T07:50:56+00:00",
               "topic": [
-                "MEXC|멕스씨|엠이엑스씨",
-                "송금|이체|자금\\s*이동|transfer|transmittal",
-                "연기|유예|늦추|미뤄|미루|미뤘|연장|delay|reprieve|postpone|extend|extension",
-                "2월\\s*8일|2[./]8(?:\\D|$)|Feb(?:ruary)?\\.?\\s*8|두\\s*번째|재연기|second\\s*30"
+                "비터|비더|비써|Bither|比太",
+                "지갑|wallet",
+                "종료|중단|폐쇄|접는|shut|clos|cease|discontinu|end.*support"
               ]
             },
             {
-              "id": 5,
-              "body": "#크립토닷컴, 외부 서비스 업체 #실라DB 의 #보안사고 로 일부 거래소 이용자의 #거래정보 가 영향을 받았을 가능성이 있다고 밝힘\n\n• 영향이 우려되는 이용자에게 개별적으로 연락했으며 고객 자금은 안전하다고 설명",
-              "tags": "#CryptoCom #ScyllaDB",
-              "title": "크립토닷컴 \"외부업체 보안 사고…이용자 데이터 영향 가능성\"",
-              "url": "https://bloomingbit.io/feed/news/127750",
-              "photo": "https://media.bloomingbit.io/news/9ac4b12e-e436-438a-bb31-d7edd3c612ba.webp",
-              "sha": "7cfa4fd9c91cba9c09f802f9998199d87e3533faa25d48c586f19ea65c7e00ca",
-              "pub": "2026-12-31T08:58:08+00:00",
+              "id": 1,
+              "body": "#산업통상부, 2027년 1월 1일부터 #휘발유 최고가격제와 수출 제한 해제\n\n• #경유 · #등유 최고가격은 각각 리터당 1,713원과 1,320원으로 유지",
+              "tags": "#SouthKorea",
+              "title": "휘발유 최고가격 내일부터 해제…경유·등유는 유지",
+              "url": "https://www.newsis.com/view/NISX20261231_0003931243",
+              "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002338968_web.jpg?rnd=20261231181916",
+              "sha": "e0c7a6d20240561cc49c68a16e1694a88f283b803842551a58ba2befe0975e9d",
+              "pub": "2026-12-31T09:00:00+00:00",
               "topic": [
-                "크립토\\s*닷컴|crypto\\.?\\s*com",
-                "실라\\s*DB|scylla|거래\\s*(?:데이터|정보|내역)|transaction\\s*data",
-                "사고|유출|유실|노출|영향|보안|expos|incident|breach"
+                "휘발유|gasoline|petrol",
+                "최고\\s*가격|상한|가격\\s*제한|price cap",
+                "풀기|해제|종료|해지|없애|폐지|lift|remov|end"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T13:41:41+00:00').timestamp()
-          FLOOR = 168901
+          EARLIEST = datetime.fromisoformat('2026-12-31T14:13:11+00:00').timestamp()
+          FLOOR = 168903
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T13:54:41+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T14:26:11+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -173,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[776, 5]
-              assert group=='pair34'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[40, 1]
+              assert group=='pair35'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
