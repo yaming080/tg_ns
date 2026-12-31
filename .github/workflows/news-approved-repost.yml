@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair27]
+        options: [pair28]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 140,
-              "body": "#미국 #미네소타주, 12월 31일까지 공공장소의 #암호화폐 #ATM 철거 의무화\n\n• 이미 운영을 멈춘 기기도 일반인이 볼 수 있거나 접근할 수 있는 장소에서는 철거해야 함",
-              "tags": "#Minnesota",
-              "title": "Minnesota crypto ATM ban enters final phase with Dec. 31 removal deadline",
-              "url": "https://crypto.news/minnesota-crypto-atm-ban-removal-deadline/",
-              "photo": "https://media.crypto.news/2024/08/crypto-news-Bitcoin-ATM-option05.webp",
-              "sha": "c8b5dfb64c016d1acf278986e643448d0fa7d117f6cfd0811f20be052c01814a",
-              "pub": "2026-12-30T19:13:37+00:00",
+              "id": 1044,
+              "body": "#BNB체인, 2027년 기술 #로드맵 공개…BNB 스마트체인의 블록당 #가스한도 를 8,000만에서 1억 이상으로 높일 계획\n\n• 한 블록에서 처리할 수 있는 연산량을 늘리기 위한 조치로, 새 레이어1 블록체인의 메인넷 출시 목표 시점은 2027년 초에서 하반기로 연기함",
+              "tags": "#BNB #BNBChain",
+              "title": "BNB체인, 내년 블록 처리 용량 25% 이상 확대…신규 L1 출시는 하반기로",
+              "url": "https://bloomingbit.io/feed/news/127731",
+              "photo": "https://media.crypto.news/2023/08/Master-Key-Finance-to-launch-on-BNB-Chain01.webp",
+              "sha": "2cbea43475087d70fef39abb8f24e537dc9ffa92c4e26590c23a849bb70b212b",
+              "pub": "2026-12-31T03:25:25+00:00",
               "topic": [
-                "미네소타|Minnesota",
-                "ATM|현금자동|kiosk",
-                "철거|수거|remov"
+                "BNB.?체인|BNB.?Chain|바이낸스코인",
+                "로드맵|roadmap|가스.?한도|gas limit",
+                "가스\\s*한도|gas.?limit|처리\\s*용량|capacity|블록.{0,12}1억|레이어1.{0,10}하반기"
               ]
             },
             {
-              "id": 44,
-              "body": "#인도 당국, #코인스위치 운영사의 약 50억 달러 규모 해외 #가상자산 거래와 관련해 #외환관리법 위반 여부 조사\n\n• 코인스위치는 가상자산 거래에 대한 법 적용 기준이 불명확하며 조사 결과는 아직 확정되지 않았다고 밝힘",
-              "tags": "#CoinSwitch #FEMA",
-              "title": "인도 당국, 코인스위치 50억달러 규모 외환법 위반 의혹 조사",
-              "url": "https://bloomingbit.io/feed/news/127717",
-              "photo": "https://media.bloomingbit.io/news/fadad7f2-fae5-498b-8ec6-c5c8c5df76e7.webp",
-              "sha": "a65f48f86fb2beb942d4b82801e8df6125a8d9b65d01689c6bccf53ccaf640a6",
-              "pub": "2026-12-30T21:59:47+00:00",
+              "id": 758,
+              "body": "#해시키 거래소, 비트코인 8,000개와 #이더리움 8만 개를 새 #콜드월렛 으로 이전했다고 밝힘\n\n• #양자컴퓨터 위협에 대비한 내부 보안 조치로, 이 과정에서 고객 자금의 외부 유출은 없었다고 설명",
+              "tags": "#HashKey #ETH",
+              "title": "해시키, 8000BTC 대규모 이동에 “고객 자산 유출 없어”…양자컴퓨터 위협 대비",
+              "url": "https://www.etoday.co.kr/news/view/2667256",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261231095003_2441583_1200_800.png",
+              "sha": "8cce76122dc023711977d85f107f6c89ecc68e47374a7ec3c423f4141c5bd390",
+              "pub": "2026-12-31T00:50:00+00:00",
               "topic": [
-                "코인스위치|CoinSwitch|Bitcipher",
-                "외환|FEMA|foreign.exchange",
-                "조사|수사|의혹|probe|investigat"
+                "해시키|해시.?키|HashKey",
+                "이전|이동|이체|transfer|migration",
+                "콜드|양자|cold|quantum|8,?000"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T09:09:46+00:00').timestamp()
-          FLOOR = 168887
+          EARLIEST = datetime.fromisoformat('2026-12-31T09:39:59+00:00').timestamp()
+          FLOOR = 168889
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T09:23:46+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T09:53:59+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[140, 44]
-              assert group=='pair27'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[1044, 758]
+              assert group=='pair28'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
