@@ -15,6 +15,7 @@ import news_exchange_oversight as oversight
 import news_reported_actions as actions
 import news_material_events as material
 import news_public_actions as notices
+import news_event_evidence as evidence
 
 from news_coverage import coverage_scope
 from news_dec26_scope import _all
@@ -34,6 +35,7 @@ TALKS = '분쟁 당사국 정상의 직접 협상 발언'
 RELIEF = '정부의 대출이자 지원 또는 금융규제 기한 변경'
 TRADE = '정부가 발표한 월간 상품무역수지'
 NOTES = {
+    **evidence.NOTES,
     **notices.NOTES,
     **material.NOTES,
     **actions.NOTES,
@@ -53,6 +55,7 @@ NOTES = {
     TRADE: '통계기관, 해당 월, 상품수지 흑자·적자와 금액을 명시한다. 잠정·수정 여부 및 서비스 포함 여부를 구분한다. 근거 없는 역대 최대 표현은 생략한다.',
 }
 TOPICS = {
+    **evidence.TOPICS,
     **notices.TOPICS,
     **material.TOPICS,
     **actions.TOPICS,
@@ -355,6 +358,10 @@ def _month(text):
 
 
 def evidence_reason(kind, title, body, period_conflict):
+    if kind in evidence.RULES:
+        if not evidence.proof(kind, title, _parts(title, body)):
+            return kind + ' 원문에서 동일 주체의 조치·발표 근거 미확인'
+        return ''
     if kind in notices.NOTES:
         return notices.evidence_reason(kind, title, body, _parts(title, body), period_conflict)
     if kind in material.NOTES:
@@ -372,6 +379,8 @@ def evidence_reason(kind, title, body, period_conflict):
 
 
 def caption_reason(kind, title, body, text):
+    if kind in evidence.RULES:
+        return evidence.caption_reason(kind, title, body, text, _parts(title, body))
     if kind in notices.NOTES:
         return notices.caption_reason(kind, title, body, text, _parts(title, body), period_conflict)
     if kind in material.NOTES:

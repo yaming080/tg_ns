@@ -26,7 +26,7 @@ def prepare_publication(story,build_message,client,model,selector=select_image,e
         picture, attempts = selector(story, caption, client, model)
         if picture is None:
             record_content_reuse('image_held', model, '이미지 미통과 지속: 사건 유료 재검색 생략')
-            return {'status':'held','reason':'사용 가능한 검토 통과 이미지 없음 (사건 재검색 생략)',
+            return {'status':'held','image_held':True,'reason':'사용 가능한 검토 통과 이미지 없음 (사건 재검색 생략)',
                     'caption':caption,'image':None,'attempts':attempts}
     if event_review is not None:
         decision = event_review(caption)
@@ -37,5 +37,5 @@ def prepare_publication(story,build_message,client,model,selector=select_image,e
         picture,attempts=selector(story,caption,client,model)
     if picture is None:
         content_result('image_held', scope, {'reason':'사용 가능한 검토 통과 이미지 없음'})
-        return {'status':'held','reason':'사용 가능한 검토 통과 이미지 없음','caption':caption,'image':None,'attempts':attempts}
+        return {'status':'held','image_held':True,'reason':'사용 가능한 검토 통과 이미지 없음','caption':caption,'image':None,'attempts':attempts}
     return {'status':'ready','reason':'본문 및 이미지 검사 통과','caption':caption,'image':picture,'attempts':attempts}

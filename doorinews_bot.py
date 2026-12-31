@@ -6998,7 +6998,10 @@ def main():
 
         def candidate_stories():
             from news_bank_events import scope as bank_event
+            from news_event_evidence import fresh_image_intake
+            from urllib.parse import urlsplit
             accepted_count = 0
+            image_holds = {}
             # Shared only for this batch. Never persist a duplicate verdict.
             signature_by_title: dict[str, str] = {}
             # News candidates go first so a rejected social post cannot reserve
@@ -7048,17 +7051,32 @@ def main():
                 log(f"  └ 시그니처: {signature}")
                 log(f"  └ canonical_key: {canonical_key}")
 
+                # When a verified candidate has no usable picture, allow one
+                # independent report to go through the entire pipeline. Never
+                # release URLs, previous publications or uncertain attempts.
+                identity = (signature or canonical_key or norm_title)
+                try:
+                    publisher = (urlsplit(url).hostname or '').lower().removeprefix('www.')
+                except ValueError:
+                    publisher = ''
+                if identity in image_holds and (not publisher or publisher == image_holds[identity]):
+                    continue
                 accepted_count += 1
+                if url:
+                    seen_urls.add(url)
+                s.pop('_unpublished_image_hold', None)
+                yield s
+                if (s.pop('_unpublished_image_hold', False) and live and publisher and identity
+                        and fresh_image_intake(s) and not doori_x.is_doori(s)
+                        and len(image_holds) < 2 and identity not in image_holds):
+                    image_holds[identity] = publisher
+                    log(f"[이미지 보류] 다른 매체의 동일 사건 1회 추가 검토 허용 | {title}")
+                    continue
                 seen_signatures.append(signature)
                 if signature and len(signature.split('|')) >= 3:
                     seen_topic_keys.add(signature)
                 if canonical_key:
                     seen_canonical_keys.add(canonical_key)
-                if url:
-                    seen_urls.add(url)
-
-                # Complete this candidate before searching every later candidate.
-                yield s
                 # For a source-verified banking report, one publisher's missing
                 # body or image must not reserve the title for other outlets.
                 # Exact URL, confirmed history and uncertain sends stay protected.
@@ -7134,6 +7152,8 @@ def main():
             prepared = prepare_publication(story, build_message, openai_client, OPENAI_MODEL,
                 event_review=lambda caption: review_article_event(story, caption, posted))
             if prepared['status'] != 'ready':
+                if prepared.get('image_held'):
+                    story['_unpublished_image_hold'] = True
                 log(f"[게시보류] {story.get('title','')} | {prepared['reason']}")
                 for attempt in prepared['attempts']:
                     log(f"  이미지: {attempt['reason']}")

@@ -3205,6 +3205,17 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     if korea.scope(title) == korea.BANK_RULE:
         extra += tuple(EntitySpec('topic', label, (label,), priority=16) for label in
                        ('저축은행', '예금자보호법', '예금보험기금', '특별계정'))
+    if re.search(r'실업\s*(?:수당|보험|급여)|jobless claims|unemployment (?:insurance|claims)', title, re.I):
+        extra += (EntitySpec('topic', '실업수당', ('실업수당', '실업 수당'), priority=16),
+                  EntitySpec('org', '노동부', ('노동부', 'Department of Labor'), priority=16))
+    if event_kind in events.evidence.RULES:
+        # Only tag names that occur in the reviewed body. New and unfamiliar
+        # institutions also come through the validated entity extraction.
+        extra += tuple(EntitySpec('org', label, (label, name), '#' + name.replace(' ', ''), 13)
+                       for label, name in notices.BANK_NAMES + (
+                           ('프레디맥', 'Freddie Mac'), ('금융위원회', 'FSC'), ('리피오', 'Ripio')))
+        extra += tuple(EntitySpec('country', name, (name, en), '#' + en, 14)
+                       for name, en in (('프랑스', 'France'), ('인도네시아', 'Indonesia'), ('쿠바', 'Cuba')))
     if event_kind in notices.NOTES:
         extra += tuple(EntitySpec('org', label, (label, english), '#' + english.replace(' ', ''), 13)
                        for label, english in notices.NAMES.get(event_kind, ()))
@@ -3750,7 +3761,7 @@ def build_message(story: dict) -> str:
     # Preserve the selected names in the last pass as well. Otherwise a
     # compound place name ending in a particle (e.g. 멕시코만) can be split.
     summary = fix_hashtag_particles(summary, (spec.label for spec in selected))
-    if kind in notices.NOTES and len(selected) < 2:
+    if (kind in notices.NOTES or kind in events.evidence.RULES) and len(selected) < 2:
         story['_preparation_reason'] = '기관·조치 본문 태그 부족'
         return ""
     if kind in VERIFIED_TOPICS and not selected:

@@ -15,6 +15,8 @@ OUTSIDE_PROJECTS = (
     ('ATOM', r'Cosmos|코스모스'), ('ARB', r'Arbitrum|아비트럼'),
     ('OP', r'Optimism|옵티미즘'), ('APT', r'Aptos|앱토스'),
     ('HYPE', r'Hyperliquid|하이퍼리퀴드'), ('HBAR', r'Hedera|헤데라'),
+    ('TAO', r'Bittensor|비트텐서'), ('AAVE', r'Aave|에이브'),
+    ('PEPE', r'Pepe|페페코인'), ('BONK', r'Bonk|봉크코인'),
     ('INJ', r'Injective|인젝티브'), ('TIA', r'Celestia|셀레스티아'),
 )
 
@@ -65,6 +67,7 @@ _METRIC_PROJECTS = tuple(
                         (r'|(?-i:' + symbol + ')' if symbol not in {'LINK', 'OP', 'DOT', 'POL', 'HYPE', 'NEAR', 'BASE'} else '') +
                         r')(?![A-Za-z0-9])', re.I))
     for symbol, names in (*OUTSIDE_PROJECTS, ('TON', r'The Open Network|톤코인'),
+                          ('LDO', r'Lido DAO Token|라이도(?:다오)?\s*토큰|리도(?:다오)?\s*토큰'),
                           ('BASE', r'Base(?: L2| network| chain)|(?-i:Base)(?=\s+(?:stablecoin|USDC|USDT|DEX)|[’\x27]s)|(?<=on )Base|베이스(?:체인| 네트워크)'),
                           ('NEAR', r'Near Protocol|니어프로토콜'), ('SEI', r'Sei Network|세이 네트워크'))
 )

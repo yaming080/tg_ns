@@ -17,6 +17,7 @@ import news_world_policy as world
 import news_finance_events as finance
 import news_security_reports as security
 import news_official_updates as updates
+import news_event_evidence as evidence
 
 ROLLOUT = (updates.NOTES.keys() | verified.NOTES.keys() | insights.NOTES.keys() | public.NOTES.keys()
            | digital.NOTES.keys() | world.NOTES.keys() | finance.NOTES.keys() | security.NOTES.keys())
@@ -168,7 +169,8 @@ def scope(title):
     if prior:
         return prior
     official = verified.scope(title) or insights.scope(title) or public.scope(title) or digital.scope(title)
-    candidate = official or finance.scope(title) or security.scope(title)
+    # Existing routes keep their original evidence requirements and dates.
+    candidate = official or finance.scope(title) or security.scope(title) or evidence.scope(title)
     return candidate if candidate and not coverage_scope({'title': title}) else ''
 
 
@@ -306,6 +308,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in evidence.RULES:
+        return evidence.ENABLED_AT
     if kind in updates.coverage.notices.NOTES:
         return updates.coverage.notices.ENABLED_AT
     if kind in updates.coverage.material.NOTES:
@@ -411,7 +415,8 @@ def _announcement(title, summary='', year=None):
                 r'활성화|가동|activation|activate|mainnet launch', title, re.I) and _all(
             text, r'다익스트라|Dijkstra', r'개정|거버넌스|헌법|constitutional|15.{0,10}(?:설정|매개변수|parameter|setting)'):
         return 'cardano-dijkstra-governance-open'
-    return industry.announcement(title, summary.replace('#', '')) or reports.announcement(title)
+    return (industry.announcement(title, summary.replace('#', '')) or reports.announcement(title)
+            or evidence.announcement(title, summary))
 
 
 def repeated_announcement(story, posted, channel=None, summary=''):

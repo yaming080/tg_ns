@@ -31,16 +31,19 @@ IMAGE_CHECKS = ('relevant', 'clear', 'not_advertisement', 'not_text_screenshot',
 # slug, URL tracking fields and caption can name a network even for a photo
 # of a regulator, so only inspect the image filename and visual descriptions.
 _OUTSIDE_NAME = re.compile(
-    r'(?<![a-z0-9])(?:solana|sui|dogecoin|pepe|doge|bonk|'
+    r'(?<![a-z0-9])(?:solana|sui|dogecoin|pepe|doge|bonk|bittensor|tao|aave|'
     r'polkadot|litecoin|ltc|chainlink|hyperliquid|avalanche|hedera|arbitrum|'
     r'aptos|cosmos|uniswap|polygon|lido(?:-dao)?|songbird|optimism|sol|avax|ldo|ousd|inj|injective|celestia)'
-    r'(?![a-z0-9])|솔라나|도지코인|폴카닷|라이트코인|아발란체|체인링크|폴리곤|하이퍼리퀴드|라이도|수이(?=\s*(?:로고|코인))|헤데라|아비트럼|셀레스티아',
+    r'(?![a-z0-9])|솔라나|도지코인|비트텐서|에이브|폴카닷|라이트코인|아발란체|체인링크|폴리곤|하이퍼리퀴드|라이도|수이(?=\s*(?:로고|코인))|헤데라|아비트럼|셀레스티아',
     re.I,
 )
 _ART = re.compile(r'logo|ticker|(?<![a-z])(?:tokens?|coins?)(?![a-z])|심벌|심볼|문양|토큰(?!화)|(?<!스테이블)코인|로고', re.I)
 # Obscure filenames carry no coin name. Block known Solana, Litecoin and Lido logo
 # covers at download and after local conversion. Other bytes require review.
 _BLOCKED_COVERS = frozenset({
+    # Aave/Lido mascot pair reused for ETH-only reporting (raw and Telegram-ready).
+    '1a898416d6162d5d6e802803571d07e1638f450813ded2cbeb99ffb22e25763e',
+    '761e1ba8293a8094a10fb4432d6e3cc4808602dd74d4c14f9bb38e43bb98d7bb',
     '05f68041bad4c5fd97e9302df01d75d211f4338f2d283710d5bc6f44407a5bc0',
     'e2f60c19a3a7a45504a920d3b5308ff697cbbd0dce6d2a3f44d91d50200d4216',
     '2dc3a210c1d79e4f3228da1a884301063ca33ca319f91d35de2b24f534f3351c',
@@ -328,6 +331,28 @@ def video_stills(video, fetch):
             yield result.stdout
 
 
+# Ed Brown, public domain. The file is pinned and still goes through visual review.
+# https://commons.wikimedia.org/wiki/File:US_Dept_of_Labor.jpg
+_LABOR_PHOTO = 'https://upload.wikimedia.org/wikipedia/commons/0/0f/US_Dept_of_Labor.jpg'
+_LABOR_DIGEST = '149eec85482728203702022fb6b93119447a6a8e5a85cd6d52a0ff63d82a0374'
+
+
+def labor_source_photo(story, caption):
+    # A job advert does not illustrate an official release. Only offer the
+    # reporting institution when the source AND the outgoing copy identify it.
+    from news_event_evidence import fresh_image_intake
+    if story.get('_source_kind') != 'article_body' or not fresh_image_intake(story):
+        return False
+    body = (story.get('article_text') or '')[:1800]
+    copy = _caption_body(caption).replace('#', '')
+    agency = r'미(?:국)?\s*노동부|(?:U\.?S\.?|United States)\s+(?:Department of Labor|Labor Department)'
+    release = r'실업\s*(?:수당|보험|급여)\s*(?:신규\s*)?(?:신청|청구)|jobless claims|unemployment (?:insurance )?claims'
+    if not re.search(release, story.get('title') or '', re.I):
+        return False
+    return all(re.search(agency, text, re.I) and re.search(release, text, re.I)
+               and re.search(r'\d', text) for text in (body, copy))
+
+
 def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_image):
     attempts=[]
     if story.get('_source_kind') == 'doori_x' and story.get('_x_quote_media'):
@@ -340,13 +365,19 @@ def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_imag
                 attempts.append({'url':story.get('url',''), 'accepted':False,
                                  'reason':'인용 미디어 확인 실패: '+type(exc).__name__})
     descriptions = {}
-    for url in image_candidates(story, fetch, descriptions=descriptions):
+    candidates = list(image_candidates(story, fetch, descriptions=descriptions))
+    if _LABOR_PHOTO not in candidates and labor_source_photo(story, caption):
+        candidates.append(_LABOR_PHOTO)
+    for url in candidates:
         if outside_coin_art(url, descriptions.get(url, '')) or excluded_publisher(url) or placeholder_url(url):
             attempts.append({'url':url,'accepted':False,'reason':'비지정 코인 또는 금지 이미지'})
             continue
         stage='download'
         try:
             data=fetch(url)
+            if url == _LABOR_PHOTO and hashlib.sha256(data).hexdigest() != _LABOR_DIGEST:
+                attempts.append({'url':url,'accepted':False,'reason':'기관 자료사진 원본 변경'})
+                continue
             if blocked_cover(data):
                 attempts.append({'url':url,'accepted':False,'reason':'확인된 비지정 코인 이미지'})
                 continue
