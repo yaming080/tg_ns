@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair42]
+        options: [pair43]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,27 +51,43 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 238,
-              "body": "#바이낸스, 2026년 1~11월 #바이낸스페이 가맹점 #결제액 이 전년 동기 대비 56% 증가했다고 발표\n\n• #허이 · #리처드텅 공동 최고경영자가 12월 30일 공개한 연말 서한에 담긴 자체 집계",
-              "tags": "#BinancePay #YiHe #RichardTeng",
-              "title": "바이낸스, 주식·금 무기한 선물 거래액 3조달러 돌파…전통 금융시장 공략 가속",
-              "url": "https://bloomingbit.io/feed/news/127729",
-              "photo": "https://media.bloomingbit.io/news/ed2b82b4-de85-4bc4-82b2-90d86c5549ea.webp",
-              "sha": "6d96c02695f29b38bc9b01034cedbfb409a132c4218187899cbb2575b2ea3824",
-              "pub": "2026-12-31T02:25:23+00:00",
+              "id": 8,
+              "body": "#바이낸스 아시아, #부탄 겔레푸에서 #암호화폐 사업 정식 인가 획득\n\n• 11월 예비 승인에 이어 12월 30일 정식 인가가 발효돼 겔레푸를 거점으로 암호화폐 투자상품 매매와 중개가 가능해짐",
+              "tags": "#Binance #Bhutan",
+              "title": "바이낸스, 부탄 겔레푸서 암호화폐 사업 라이센스 확보",
+              "url": "https://bloomingbit.io/feed/news/127763",
+              "photo": "https://media.bloomingbit.io/news/ddf3631c-4a6f-4032-bdc8-944d440274f4.webp",
+              "sha": "5b73a7b0991e2448f859e0180e9ec7906e503f77b99ffcb96940e143cd183b4c",
+              "pub": "2026-12-31T13:26:16+00:00",
               "topic": [
                 "바이낸스|binance",
-                "가맹점|페이|결제|merchant|payments?|Binance Pay",
-                "56\\s*%|56\\s*퍼센트|56 percent"
+                "부탄|bhutan|겔레푸|gelephu",
+                "허가|인가|라이[선센]스|승인|licen[cs]|approv"
+              ]
+            },
+            {
+              "id": 665,
+              "body": "#미국, 2026년 #이란 중앙은행과 연계된 #가상자산 약 4억 7,500만 달러 압류\n\n• 미 중부사령부는 이란이 지원한 무장세력의 공격으로 피해를 본 미군과 민간 계약업체 직원, 유가족 등 1,300여 명의 보상에 압류 자산을 사용한다고 밝힘",
+              "tags": "#UnitedStates #Iran #CENTCOM",
+              "title": "美, 이란 연계 가상자산 4억7500만달러 압류…테러 피해자 보상에 활용",
+              "url": "https://bloomingbit.io/feed/news/127778",
+              "photo": "https://media.bloomingbit.io/news/00bf62e6-e9e7-4cb7-9aa5-abc1356f7e72.webp",
+              "sha": "d54162c96cb3e5b970193e888d221b3abfac17ead810d8f972c83437b6ee8e9f",
+              "pub": "2026-12-31T15:58:45+00:00",
+              "topic": [
+                "이란|iran",
+                "가상자산|디지털자산|암호화폐|크립토|crypto|digital currency",
+                "압류|동결|몰수|seiz|freez|frozen|confiscat",
+                "4억\\s*7[,.]?500|4\\.75억|475|피해|보상|victims|distribut"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T17:57:53+00:00').timestamp()
-          FLOOR = 168918
+          EARLIEST = datetime.fromisoformat('2026-12-31T18:48:01+00:00').timestamp()
+          FLOOR = 168919
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T18:10:53+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T19:01:01+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -157,8 +173,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[238]
-              assert group=='pair42'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[8, 665]
+              assert group=='pair43'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
