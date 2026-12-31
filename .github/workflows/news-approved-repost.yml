@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair26]
+        options: [pair27]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,44 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 772,
-              "body": "#러시아 와 #우크라이나, 새해 48시간 #휴전 돌입…전쟁포로 350명씩 맞교환\n\n• 양측은 휴전 전날 벨라루스를 거쳐 총 700명을 상대국에 인도함\n\n• 이번 휴전 기간은 모스크바 시간으로 12월 31일 0시 1분부터 1월 2일 0시 1분까지",
-              "tags": "#Russia #Ukraine",
-              "title": "러ㆍ우크라, 새해 맞아 48시간 휴전⋯포로 교환도 속도",
-              "url": "https://www.etoday.co.kr/news/view/2667246",
-              "photo": "https://gdb.rferl.org/64b79b8b-8cb9-4531-2ccf-08df5c4259f0_w1200_h630.jpg",
-              "sha": "14e41bdef2b311fe9ce636635293f5fa46b73bb393b986deae54326dd352f4c8",
-              "pub": "2026-12-31T00:44:00+00:00",
+              "id": 140,
+              "body": "#미국 #미네소타주, 12월 31일까지 공공장소의 #암호화폐 #ATM 철거 의무화\n\n• 이미 운영을 멈춘 기기도 일반인이 볼 수 있거나 접근할 수 있는 장소에서는 철거해야 함",
+              "tags": "#Minnesota",
+              "title": "Minnesota crypto ATM ban enters final phase with Dec. 31 removal deadline",
+              "url": "https://crypto.news/minnesota-crypto-atm-ban-removal-deadline/",
+              "photo": "https://media.crypto.news/2024/08/crypto-news-Bitcoin-ATM-option05.webp",
+              "sha": "c8b5dfb64c016d1acf278986e643448d0fa7d117f6cfd0811f20be052c01814a",
+              "pub": "2026-12-30T19:13:37+00:00",
               "topic": [
-                "러시아|러[·ㆍ\\s-]우|Russia",
-                "우크라|러[·ㆍ\\s-]우|Ukraine",
-                "휴전|ceasefire|truce",
-                "새해|12월\\s*31일|New Year|1월\\s*2일|Dec(?:ember)?\\.?\\s*31",
-                "휴전\\s*(?:에\\s*)?(?:돌입|들어|시작|발효|개시)|휴전.{0,7}(?:발효됐|시작됐)|(?:포로|prisoner).{0,30}(?:350|700)|(?:350|700).{0,30}(?:포로|prisoner)|truce (?:starts?|begins?|takes effect)|ceasefire begins"
+                "미네소타|Minnesota",
+                "ATM|현금자동|kiosk",
+                "철거|수거|remov"
               ]
             },
             {
-              "id": 287,
-              "body": "#이더리움 개발진, #검증자 4,400명이 참여하는 두 번째 헤고타 #개발망 ‘hegota-devnet-1’ 가동\n\n• #양자내성 암호키 등록과 새로운 거래 형식을 시험하며, 메인넷 적용 일정은 아직 확정되지 않음",
-              "tags": "#Ethereum #ETH",
-              "title": "Ethereum launches second Hegotá devnet with 4,400 validators to test quantum-resistant upgrades",
-              "url": "https://crypto.news/ethereum-second-hegota-devnet-post-quantum-key-testing/",
-              "photo": "https://media.crypto.news/2026/06/Quantum.webp",
-              "sha": "ab46190e6238bb0e04c4f3571fa4e365a5359bc9c6cc6448ef9ddae9be4ff23a",
-              "pub": "2026-12-30T11:12:00+00:00",
+              "id": 44,
+              "body": "#인도 당국, #코인스위치 운영사의 약 50억 달러 규모 해외 #가상자산 거래와 관련해 #외환관리법 위반 여부 조사\n\n• 코인스위치는 가상자산 거래에 대한 법 적용 기준이 불명확하며 조사 결과는 아직 확정되지 않았다고 밝힘",
+              "tags": "#CoinSwitch #FEMA",
+              "title": "인도 당국, 코인스위치 50억달러 규모 외환법 위반 의혹 조사",
+              "url": "https://bloomingbit.io/feed/news/127717",
+              "photo": "https://media.bloomingbit.io/news/fadad7f2-fae5-498b-8ec6-c5c8c5df76e7.webp",
+              "sha": "a65f48f86fb2beb942d4b82801e8df6125a8d9b65d01689c6bccf53ccaf640a6",
+              "pub": "2026-12-30T21:59:47+00:00",
               "topic": [
-                "이더리움|Ethereum",
-                "헤고타|Hegot[aá]",
-                "devnet-1|4,?400|개발망.{0,20}가동"
+                "코인스위치|CoinSwitch|Bitcipher",
+                "외환|FEMA|foreign.exchange",
+                "조사|수사|의혹|probe|investigat"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T08:39:32+00:00').timestamp()
-          FLOOR = 168884
+          EARLIEST = datetime.fromisoformat('2026-12-31T09:09:46+00:00').timestamp()
+          FLOOR = 168887
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T08:53:32+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T09:23:46+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -174,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[772, 287]
-              assert group=='pair26'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[140, 44]
+              assert group=='pair27'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
