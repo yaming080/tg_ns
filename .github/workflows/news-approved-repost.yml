@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair41]
+        options: [pair42]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,27 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 479,
-              "body": "#미국 #상품선물거래위원회(#CFTC) 위원장 #마이클셀리그, 개별 주식 #무기한선물 승인 효력을 잠정 정지한 연방법원 결정에 항소할 뜻을 밝힘\n\n• 셀리그 위원장은 법원이 무기한선물의 작동 방식과 위원회의 감독 절차를 잘못 이해했다고 주장",
-              "tags": "#MichaelSelig",
-              "title": "CFTC Chairman Michael Selig Vows to Appeal Stock Perpetuals Halt as Agency Faces Jan. 5 Deadline",
-              "url": "https://bitcoinmagazine.com/news/cftc-chairman-michael-selig-vows-to-appeal",
-              "photo": "https://www.cftc.gov/sites/default/files/2026-02/Selig%20Headshot_0.jpg",
-              "sha": "f446dc3895983b1f90e80ec72da6b54bc63fd6416554216536dc424de8dad117",
-              "pub": "2026-12-30T15:00:00+00:00",
+              "id": 238,
+              "body": "#바이낸스, 2026년 1~11월 #바이낸스페이 가맹점 #결제액 이 전년 동기 대비 56% 증가했다고 발표\n\n• #허이 · #리처드텅 공동 최고경영자가 12월 30일 공개한 연말 서한에 담긴 자체 집계",
+              "tags": "#BinancePay #YiHe #RichardTeng",
+              "title": "바이낸스, 주식·금 무기한 선물 거래액 3조달러 돌파…전통 금융시장 공략 가속",
+              "url": "https://bloomingbit.io/feed/news/127729",
+              "photo": "https://media.bloomingbit.io/news/ed2b82b4-de85-4bc4-82b2-90d86c5549ea.webp",
+              "sha": "6d96c02695f29b38bc9b01034cedbfb409a132c4218187899cbb2575b2ea3824",
+              "pub": "2026-12-31T02:25:23+00:00",
               "topic": [
-                "상품선물거래위원|CFTC|셀리그|Selig",
-                "주식|무기한|perp|stock",
-                "항소|불복|항고|appeal|second circuit"
-              ]
-            },
-            {
-              "id": 726,
-              "body": "#한국주택금융공사 #김경환 사장, #재건축 · #재개발 등 정비사업을 위한 #대출보증 신설 계획 발표\n\n• 2027년 신년사에서 주택 공급에 필요한 자금 조달을 돕고 부동산 프로젝트파이낸싱(PF) 대출 활성화도 지원하겠다고 밝힘",
-              "tags": "#HF",
-              "title": "김경환 주택금융공사 사장 “재건축·재개발 대출보증 신설할 것”",
-              "url": "https://www.hankyung.com/article/202612313912i",
-              "photo": "https://img.hankyung.com/photo/202612/01.46896532.1.jpg",
-              "sha": "cb1d8ba6e15f4ca5cf674e47fb23befb7594968db815ad975c9e825690db3e80",
-              "pub": "2026-12-31T07:27:47+00:00",
-              "topic": [
-                "주금공|주택금융공사|김경환|housing finance",
-                "재개발|재건축|정비사업|redevelopment|reconstruction",
-                "보증|guarantee"
+                "바이낸스|binance",
+                "가맹점|페이|결제|merchant|payments?|Binance Pay",
+                "56\\s*%|56\\s*퍼센트|56 percent"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T17:27:40+00:00').timestamp()
-          FLOOR = 168916
+          EARLIEST = datetime.fromisoformat('2026-12-31T17:57:53+00:00').timestamp()
+          FLOOR = 168918
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T17:40:40+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T18:10:53+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +157,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[479, 726]
-              assert group=='pair41'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[238]
+              assert group=='pair42'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
