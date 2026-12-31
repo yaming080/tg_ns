@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair38]
+        options: [pair39]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 684,
-              "body": "#트론, #노드 운영자에게 싱가포르 시간 2027년 1월 25일 오후 11시 59분까지 필수 #업그레이드 완료 요청\n\n• 메인넷 동기화 중단을 방지하기 위한 조치로, 적용 버전은 GreatVoyage v4.8.3\n\n• 일부 기능 변경은 별도 온체인 표결을 거쳐야 활성화됨",
-              "tags": "#TRON #TRX",
-              "title": "TRON sets January 25 deadline for mandatory node upgrade and Bancor phase-out preparations",
-              "url": "https://crypto.news/tron-mandatory-node-upgrade-january-25-2027/",
-              "photo": "https://media.crypto.news/2022/06/Tron_TRX.webp",
-              "sha": "c4da664a16f6a3960e054d4ac085084a6e594909eb83298aa17601add42fc0d7",
-              "pub": "2026-12-31T09:12:51+00:00",
+              "id": 48,
+              "body": "#게이트 창업자, 12월 31일 공개서한에서 고객 자산을 보관하는 #콜드월렛 에 #양자내성 보안 기술을 적용하는 작업을 진행 중이라고 밝힘",
+              "tags": "#Gate",
+              "title": "Gate founder confirms quantum-resistant upgrade for crypto cold storage",
+              "url": "https://crypto.news/gate-founder-quantum-resistant-cold-storage/",
+              "photo": "https://media.crypto.news/2026/12/Quantum-Cryogenic-Computing-Assembly.webp",
+              "sha": "5b1c572c3699bd4ea1f8c7c0cddcb58eaaa079f98f7a6d61d6024167af4fb1c4",
+              "pub": "2026-12-31T07:29:32+00:00",
               "topic": [
-                "트론|tron|TRX",
-                "노드|업그레이드|node|upgrade",
-                "1월\\s*25|4\\.8\\.3|Jan(?:uary)?\\.?\\s*25|GreatVoyage"
+                "게이트|\\bgate\\b",
+                "양자|quantum",
+                "보안|수탁|보관|지갑|월렛|storage|custody|wallet|security"
               ]
             },
             {
-              "id": 274,
-              "body": "#우리은행, 미리 등록한 휴대전화 한 대에서만 #우리WON뱅킹 로그인을 허용하는 서비스 도입\n\n• #명의도용 에 따른 #금융사기 를 예방하기 위한 기능으로, 고객이 신청하면 등록하지 않은 기기의 접속을 로그인 단계에서 차단",
-              "tags": "#WooriBank",
-              "title": "우리은행, 등록 휴대폰 1대만 모바일뱅킹 접속 시행",
-              "url": "https://www.newsis.com/view/NISX20261231_0003930813",
-              "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002337983_web.jpg",
-              "sha": "7a190c5b16dec300b82fa313a48189ae8a62ada737cdbed174792356fd5d3f39",
-              "pub": "2026-12-31T01:12:07+00:00",
+              "id": 163,
+              "body": "#은행 · #저축은행, 중저신용자를 위한 ‘포용 #온렌딩 대출’ 2027년 1분기 출시 추진\n\n• 은행이 낮은 금리로 자금을 공급하면 저축은행이 이를 재원으로 고객에게 대출하는 방식",
+              "tags": "#SouthKorea",
+              "title": "은행이 돈 대고 저축은행이 빌려준다⋯생계비계좌도 한층 편리하게 [새해 달라지는 것]",
+              "url": "https://www.etoday.co.kr/news/view/2667366",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261231114116_2441712_1200_900.png",
+              "sha": "ca66356d123f21ebf112e74569eb945a0e3d8837b7e49b32c36d31d6fb8edccc",
+              "pub": "2026-12-31T04:59:00+00:00",
               "topic": [
-                "우리\\s*은행|우리\\s*WON|woori",
-                "로그인|접속|뱅킹|login|log in|banking",
-                "휴대|기기|단말|명의도용|device|phone"
+                "저축은행|savings bank",
+                "온렌딩|협업\\s*대출|저신용자|on.lending",
+                "협업|자금|저리|포용|공급|대출|loan"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T15:56:47+00:00').timestamp()
-          FLOOR = 168909
+          EARLIEST = datetime.fromisoformat('2026-12-31T16:27:01+00:00').timestamp()
+          FLOOR = 168912
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T16:09:47+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T16:40:01+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[684, 274]
-              assert group=='pair38'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[48, 163]
+              assert group=='pair39'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
