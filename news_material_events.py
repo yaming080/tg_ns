@@ -83,7 +83,11 @@ ADJUST = r'완화|재개|해제|강화|축소|확대|중단|폐지|풀[기어린
 STOCKS = (r'토큰화(?:된)?\s*(?:미국\s*)?주식|tokeni[sz]ed (?:US )?(?:stock|equiti|shares?)|'
           r'tokens? representing shares')
 WALLETS = r'(?:보유|보유한|담은)\s*(?:주소|지갑)|지갑\s*수|\b(?:wallets?|holders?|addresses)\b'
-LOW_CREDIT = r'저신용|저소득|서민금융|취약\s*차주|신용평점\s*하위|햇살론'
+CREDIT_SCORE = r'신용(?:\s*점수|\s*평점)?(?:가|이|은|는)?\s*'
+LOW_CREDIT = r'저신용|저소득|서민금융|취약\s*차주|햇살론|' + CREDIT_SCORE + '하위'
+CREDIT_LIMIT = CREDIT_SCORE + r'(하위|상위)\s*(\d+(?:\.\d+)?)\s*(?:%|퍼센트)'
+INCOME_LIMIT = (r'연\s*(?:간\s*)?소득(?:이|은|기준은)?\s*(?:(\d+)\s*천\s*)?(\d*)\s*만\s*원'
+                r'\s*(이하|미만|이상|초과)')
 GOV = r'금융위원회|금융위|금융당국|서민금융진흥원|정부|재정경제부|기획재정부'
 AGENCY = r'국립표준기술연구소|국가안보국|미국\s*정부|연방정부|\b(?:NIST|NSA|CISA)\b|National (?:Security Agency|Institute of Standards)'
 TRANSITION = r'암호\s*체계|양자\s*내성|암호(화)?\s*알고리즘|cryptograph|post.quantum'
@@ -177,8 +181,10 @@ RULES = {
         (LOW_CREDIT, r'대출|햇살론|정책금융', r'\d+(?:\.\d+)?%|한도|상환|금리|이자'),
         (GOV, LOW_CREDIT, r'지원|출시|도입|시행|신설|개편|변경'), (DATE, r'대출|금리|상환|정책금융|크레딧'),
         (GOV, LOW_CREDIT, r'대출|정책금융|햇살론', DATE),
-        ('금융위원회', '금융위', '서민금융진흥원', '정책대출', '정책금융', '저신용자', '신용평점', '햇살론', '서민금융', '금리'),
-        '지원 기관과 시행 시점, 자격, 금리와 한도를 명시한다. 최초 금액, 성실 상환 기간, 추가 대출 조건을 분리한다.'),
+        ('금융위원회', '금융위', '서민금융진흥원', '정책대출', '정책금융', '저신용자', '신용평점', '신용점수', '연소득',
+         '햇살론', '민생지킴크레딧', '서민금융', '금리'),
+        '지원 기관과 시행 시점, 자격, 금리와 한도를 명시한다. 같은 상품에 신용 등급과 연소득 요건이 함께 나오면 '
+        '하위 비율과 소득 상한을 모두 쓴다. 최초 금액, 성실 상환 기간, 추가 대출 조건을 분리한다.'),
     GUIDANCE: Rule(
         (AGENCY, TRANSITION, r'지침|전환|공개|권고|names?|identifies|guidance|advisory'),
         (AGENCY, r'성명|지침|권고|공개|발표|statement|notice|guidance|advisory|announc'),
@@ -324,6 +330,28 @@ def evidence_reason(kind, title, body, parts, period_conflict):
     return kind + ' 원문에서 주체·공식 근거·실제 변경 내용 확인 필요'
 
 
+def _loan_limits(text):
+    scores = {(direction, Decimal(rate)) for direction, rate in re.findall(CREDIT_LIMIT, text)}
+    amounts = {(int(thousand or 0) * 1000 + int(rest or 0), bound)
+               for thousand, rest, bound in re.findall(INCOME_LIMIT, text.replace(',', ''))
+               if (thousand or rest) and len(thousand + rest) <= 9}
+    return scores, amounts
+
+
+def _loan_conditions_missing(body, text):
+    # A round-up may mention other loans. Pair thresholds only when
+    # the source gives both eligibility conditions in the same sentence.
+    pairs = set()
+    for sentence in re.split(r'(?<=[.!?])\s+|\n+', body):
+        scores, amounts = _loan_limits(sentence)
+        if len(scores) == len(amounts) == 1:
+            pairs.add((next(iter(scores)), next(iter(amounts))))
+    if not pairs:
+        return False
+    scores, amounts = _loan_limits(text.replace('#', ''))
+    return not any(score in scores and amount in amounts for score, amount in pairs)
+
+
 def caption_reason(kind, title, body, text):
     rule = RULES[kind]
     if not _all(text, *rule.caption) or not _same_subject(kind, title, text):
@@ -350,10 +378,12 @@ def caption_reason(kind, title, body, text):
     if kind == HOLDERS:
         if not _holders(body) & _holders(text) or _has(r'(?:만|억|\d)\s*명|수익률|시세', text):
             return '지갑 수, 이용자 수 또는 수익률 혼동'
-    if kind == SUPPORT and _has(r'성실.{0,14}상환.{0,16}추가', body):
-        if not _all(text, r'상환', r'추가', r'\d+\s*개월', r'\d+\s*만\s*원'):
+    if kind == SUPPORT and _loan_conditions_missing(body, text):
+        return '같은 정책대출의 신용점수 구간과 연소득 기준을 함께 확인해야 함'
+    if kind == SUPPORT and _has(r'성실.{0,14}(?:상환|갚).{0,16}추가', body):
+        if not _all(text, r'상환|갚', r'추가', r'\d+\s*개월', r'\d+\s*만\s*원'):
             return '최초 한도와 성실상환 후 추가 대출 조건 확인 필요'
-        term = re.search(r'(\d+)\s*개월.{0,16}성실.{0,12}상환', body)
+        term = re.search(r'(\d+)\s*개월.{0,16}성실.{0,12}(?:상환|갚).{0,16}추가', body)
         if term and not _has(r'(?<!\d)' + term[1] + r'\s*개월', text):
             return '성실상환 기간 불일치'
     if kind == STANDARD and (not _has(r'계획|방침|추진|예정|하겠다|할\s*것', text)

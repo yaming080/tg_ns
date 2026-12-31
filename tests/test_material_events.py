@@ -142,6 +142,26 @@ class MaterialEvents(TestCase):
                 self.assertTrue(quality.quantity_followup_reason(dict(title=title, desc='Another $5 million stolen')))
                 self.assertFalse(quality.quantity_followup_reason(dict(title=title, desc='Stolen data bypasses another two-factor authentication check.')))
 
+    def test_credit_score_and_income_belong_to_the_same_loan(self):
+        title = '정부, 신용점수 하위 40% 긴급 대출 금리 연 3.5%로 변경'
+        body = ('금융위가 내년부터 신용평점 하위 40%에 대한 대출 지원 조건을 변경한다. '
+                '신용점수가 하위 40%이면서 연소득이 2800만원 이하인 사람이 대상이다. '
+                '연 3.5%로 50만원을 빌리고 4개월간 성실하게 갚으면 50만원을 추가로 지원한다.')
+        brief = ('금융위원회, 내년 신용점수 하위 40%, 연소득 2,800만 원 이하인 사람에게 연 3.5%로 정책대출 지원. '
+                 '처음 50만원을 빌린 뒤 4개월 성실 상환하면 50만원 추가 대출 가능')
+        self.assertEqual(material.scope(title), material.SUPPORT)
+        def reason(caption):
+            return material.caption_reason(material.SUPPORT, title, body, caption)
+        self.assertFalse(reason(brief))
+        self.assertFalse(reason(brief.replace('신용점수', '신용평점').replace('2,800만', '2천800만')))
+        for wrong in ('', '연소득 3,800만원 이하', '연소득 2800만원 이상'):
+            self.assertTrue(reason(brief.replace('연소득 2,800만 원 이하', wrong)))
+        self.assertTrue(reason(brief.replace('4개월', '3개월')))
+        self.assertTrue(reason(brief.replace('하위', '상위')))
+        self.assertFalse(material._loan_conditions_missing(
+            '긴급 대출은 신용 하위 40% 대상이다. 청년 저축은 연소득 2800만원 이하만 신청한다.',
+            '긴급 대출은 신용평점 하위 40%가 대상임'))
+
     def test_same_day_and_currency_not_shared_subject(self):
         stamp = datetime(self.now.year, 12, 31, 3, tzinfo=timezone.utc)
         s = dict(title='업비트, 내달 8일 테더마켓 개설', pub=stamp.isoformat())
