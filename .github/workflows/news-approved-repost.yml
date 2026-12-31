@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair37]
+        options: [pair38]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,43 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 585,
-              "body": "#인도 의회 재정위원회, #암호화폐 거래 차익에 부과하는 30% 세금과 거래금액의 1%를 떼는 #원천징수 제도의 영향 평가 권고\n\n• 두 제도가 납세 이행과 국내 거래소 이용, 해외 거래소로의 이용자 이동에 어떤 영향을 미쳤는지 조사해 달라고 세무당국에 요청",
-              "tags": "#India",
-              "title": "India’s Parliamentary Finance Committee Says Country Is Not Ready for Comprehensive Crypto Regulation, Urges Review of 30% Tax",
-              "url": "https://bitcoinmagazine.com/news/indias-parliamentary-finance-committee-says-country-is-not-ready-for-comprehensive-crypto-regulation-urges-review-of-30-tax",
-              "photo": "https://bitcoinmagazine.com/wp-content/uploads/2026/12/Indias-Parliamentary-Finance-Committee-Says-Country-Is-Not-Ready-for-Comprehensive-Crypto-Regulation-Urges-Review-of-30-Tax.jpg",
-              "sha": "c85d3af4485b57fea83da95c2c94315c3832640a4410542dbd84ef024bb5ffd1",
-              "pub": "2026-12-29T19:50:17+00:00",
+              "id": 684,
+              "body": "#트론, #노드 운영자에게 싱가포르 시간 2027년 1월 25일 오후 11시 59분까지 필수 #업그레이드 완료 요청\n\n• 메인넷 동기화 중단을 방지하기 위한 조치로, 적용 버전은 GreatVoyage v4.8.3\n\n• 일부 기능 변경은 별도 온체인 표결을 거쳐야 활성화됨",
+              "tags": "#TRON #TRX",
+              "title": "TRON sets January 25 deadline for mandatory node upgrade and Bancor phase-out preparations",
+              "url": "https://crypto.news/tron-mandatory-node-upgrade-january-25-2027/",
+              "photo": "https://media.crypto.news/2022/06/Tron_TRX.webp",
+              "sha": "c4da664a16f6a3960e054d4ac085084a6e594909eb83298aa17601add42fc0d7",
+              "pub": "2026-12-31T09:12:51+00:00",
               "topic": [
-                "인도|India",
-                "의회|위원회|parliament|panel|committee",
-                "납세|세금|과세|원천징수|tax|TDS",
-                "검토|평가|권고|재검|요청|review|assess|rethink|recommend|urg"
+                "트론|tron|TRX",
+                "노드|업그레이드|node|upgrade",
+                "1월\\s*25|4\\.8\\.3|Jan(?:uary)?\\.?\\s*25|GreatVoyage"
               ]
             },
             {
-              "id": 29,
-              "body": "#우리은행 · #신한은행, 2027년 1월 1일부터 #신용대출 한도 제한 완화\n\n• 우리은행은 1인당 1,000만원이던 개인신용대출 한도를 상품별 최대한도 이내로 확대하고, 1월 4일부터 비대면 접수 제한도 해제\n\n• 신한은행은 신용대출과 #마이너스통장 한도를 각각 연소득 범위로 확대",
-              "tags": "#WooriBank #ShinhanBank",
-              "title": "새해 대출 빗장 푸는 은행들…신용대출 한도 확대·주담대 일부 정상화(종합2보)",
-              "url": "https://www.newsis.com/view/NISX20261231_0003931755",
-              "photo": "https://img1.newsis.com/2026/01/02/NISI20260102_0021113321_web.jpg",
-              "sha": "27cdb686eda039e53bb03c4560eb8cce4b9e7341c11ff22f93aef95661fba58a",
-              "pub": "2026-12-31T08:10:38+00:00",
+              "id": 274,
+              "body": "#우리은행, 미리 등록한 휴대전화 한 대에서만 #우리WON뱅킹 로그인을 허용하는 서비스 도입\n\n• #명의도용 에 따른 #금융사기 를 예방하기 위한 기능으로, 고객이 신청하면 등록하지 않은 기기의 접속을 로그인 단계에서 차단",
+              "tags": "#WooriBank",
+              "title": "우리은행, 등록 휴대폰 1대만 모바일뱅킹 접속 시행",
+              "url": "https://www.newsis.com/view/NISX20261231_0003930813",
+              "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002337983_web.jpg",
+              "sha": "7a190c5b16dec300b82fa313a48189ae8a62ada737cdbed174792356fd5d3f39",
+              "pub": "2026-12-31T01:12:07+00:00",
               "topic": [
-                "우리은행|신한은행|woori|shinhan",
-                "대출|마이너스통장|loans?|credit",
-                "완화|확대|해제|풀기로|재개|풀[어린]|증액|eas|reopen|resume|rais"
+                "우리\\s*은행|우리\\s*WON|woori",
+                "로그인|접속|뱅킹|login|log in|banking",
+                "휴대|기기|단말|명의도용|device|phone"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T15:26:32+00:00').timestamp()
-          FLOOR = 168907
+          EARLIEST = datetime.fromisoformat('2026-12-31T15:56:47+00:00').timestamp()
+          FLOOR = 168909
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T15:39:32+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T16:09:47+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -135,7 +134,7 @@ jobs:
                       if attempt==2:
                           raise
                       time.sleep(2)
-              assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest() in ({row['sha'], '771a33b7de52eef7ff874f868783c6b097c7f744d66d6875b12e252592662ea5'} if row['id']==585 else {row['sha']}), ('IMAGE_CHECK',row['id'],len(raw),hashlib.sha256(raw).hexdigest()[:16])
+              assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest()==row['sha'], ('IMAGE_CHECK',row['id'],len(raw),hashlib.sha256(raw).hexdigest()[:16])
               data,mime,w,h=prepare_image_bytes(raw)
               return caption, ReviewedImage(row['photo'],data,mime,w,h,'Checked against the approved news story')
 
@@ -173,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[585, 29]
-              assert group=='pair37'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[684, 274]
+              assert group=='pair38'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
