@@ -306,6 +306,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in updates.coverage.notices.NOTES:
+        return updates.coverage.notices.ENABLED_AT
     if kind in updates.coverage.material.NOTES:
         return updates.coverage.material.ENABLED_AT
     if kind in updates.coverage.actions.NOTES:
@@ -425,7 +427,9 @@ def repeated_announcement(story, posted, channel=None, summary=''):
         key = security.announcement(title, story.get('desc') or '')
     if not key and digital.scope(title):
         key = digital.reporting_key(title + ' ' + (story.get('desc') or ''))
-    if not key:
+    notice = updates.coverage.notices.announcement
+    notice_key = notice(title, summary or story.get('desc') or '', when)
+    if not key and not notice_key:
         return False
     if when:
         for rows in (posted, channel or {}):
@@ -433,6 +437,15 @@ def repeated_announcement(story, posted, channel=None, summary=''):
                 stamp = publication_time({'pub': row.get('source_pub') or row.get('ts')})
                 if stamp and abs((when - stamp).total_seconds()) <= 72 * 3600:
                     other_title, other_summary = row.get('title') or '', row.get('summary') or ''
+                    if notice_key and notice_key == notice(other_title, other_summary, stamp):
+                        return True
+                    if notice_key and notice_key[0] == updates.coverage.notices.CREDIT:
+                        # A roundup can cover a particular bank in its own bullet.
+                        if (not re.search(updates.coverage.notices.REVISED, other_title + ' ' + other_summary)
+                                and any(notice_key == notice(line) for line in other_summary.splitlines())):
+                            return True
+                    if not key:
+                        continue
                     other = (market(other_title, other_summary, stamp)
                              or _announcement(other_title, other_summary, stamp.year))
                     if (key == other or finance.already_covered(key, other)

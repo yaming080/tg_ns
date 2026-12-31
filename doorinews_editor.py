@@ -17,6 +17,7 @@ import news_dec26_scope as institution
 import news_policy_events as events
 import news_reported_actions as actions
 import news_material_events as material
+import news_public_actions as notices
 import news_team_reports as reports
 from news_quality import policy_event_intake_reason, primary_policy_event
 from news_quality import overnight_intake_reason, korea_intake_reason, institution_intake_reason
@@ -1619,9 +1620,13 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, "해설·질문형 기사"
     event_kind = primary_policy_event(story)
     if (_matches(title, LOW_VALUE_PERIODIC_METRIC_PATTERNS)
-            and event_kind not in (events.updates.coverage.RECORD, events.updates.coverage.ASSETS)):
+            and event_kind not in (events.updates.coverage.RECORD, events.updates.coverage.ASSETS, notices.FX)):
         return True, "분기·생태계·온체인 단순 지표·수급"
     promo_text = raw
+    if event_kind in (notices.MIGRATION, notices.PROTECTION) and not _matches(title, LOW_VALUE_PROMOTIONAL_PATTERNS):
+        # Exclude a background reference only after the issuer's custody
+        # action has been verified. The headline and promotions still count.
+        promo_text = re.sub(r'\bproof of reserves\b', 'reserves statement', raw, flags=re.I)
     if event_kind == material.QUOTE:
         # The new market has a verified date. Only ignore its secondary
         # liquidity-program label; reward headlines and other promos still fail.
@@ -1683,6 +1688,10 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
+    if event_kind in (notices.PROTECTION, notices.MIGRATION) and story.get('article_text'):
+        # Discard background reserve statistics only for the metrics check.
+        # The unabridged source still goes through all safety and fact checks.
+        metric_text = notices.metric_context(story)
     if event_kind == material.TAX:
         metric_text = re.sub(r'(?:부동산|주택|아파트|토지)\s*(?:증여\s*)?거래량', '부동산 거래 건수', raw)
     if event_kind == material.CUSTODY:
@@ -1767,6 +1776,12 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, "주식 주가·장중 변동성"
 
     risk_text = raw
+    # Annual audit requirements and user growth are not periods over
+    # which losses were counted. Preserve actual incident statistics.
+    if event_kind == notices.REVIEW:
+        risk_text = re.sub(r'\bannual (?=(?:audit|requirement|cybersecurity audit)\b)', '', raw, flags=re.I)
+    if event_kind == notices.PROTECTION:
+        risk_text = re.sub(r'\bannual (?=(?:user )?growth\b)', '', raw, flags=re.I)
     if event_kind == events.updates.coverage.NOTICE:
         # Here "security" is the underlying financial instrument.
         risk_text = re.sub(r'\bsecurity(?= and its token\b)', 'instrument', raw, flags=re.I)
@@ -2973,9 +2988,10 @@ def _clean_summary(text: str) -> str:
     text = re.sub(r"(?i)\bfirst appeared on\b.*$", "", text)
     # Fix only standalone particles, preserving compounds such as 가상자산과세.
     particles = {"은": "는", "이": "가", "을": "를", "과": "와", "으로": "로"}
-    text = re.sub(r"가상자산(으로|[은이을과])(?=\s|[.,!?…]|$)",
+    text = re.sub(r"가상자산[ \t]*(으로|[은이을과])(?=\s|[.,!?…]|$)",
                   lambda m: "암호화폐" + particles[m[1]], text)
     text = text.replace("가상자산", "암호화폐")
+    text = re.sub(r'상품선물거래위원회\s*\(CFTC\)', '상품선물거래위원회', text, flags=re.I)
     text = re.sub(r"\b엑스(?=\s*(?:계정|게시물|플랫폼|에서|에|의))", "X", text)
     text = re.sub(r"(?i)\bmilestone\b", "마일스톤", text)
     text = text.replace("톤 마일스톤", "마일스톤")
@@ -3189,6 +3205,9 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     if korea.scope(title) == korea.BANK_RULE:
         extra += tuple(EntitySpec('topic', label, (label,), priority=16) for label in
                        ('저축은행', '예금자보호법', '예금보험기금', '특별계정'))
+    if event_kind in notices.NOTES:
+        extra += tuple(EntitySpec('org', label, (label, english), '#' + english.replace(' ', ''), 13)
+                       for label, english in notices.NAMES.get(event_kind, ()))
     if event_kind:
         extra += POLICY_EVENT_SPECS
     if event_kind in events.industry.PROOF:
@@ -3695,6 +3714,10 @@ def build_message(story: dict) -> str:
         return ""
     # Only the name of the newly released product is exempt, never a price prediction.
     checked_summary = actions.uncertainty_check_text(kind, summary)
+    if kind == notices.INCIDENT:
+        # Retain the qualification in the published notice. Other forecasts
+        # are still rejected. The claim checker requires the source qualifier.
+        checked_summary = re.sub(notices.NOTICE_RISK, '영향 안내', checked_summary)
     if kind == material.CAPACITY:
         checked_summary = re.sub(r'(출시|처리\s*용량|가스\s*한도|처리량)\s*목표가(?=\s)', r'\1 계획이', checked_summary)
     if kind == events.verified.SERVICE:
@@ -3727,6 +3750,9 @@ def build_message(story: dict) -> str:
     # Preserve the selected names in the last pass as well. Otherwise a
     # compound place name ending in a particle (e.g. 멕시코만) can be split.
     summary = fix_hashtag_particles(summary, (spec.label for spec in selected))
+    if kind in notices.NOTES and len(selected) < 2:
+        story['_preparation_reason'] = '기관·조치 본문 태그 부족'
+        return ""
     if kind in VERIFIED_TOPICS and not selected:
         story['_preparation_reason'] = '주요 기관·인물·정책의 본문 태그 확인 필요'
         return ""

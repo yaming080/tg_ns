@@ -150,6 +150,10 @@ def scope(title):
     # Only the narrow, dated customer-notice rule can match a question
     # suffix. Other categories retain the original speculative-title check.
     specific = coverage.scope(title)
+    if specific in (coverage.notices.FUEL, coverage.notices.INCIDENT):
+        # A regulated price ceiling or a company's notice of potential data
+        # exposure must keep its qualification. Other noise is still checked.
+        return specific
     if specific == coverage.material.HOLDERS:
         # A verified wallet count may share its headline with market cap.
         # Price forecasts, promotions and single-token moves stay excluded.
@@ -228,17 +232,7 @@ def _change_sign(text):
     return 1 if re.search(CHANGE, text, re.I) else 0
 
 
-def _period_conflict(a, b):
-    """Only reject explicit conflicting dates, never infer a year from the clock."""
-    for pattern in (r'(?<!\d)(20\d{2})(?!\d)', r'(?:\bQ\s*([1-4])|([1-4])\s*분기)',
-                    r'(?:\bH\s*([12])|([상하])반기)'):
-        def labels(value):
-            return {''.join(match.groups('')).replace('상', '1').replace('하', '2')
-                    for match in re.finditer(pattern, value, re.I)}
-        left, right = labels(a), labels(b)
-        if left and right and left.isdisjoint(right):
-            return True
-    return False
+_period_conflict = coverage.period_conflict
 
 
 def _network_values(text):

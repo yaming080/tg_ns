@@ -14,6 +14,7 @@ import news_bank_events as banking
 import news_exchange_oversight as oversight
 import news_reported_actions as actions
 import news_material_events as material
+import news_public_actions as notices
 
 from news_coverage import coverage_scope
 from news_dec26_scope import _all
@@ -33,6 +34,7 @@ TALKS = '분쟁 당사국 정상의 직접 협상 발언'
 RELIEF = '정부의 대출이자 지원 또는 금융규제 기한 변경'
 TRADE = '정부가 발표한 월간 상품무역수지'
 NOTES = {
+    **notices.NOTES,
     **material.NOTES,
     **actions.NOTES,
     **markets.NOTES,
@@ -51,6 +53,7 @@ NOTES = {
     TRADE: '통계기관, 해당 월, 상품수지 흑자·적자와 금액을 명시한다. 잠정·수정 여부 및 서비스 포함 여부를 구분한다. 근거 없는 역대 최대 표현은 생략한다.',
 }
 TOPICS = {
+    **notices.TOPICS,
     **material.TOPICS,
     **actions.TOPICS,
     **markets.TOPICS,
@@ -172,9 +175,19 @@ def _financial_kind(text):
 def scope(title):
     if not title:
         return ''
-    documented = oversight.scope(title) or banking.scope(title) or disclosures.scope(title) or material.scope(title)
+    documented = (oversight.scope(title) or banking.scope(title) or disclosures.scope(title)
+                  or material.scope(title))
     if documented:
         return documented
+    notice = notices.scope(title)
+    if notice:
+        # Preserve existing, narrower rules and their intake dates for
+        # confirmed breaches and explicit rebuttals of fraud allegations.
+        if notice in (notices.REBUTTAL, notices.INCIDENT) and not re.search(NOISE, title, re.I):
+            prior = actions.scope(title, NETWORK)
+            if prior in (actions.REBUTTAL, actions.BREACH) and not coverage_scope({'title': title}):
+                return prior
+        return notice
     # Only the product name is exempt from the prediction-word filter.
     neutral = markets.without_market_name(title)
     if not re.search(NOISE, neutral, re.I):
@@ -231,10 +244,23 @@ def _counts(text):
     return result
 
 
+def period_conflict(a, b):
+    """Only reject explicit conflicting dates, never infer a year from the clock."""
+    for pattern in (r'(?<!\d)(20\d{2})(?!\d)', r'(?:\bQ\s*([1-4])|([1-4])\s*분기)',
+                    r'(?:\bH\s*([12])|([상하])반기)'):
+        def labels(value):
+            return {''.join(match.groups('')).replace('상', '1').replace('하', '2')
+                    for match in re.finditer(pattern, value, re.I)}
+        left, right = labels(a), labels(b)
+        if left and right and left.isdisjoint(right):
+            return True
+    return False
+
+
 def _parts(title, body):
     # Keep attributions next to their figures. Never stitch the headline or
     # unrelated footnotes into the supporting evidence.
-    body = re.sub(r'\b(U\.S|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\. ', r'\1 ', body[:6000])
+    body = re.sub(r'\b(U\.S|Dr|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\. ', r'\1 ', body[:6000])
     lines = []
     for sentence in re.split(r'(?<=[.!?])\s+|\n+', body):
         sentence = sentence.strip()
@@ -329,6 +355,8 @@ def _month(text):
 
 
 def evidence_reason(kind, title, body, period_conflict):
+    if kind in notices.NOTES:
+        return notices.evidence_reason(kind, title, body, _parts(title, body), period_conflict)
     if kind in material.NOTES:
         return material.evidence_reason(kind, title, body, _parts(title, body), period_conflict)
     if kind in actions.NOTES:
@@ -344,6 +372,8 @@ def evidence_reason(kind, title, body, period_conflict):
 
 
 def caption_reason(kind, title, body, text):
+    if kind in notices.NOTES:
+        return notices.caption_reason(kind, title, body, text, _parts(title, body), period_conflict)
     if kind in material.NOTES:
         return material.caption_reason(kind, title, body, text)
     if kind in actions.NOTES:

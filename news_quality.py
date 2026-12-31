@@ -488,6 +488,10 @@ def korea_intake_reason(story):
     if denied:
         return denied
     kind = korea.scope(title)
+    if kind == korea.BANK_RULE and primary_policy_event(story) == events.updates.coverage.notices.CREDIT:
+        # A bank can change its own lending limits. Require the bank, loan
+        # type, action and effective date, instead of a regulator's signature.
+        return policy_event_intake_reason(story)
     if not kind:
         return ''
     cutoff = korea.BANK_ENABLED_AT if kind in (korea.BANK_DATA, korea.BANK_RULE) else korea.ENABLED_AT
