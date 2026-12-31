@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair47]
+        options: [pair48]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,43 +51,44 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 2,
-              "body": "#정부, 임시 #국무회의 에서 #지방세법 등 일몰을 앞둔 법안 5건 의결\n\n• 지방세기본법과 지방세법 개정안에는 1조 5,000억 원 규모의 지방교육세 재원을 지역 소방 안전과 주민 주거 여건 개선 등에 활용할 근거가 담김",
-              "tags": "#SouthKorea",
-              "title": "정부, 지방세법 등 일몰법 5건 의결…3건 무산",
-              "url": "https://www.etoday.co.kr/news/view/2667532",
-              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261223150838_2438178_1200_966.jpg",
-              "sha": "a753a8d5e502103fab94be4c14ace22082bf099ccbb151f0114d2e5a9a833de9",
-              "pub": "2026-12-31T13:48:00+00:00",
+              "id": 644,
+              "body": "#암호화폐 거래소 #리피오, 내부 시스템과 #클라우드 계정 침해 사실을 아르헨티나 증권위원회에 보고\n\n• 리피오는 고객 정보에 대한 무단 접근 여부는 확인되지 않았으며 고객과 회사의 자금 손실은 없었다고 밝힘",
+              "tags": "#Ripio #Argentina",
+              "title": "Ripio hack exposed cloud accounts as filings cast doubt on customer data claims",
+              "url": "https://crypto.news/ripio-hack-cloud-accounts-customer-data/",
+              "photo": "https://www.clarin.com/img/2026/12/30/Nwr0iXvbN_2000x1500__1.jpg",
+              "sha": "5631d4344c9b54766307907edbf7b0401ebc681f3efab6497c48b57b59497c37",
+              "pub": "2026-12-31T14:49:14+00:00",
               "topic": [
-                "지방세(?:기본)?법|지방\\s*교육세",
-                "의결|통과|가결|공포|처리",
-                "국무회의|5건|다섯|일몰|소방\\s*안전"
-              ]
+                "리피오|Ripio",
+                "침해|해킹|사고|해커|hack|breach|unauthorized|compromis",
+                "클라우드|내부|보고|당국|filing|접근|내역|cloud|계정|internal|data"
+              ],
+              "credit": "<a href=\"https://www.clarin.com/tecnologia/36-horas-criticas-ripio-anuncio-mantenimiento-confirmacion-hackeo_0_MTwmara9Jc.html\">자료사진 · Clarín</a>\n"
             },
             {
-              "id": 716,
-              "body": "#미국 #프레디맥, 30년 만기 고정형 #주택담보대출 평균 #금리 가 7.25%로 상승했다고 발표\n\n• 12월 31일 기준 한 주 전보다 0.04%포인트 상승",
-              "tags": "#UnitedStates #FreddieMac",
-              "title": "美 30년 만기 주택담보대출 금리 7.25%로 상승…전년 대비 1.1%p↑",
-              "url": "https://bloomingbit.io/feed/news/127782",
-              "photo": "https://upload.wikimedia.org/wikipedia/commons/5/5d/05_Suburban_homes_in_Las_Vegas_-_American_suburbia_aerial_view.jpg",
-              "sha": "854c2b4e7c1ab876b9618683a00707e32a966f3ad615394df012f34bb56027bc",
-              "pub": "2026-12-31T17:11:20+00:00",
+              "id": 696,
+              "body": "#아이베리파이 와 #리포트URI, 실제 운영 중인 웹사이트에서 #아이폰 사용자를 겨냥한 새로운 공격 시도 포착\n\n• 두 보안업체는 정체가 확인되지 않은 집단이 #iOS 취약점 두 개를 조합한 공격을 시험하고 있다고 로이터에 밝힘",
+              "tags": "#iVerify #ReportURI #iPhone",
+              "title": "d0wnp0ur exploit could put 350 million iPhones at risk as hackers test attack on live websites",
+              "url": "https://crypto.news/d0wnp0ur-exploit-350-million-iphones-risk/",
+              "photo": "https://www.apple.com/newsroom/images/2025/09/apple-debuts-iphone-17/tile/Apple-iPhone-17-hero-250909-lp.jpg.og.jpg?202612281926",
+              "sha": "3ed3d11827bfc506c4eefb8d532a493d6bceb5a0a908c700e048bef04bf75c08",
+              "pub": "2026-12-31T17:00:00+00:00",
               "topic": [
-                "모기지|주택담보대출|주담대|mortgage",
-                "30\\s*년|30[- ]year",
-                "7[.]25\\s*%|7[.]25 percent"
+                "아이폰|iphone|iOS",
+                "웹사이트|사이트 방문|웹페이지|websites?|d0wnp0ur|취약점 두|두\\s*개.{0,4}취약",
+                "조합|포착|공격|시도|test|attack|exploit|경고"
               ],
-              "credit": "<a href=\"https://commons.wikimedia.org/wiki/File:05_Suburban_homes_in_Las_Vegas_-_American_suburbia_aerial_view.jpg\">자료사진 © Marek Ślusarczyk</a> · <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>\n"
+              "credit": "<a href=\"https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/\">자료사진 · Apple</a>\n"
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T20:50:13+00:00').timestamp()
-          FLOOR = 168927
+          EARLIEST = datetime.fromisoformat('2026-12-31T21:20:27+00:00').timestamp()
+          FLOOR = 168929
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T21:03:13+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T21:33:27+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -173,8 +174,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[2, 716]
-              assert group=='pair47'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[644, 696]
+              assert group=='pair48'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
