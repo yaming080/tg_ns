@@ -26,7 +26,8 @@ NOTES = {
               '제목보다 본문이 덜 정밀하면 본문의 보수적인 기간과 최소·약 등의 조건을 쓴다. 공격 절차는 쓰지 않는다.',
     TRIAL: '어느 당국이 금융사에 허용하려는 블록체인 시범 업무인지, 신청·심사·추진 단계를 명시한다. '
            '스테이블코인 제외 등 제한을 보존하고 전면 허용이나 시행 완료로 쓰지 않는다.',
-    TESTNET: '실제로 가동한 시험망의 이름과 네트워크, 보안 테스트 목적을 명시한다. 검증자 수는 제목의 반올림 대신 본문 수치로 쓴다. 테스트넷을 메인넷으로 '
+    TESTNET: '실제로 가동한 시험망의 이름과 네트워크, 보안 테스트 목적을 명시한다. 원문에 devnet이나 testnet 버전이 있으면 영문 식별자를 그대로 넣는다. '
+             '검증자 수는 제목의 반올림 대신 본문 수치로 쓴다. 테스트넷을 메인넷으로 '
              '쓰거나 기술의 안전성이 입증됐다고 표현하지 않는다. 검증자 수를 이용자 수로 쓰지 않는다.',
 }
 TOPICS = {
@@ -73,13 +74,16 @@ EXEMPT = (r'스테이블\s*코인.{0,38}(?:제외|포함되지\s*않|대상.{0,7
           r'\b(?:exclud\w*|leaves? out|except|excluding).{0,18}stablecoins?\b|'
           r'\bstablecoins?\b.{0,85}\b(?:exclud\w*|outside|not included)\b')
 SEPARATION = r'망\s*분리|network (?:separation|segmentation)'
-TEST = r'테스트\s*(?:넷|네트워크)|시험망|개발망|데브넷|\b(?:devnet|testnet|test network)\b'
+TEST = r'테스트\s*(?:넷|네트워크)|시험망|개발망|개발용\s*네트워크|데브넷|\b(?:devnet|testnet|test network|development network)\b'
 LIVE = r'가동|출시|개시|오픈|공개|출범|\b(?:launch(?:es|ed)?|goes live|went live|is live|deploy(?:s|ed)|rolls? out)\b'
 ACTIVE_TEST = (r'\btests?\b.{0,85}\b(?:new|live)\b.{0,55}\b(?:testnet|devnet)\b|'
                r'(?:신규|새\s*).{0,18}(?:개발망|시험망|테스트넷).{0,25}(?:검증|실험|시험)\s*(?:착수|시작|돌입)')
 SECURITY = r'보안|양자\s*(?:내성|컴퓨)|\b(?:security(?!\s+tokens?)|post.quantum|quantum.safe|quantum.resistant)\b'
 NOT_LIVE = (verified.PENDING + r'|(?:가동|출범|개시|출시|오픈)\s*(?:할\s*)?(?:계획|예정|추진|준비|예고|연기)|'
             r'\b(?:launch (?:planned|expected|scheduled)|has yet to|not live|to go live|will go live)\b')
+MAINNET_UNDATED = (r'메인넷\s*(?:적용|도입|가동|출시)\s*(?:일정|시점|날짜)(?:은|는|이|가)?\s*'
+                   r'(?:아직\s*)?(?:미정|미확정|정해지지\s*않|확정되지\s*않)|'
+                   r'(?:not (?:yet )?confirmed|no confirmed|have yet to confirm) mainnet (?:activation |launch )?dates?')
 NON_LOSS = (r'해킹\s*(?:방지|대응|예방)|예산|보상금|투자\s*(?:예정|계획)|'
             r'\b(?:budget|bounty|prevention|prevented|averted|foiled|rewards?)\b')
 TEST_ID = re.compile(r'(?<![a-z0-9-])(?:[a-z][a-z0-9]*-)?(?:devnet|testnet)-\d+(?![a-z0-9-])', re.I)
@@ -203,10 +207,29 @@ def _test_id(text):
     return match[0].lower() if match else ''
 
 
+def _live_test_id(title, body):
+    # A version can follow the lead. Only consider an actual launch in
+    # that case, never the version of a later, planned upgrade.
+    version = _test_id(title)
+    if version:
+        return version
+    for line in re.split(r'(?<=[.!?])\s+|\n+', body[:1600]):
+        if _has(LIVE, line) and not _has(NOT_LIVE, line) and _test_id(line):
+            return _test_id(line)
+    return _test_id(body[:700])
+
+
+def _mainnet_claim(body, text):
+    # A sourced statement that no activation date exists is not an activation.
+    if _has(MAINNET_UNDATED, body):
+        text = re.sub(MAINNET_UNDATED, '', text, flags=re.I)
+    return _has(r'메인넷.{0,9}(?:도입|적용|가동|출시)|안전성\s*(?:확인|입증)', text)
+
+
 def _validator_count(text):
     # Only compare numbers explicitly linked to validators.
-    matches = re.search(r'(?:검증자(?:가|는|수는|가\s*총)?\s*([\d,만]+)|'
-                        r'([\d,만]+)\s*(?:명|개)?(?:의)?[ -]*(?:검증자|validators?\b))', text, re.I)
+    matches = re.search(r'(?:검증자(?:\s*수)?(?:가\s*총|가|는)?\s*(\d[\d,만]*)|'
+                        r'(\d[\d,만]*)\s*(?:명|개)?(?:의)?[ -]*(?:검증자|validators?\b))', text, re.I)
     if matches:
         count = (matches[1] or matches[2]).replace(',', '')
         parts = re.fullmatch(r'(?:(\d{1,4})만)?(\d{0,12})', count)
@@ -277,6 +300,8 @@ def _timeline_evidence(title, part, caption=''):
 
 def evidence_reason(kind, title, body):
     denial_text = _strip_no_loss(body[:380]) if kind == TIMELINE else body[:380]
+    if kind == TESTNET:
+        denial_text = re.sub(MAINNET_UNDATED, '', denial_text, flags=re.I)
     if _has(DENIED, denial_text):
         return '원문이 해당 발표나 사실을 부인함'
     lead = body[:1600]
@@ -308,7 +333,7 @@ def evidence_reason(kind, title, body):
             return ''
     if kind == TESTNET:
         network = _name(finance.NETWORKS, title)
-        version = _test_id(title) or _test_id(lead[:700])
+        version = _live_test_id(title, lead)
         if (network and _has(SECURITY, lead)
                 and _validator_evidence(title, lead)
                 and (_has(LIVE, title) or version)
@@ -343,12 +368,12 @@ def caption_reason(kind, title, body, text):
             return '실증 특례의 주체·단계·제외 조건 확인 필요'
     if kind == TESTNET:
         count = _validator_count(text)
-        version = _test_id(title) or _test_id(body[:700])
+        version = _live_test_id(title, body)
         if (not _all(text, finance.NETWORKS[_name(finance.NETWORKS, title)], TEST, LIVE, SECURITY)
                 or _has(NOT_LIVE, text)
                 or (count is not None and count != _validator_count(body))
                 or (version and version != _test_id(text))
-                or _has(r'메인넷.{0,9}(?:도입|적용|가동|출시)|안전성\s*(?:확인|입증)', text)):
+                or _mainnet_claim(body, text)):
             return '시험망 명칭·실제 가동 단계 확인 필요'
     return ''
 
@@ -374,7 +399,7 @@ def announcement(title, summary=''):
         # A rounded validator count is never the event key. A feed that omits
         # the version in its title must name the live network in its own lead.
         if network and scope(lead) == TESTNET and not _test_id(lead):
-            intro = (summary or '').replace('#', '')[:360]
+            intro = re.sub(MAINNET_UNDATED, '', (summary or '').replace('#', '')[:360], flags=re.I)
             if (_all(intro, finance.NETWORKS[network], TEST, LIVE) and not _has(NOT_LIVE + '|' + DENIED, intro)
                     and len(set(TEST_ID.findall(intro.lower()))) == 1):
                 return TESTNET, network, _test_id(intro)

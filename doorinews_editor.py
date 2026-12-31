@@ -7,6 +7,8 @@ remain in ``doorinews_bot.py``.
 
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 import news_doori_x as doori_x
 from news_dec24_scope import guidance as dec24_guidance, evening_scope, RULES as DIGITAL_RULES
 import news_dec25_scope as overnight
@@ -14,6 +16,7 @@ import news_korea_economy as korea
 import news_dec26_scope as institution
 import news_policy_events as events
 import news_reported_actions as actions
+import news_material_events as material
 import news_team_reports as reports
 from news_quality import policy_event_intake_reason, primary_policy_event
 from news_quality import overnight_intake_reason, korea_intake_reason, institution_intake_reason
@@ -529,6 +532,8 @@ _coverage_entities.update({
         ('스탠퍼드대', 'Stanford'), ('블룸버그', 'Bloomberg'),
         ('초상은행', 'China Merchants Bank'), ('앤트인터내셔널', 'Ant International'),
         ('게이트재팬', 'Gate Japan'), ('두나무', 'Dunamu'),
+        ('해시키', 'HashKey'), ('코인스위치', 'CoinSwitch'), ('아이베리파이', 'iVerify'),
+        ('잼프', 'Jamf'), ('BNB체인', 'BNB Chain'),
         ('네이버파이낸셜', 'Naver Financial'), ('카카오페이', 'Kakao Pay'),
     )
 })
@@ -1616,7 +1621,12 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if (_matches(title, LOW_VALUE_PERIODIC_METRIC_PATTERNS)
             and event_kind not in (events.updates.coverage.RECORD, events.updates.coverage.ASSETS)):
         return True, "분기·생태계·온체인 단순 지표·수급"
-    if _matches(raw, LOW_VALUE_PROMOTIONAL_PATTERNS):
+    promo_text = raw
+    if event_kind == material.QUOTE:
+        # The new market has a verified date. Only ignore its secondary
+        # liquidity-program label; reward headlines and other promos still fail.
+        promo_text = re.sub(r'주문\s*리워드\s*프로그램', '주문 프로그램', raw)
+    if _matches(promo_text, LOW_VALUE_PROMOTIONAL_PATTERNS):
         return True, "홍보·행사·캠페인"
     if _matches(title, EVENT_ATTENDANCE_PATTERNS) or (
         _matches(raw, EVENT_ATTENDANCE_PATTERNS) and not institutional_scope_reason(story)
@@ -1673,6 +1683,12 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
+    if event_kind == material.TAX:
+        metric_text = re.sub(r'(?:부동산|주택|아파트|토지)\s*(?:증여\s*)?거래량', '부동산 거래 건수', raw)
+    if event_kind == material.CUSTODY:
+        # Here the company has explained an internal cold-storage migration.
+        # Wallet trackers' inferred outflows are excluded from the final copy.
+        metric_text = re.sub(r'((?:추적 지갑|온체인|[0-9]+일간)[^\n.]{0,24})순유출', r'\1추정 이동', raw)
     if event_kind == events.updates.coverage.oversight.PACT:
         # "Holdings" belongs to a corporate name, not a wallet balance.
         metric_text = re.sub(r'\b(SBI|Galaxy Digital|Nomura|Mizuho Financial) Holdings\b',
@@ -1708,6 +1724,15 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
                          r"\bwill\b.{0,40}\b(?:break\s+out|recover|rally|rise|fall)\b",
                          r"\bwill .{0,30} reach \$?\d"}
     hard_patterns = tuple(p for p in HARD_BLOCK_PATTERNS if not research or p not in forecast_patterns)
+    if event_kind == material.HOLDERS:
+        market_text = re.sub(r'\bwallets? hold(?= (?:at least )?(?:one|a) token representing shares\b)',
+                             'addresses contain', market_text, flags=re.I)
+        market_text = re.sub(r'\bmarket cap(?:italization)? (?:rises?|rose|grows?|grew)\b',
+                             'reported sector size', market_text, flags=re.I)
+    if event_kind == material.MALWARE and urlsplit(story.get('url') or '').hostname in (
+            'cryptopolitan.com', 'www.cryptopolitan.com'):
+        market_text = re.sub(r'polish content and price prediction news at Cryptopolitan\b',
+                             'publisher biography', market_text, flags=re.I)
     if event_kind == events.updates.coverage.oversight.REPORT:
         market_text = re.sub(r'\bdistinct from investment promotion\b',
                              'separate from marketing', market_text, flags=re.I)
@@ -1724,6 +1749,14 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # A corporate IPO report can cite competitors' share performance in its
     # background. Price-led headlines remain excluded; source review still runs.
     equity_text = title if crypto_ipo_scope_reason(story) or overnight_kind == overnight.STAKE else price_text
+    if event_kind == material.MALWARE:
+        equity_text = re.sub(r'\bshare of (?:worldwide |global )?(?:PC |phone |device )?shipments\b',
+                             'shipment percentage', equity_text, flags=re.I)
+    if event_kind == material.HOLDERS:
+        # An explanation of legal ownership vs synthetic tracking is not
+        # the price of the underlying share. Actual price moves remain blocked.
+        equity_text = re.sub(r'\btrack(?:s|ing)? (?:only )?(?:a |the )?price\b(?!\s+(?:of )?[$\d])',
+                             'replicate an index', market_text, flags=re.I)
     if event_kind == events.updates.coverage.oversight.ORDER:
         equity_text = re.sub(r'\bfell (?:inside|within) (?:the )?safe harbo[u]?r\b',
                              'met the safe harbor criteria', equity_text, flags=re.I)
@@ -3175,6 +3208,8 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
             continue
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
+        if event_kind == material.LENDING and spec.label == '국민은행' and 'KB국민은행' in summary:
+            continue
         if spec.label == "암호화폐" and not legal and not tax_context and kind != overnight.MOBILE and event_kind not in VERIFIED_TOPICS:
             continue
         if spec.label.casefold() in FOOTER_ONLY_BODY_LABELS:
@@ -3660,6 +3695,8 @@ def build_message(story: dict) -> str:
         return ""
     # Only the name of the newly released product is exempt, never a price prediction.
     checked_summary = actions.uncertainty_check_text(kind, summary)
+    if kind == material.CAPACITY:
+        checked_summary = re.sub(r'(출시|처리\s*용량|가스\s*한도|처리량)\s*목표가(?=\s)', r'\1 계획이', checked_summary)
     if kind == events.verified.SERVICE:
         checked_summary = re.sub(events.verified.PREDICTION, '거래서비스', summary, flags=re.I)
     if kind == events.finance.POLICY:

@@ -13,6 +13,7 @@ import news_financial_disclosures as disclosures
 import news_bank_events as banking
 import news_exchange_oversight as oversight
 import news_reported_actions as actions
+import news_material_events as material
 
 from news_coverage import coverage_scope
 from news_dec26_scope import _all
@@ -32,6 +33,7 @@ TALKS = '분쟁 당사국 정상의 직접 협상 발언'
 RELIEF = '정부의 대출이자 지원 또는 금융규제 기한 변경'
 TRADE = '정부가 발표한 월간 상품무역수지'
 NOTES = {
+    **material.NOTES,
     **actions.NOTES,
     **markets.NOTES,
     **disclosures.NOTES,
@@ -49,6 +51,7 @@ NOTES = {
     TRADE: '통계기관, 해당 월, 상품수지 흑자·적자와 금액을 명시한다. 잠정·수정 여부 및 서비스 포함 여부를 구분한다. 근거 없는 역대 최대 표현은 생략한다.',
 }
 TOPICS = {
+    **material.TOPICS,
     **actions.TOPICS,
     **markets.TOPICS,
     **disclosures.TOPICS,
@@ -71,13 +74,7 @@ NOISE = (r'루머|미확인|가능성|전망|예측|예상|시황|시세|가격|
 DENIAL = (r'사실무근|오보|확인되지|철회|연장하지|돌파하지|넘지\s*못|부인했|조작된|'
           r"\b(?:false report|unconfirmed|hoax|did not|hasn.t|wasn.t|failed to|retracted)\b")
 REPORT = r'따르면|집계|발표|자료|통계|공시|공개|밝혔|보고서|\b(?:per|according to|figures|data|filing|reported|released|disclosed|announced|statement)\b'
-NETWORK = {
-    'btc': r'비트코인(?!\s*캐시)|\b(?:Bitcoin(?! Cash)|BTC)\b',
-    'eth': r'이더리움(?!\s*클래식)|\b(?:Ethereum(?! Classic)|ETH)\b',
-    'xrpl': r'XRP\s*레저|리플\s*원장|\b(?:XRPL?|XRP Ledger)\b',
-    'xlm': r'스텔라|\b(?:XLM|Stellar)\b', 'bnb': r'BNB\s*(?:체인|Chain)',
-    'trx': r'트론|\b(?:TRX|Tron)\b', 'ada': r'카르다노|에이다|\b(?:ADA|Cardano)\b',
-}
+NETWORK = material.NETWORK
 TRANSACTION = r'거래\s*(?:건\s*수|수|\d[\d,.]*\s*만?\s*건)|트랜잭션|\btransactions?\b'
 INTERVAL = r'일일|하루|일간|하루\s*동안|하루에|누적|24시간|\b(?:daily|one day|single day|24 hours?|cumulative)\b'
 REACHED = r'처음|최초|신기록|기록\s*경신|역대\s*최|사상\s*최|\b(?:first|record|new high|all.time high|milestone|previous peak)\b'
@@ -175,7 +172,7 @@ def _financial_kind(text):
 def scope(title):
     if not title:
         return ''
-    documented = oversight.scope(title) or banking.scope(title) or disclosures.scope(title)
+    documented = oversight.scope(title) or banking.scope(title) or disclosures.scope(title) or material.scope(title)
     if documented:
         return documented
     # Only the product name is exempt from the prediction-word filter.
@@ -332,6 +329,8 @@ def _month(text):
 
 
 def evidence_reason(kind, title, body, period_conflict):
+    if kind in material.NOTES:
+        return material.evidence_reason(kind, title, body, _parts(title, body), period_conflict)
     if kind in actions.NOTES:
         return actions.evidence_reason(kind, title, body, _parts(title, body), NETWORK)
     if kind in oversight.NOTES:
@@ -345,6 +344,8 @@ def evidence_reason(kind, title, body, period_conflict):
 
 
 def caption_reason(kind, title, body, text):
+    if kind in material.NOTES:
+        return material.caption_reason(kind, title, body, text)
     if kind in actions.NOTES:
         return actions.caption_reason(kind, title, body, text, NETWORK)
     if kind in oversight.NOTES:
@@ -400,7 +401,7 @@ def announcement(title, summary='', year=None):
         return None
     lead = title.replace('#', '')
     text = lead + ' ' + summary.replace('#', '')
-    policy = (oversight.key(lead) or actions.announcement(lead, text, NETWORK)
+    policy = (oversight.key(lead) or material.announcement(lead, year) or actions.announcement(lead, text, NETWORK)
               or banking.announcement(lead, summary)
               or disclosures.announcement(lead, text, year) or markets.announcement(lead, text))
     if policy:

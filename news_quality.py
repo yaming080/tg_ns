@@ -9,6 +9,7 @@ import news_dec25_scope as overnight
 import news_korea_economy as korea
 import news_dec26_scope as institution
 import news_policy_events as events
+import news_material_events as material
 from news_industry_intake import industry_intake_scope
 from news_manual_oct10 import URLS as OCT10_POSTED_URLS
 from news_manual_oct12 import URLS as OCT12_POSTED_URLS
@@ -696,6 +697,14 @@ def quantity_followup_reason(story):
     """Block ongoing loss tallies even without prior channel-history access."""
     title = str(story.get('title', '') or '')
     lead = title + '\n' + str(story.get('desc', '') or '')
+    # Keep actual additional losses, even on an otherwise relevant lead.
+    # An extra loan instalment or a second authentication step is unrelated.
+    kind = material.scope(title)
+    if kind == material.SUPPORT:
+        lead = re.sub(r'불법\s*사금융\s*피해\s*예방', '불법사금융 예방', lead)
+    if kind == material.MALWARE:
+        lead = re.sub(r'\banother (?=two.factor authentication\b)|\badditional (?=authentication\b)',
+                      '', lead, flags=re.I)
     security = r'hack|exploit|stolen|theft|drain|breach|해킹|탈취|유출|도난|피해'
     # A policy's description of hardship ("피해가 지속") is not a breach.
     if events.updates.scope(title) == events.updates.CREDIT and not re.search(

@@ -150,6 +150,10 @@ def scope(title):
     # Only the narrow, dated customer-notice rule can match a question
     # suffix. Other categories retain the original speculative-title check.
     specific = coverage.scope(title)
+    if specific == coverage.material.HOLDERS:
+        # A verified wallet count may share its headline with market cap.
+        # Price forecasts, promotions and single-token moves stay excluded.
+        return specific
     checked = coverage.markets.without_market_name(title) if specific == coverage.markets.POSITION else title
     if specific == coverage.oversight.TAX:
         # Only the consequence of non-compliance is conditional.

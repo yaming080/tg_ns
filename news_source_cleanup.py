@@ -229,7 +229,9 @@ def extract_article_text(source, url='', title=''):
     host = urlsplit(url).hostname
     decrypt = host in ('decrypt.co', 'www.decrypt.co')
     bitcoinist = host in ('bitcoinist.com', 'www.bitcoinist.com')
-    if decrypt or bitcoinist or host in ('cointelegraph.com', 'www.cointelegraph.com'):
+    hankyung = host in ('www.hankyung.com', 'hankyung.com')
+    cointelegraph = host in ('cointelegraph.com', 'www.cointelegraph.com')
+    if decrypt or bitcoinist or hankyung or cointelegraph:
         class PublisherBody(HTMLParser):
             def __init__(self):
                 super().__init__()
@@ -248,12 +250,15 @@ def extract_article_text(source, url='', title=''):
                 if tag == 'link' and a.get('rel') == 'canonical':
                     self.canonical = a.get('href', '')
                 if tag == 'h1' and (decrypt or (bitcoinist and 'jeg_post_title' in classes)
-                                    or a.get('data-testid') == 'post__title'):
+                                    or (hankyung and 'headline' in classes)
+                                    or (cointelegraph and a.get('data-testid') == 'post__title')):
                     self.in_heading = True
                 if self.stack:
-                    if bitcoinist and (tag in ('article', 'aside') or classes & {
+                    if ((bitcoinist and (tag in ('article', 'aside') or classes & {
                             'jeg_ad', 'ads-wrapper', 'jeg_post_tags', 'trusted-editorial-content',
-                            'jnews_related_post', 'newsletter-sign-up', 'wp-caption'}):
+                            'jnews_related_post', 'newsletter-sign-up', 'wp-caption'}))
+                            or (hankyung and (tag in ('article', 'aside', 'figure', 'iframe') or classes & {
+                                'related-news', 'article-related', 'article-ad', 'ad-wrap', 'ad-area'}))):
                         if not self.excluded_depth and tag not in _PageText.VOID:
                             self.excluded_depth = len(self.stack) + 1
                     if not self.excluded_depth:
@@ -261,7 +266,8 @@ def extract_article_text(source, url='', title=''):
                     if tag not in _PageText.VOID: self.stack.append(tag)
                 elif tag == 'div' and ((decrypt and 'post-content' in classes)
                                        or (bitcoinist and self.entry_depth == 2 and 'content-inner' in classes)
-                                       or (not decrypt and not bitcoinist and a.get('data-testid') == 'post__body')):
+                                       or (hankyung and a.get('id') == 'articletxt' and 'article-body' in classes)
+                                       or (cointelegraph and a.get('data-testid') == 'post__body')):
                     self.stack = [tag]; self.parts = []
             def handle_endtag(self, tag):
                 if bitcoinist and tag == 'div' and self.entry_depth:
@@ -289,11 +295,18 @@ def extract_article_text(source, url='', title=''):
             if decrypt:
                 # Embedded odds widgets and related headlines are separate articles.
                 section = re.sub(r'<article\b[^>]*>.*?</article>', '', section, flags=re.I | re.S)
-            parser.feed(strip_page_furniture(section)); parser.close()
-            text = '\n'.join(dict.fromkeys(parser.all_paragraphs))
+            section = strip_page_furniture(section)
+            if hankyung:
+                # The story uses plain text separated by <br>. The <p> tags
+                # below this container belong to other stories.
+                blocks = re.split(r'<(?:br\b[^>]*|/p|/div)>', section, flags=re.I)
+                text = '\n'.join(dict.fromkeys(part for part in map(plain, blocks) if part))
+            else:
+                parser.feed(section); parser.close()
+                text = '\n'.join(dict.fromkeys(parser.all_paragraphs))
             if len(text) >= 180:
                 return text[:12000]
-        if decrypt or (bitcoinist and (body.bodies or body.stack or body.headline)):
+        if decrypt or hankyung or (bitcoinist and (body.bodies or body.stack or body.headline)):
             return ''
 
     parser = Paragraphs()

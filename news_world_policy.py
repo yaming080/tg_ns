@@ -117,6 +117,7 @@ SITE_STRIKE = re.compile(
     rf"\b(?:strikes|struck|bombs|bombed)\s+(?:on\s+)?(?:the\s+)?(?:{_PARTY}(?:['’]s)?\s+)?"
     r'(?:military|missile|naval|air|drone)\s+(?:bases?|sites?|facilit(?:y|ies)|targets?|plants?)\b', re.I)
 PENDING_ACTION = re.compile(
+    r'휴전(?:에|이)?\s*(?:발효|돌입|시작)(?:을|를|할|될)?\s*(?:예정|전\b|앞두|한다면|하면|되면)|'
     r'(?:공습|타격|폭격|공격)\s*(?:준비|예정|대비|연습|할\s*수|전망)|'
     r'끝나(?:면|기\s*전)|끝난다면|(?:종료|만료|파기)(?:를)?\s*(?:앞두|예정|되면|되기\s*전|전\b|시\b|까지)|'
     r'\b(?:will (?:resume|strike|bomb|end|expire|attack|launch)|prepares? to|before the (?:truce|ceasefire) ends)\b', re.I)
@@ -144,7 +145,7 @@ class Event(NamedTuple):
     action: str
 
 
-def _conflict(text):
+def _conflict(text, *, headline=False):
     attack = ATTACK.search(text) or SITE_STRIKE.search(text)
     truce = TRUCE.search(text)
     if not (attack or truce) or PENDING_ACTION.search(text):
@@ -167,6 +168,10 @@ def _conflict(text):
         for stage, pat in TRUCE_ACTIONS.items():
             if pat.search(text):
                 return Event(CONFLICT, '-'.join(sorted(parties)), stage)
+        # A headline can omit the verb. The body and caption still have to
+        # independently say that the ceasefire actually took effect.
+        if headline and re.search(r'\d+\s*(?:시간|일간)(?:의)?\s*휴전\s*$', text):
+            return Event(CONFLICT, '-'.join(sorted(parties)), 'effective')
     if attack:
         # Passives put the target first. Keep a counterstrike in the opposite
         # direction distinct from another account of the original operation.
@@ -243,10 +248,10 @@ def _rate(text):
     return None
 
 
-def _event(text):
+def _event(text, *, headline=False):
     if not text or UNCERTAIN.search(re.sub(r'\bas (?:widely )?expected\b', '', text, flags=re.I)):
         return None
-    return _rate(text) or _oil(text) or _conflict(text)
+    return _rate(text) or _oil(text) or _conflict(text, headline=headline)
 
 
 @lru_cache(maxsize=2048)
@@ -262,7 +267,7 @@ def announcement(title, summary=''):
         return None
     # Secondary quotes often describe a hypothetical *next* move.
     lead = re.split(r'…|⋯|\.{3}|\n', text, maxsplit=1)[0]
-    return _event(lead) or _event(text)
+    return _event(lead) or _event(text) or _event(lead, headline=True)
 
 
 def scope(title):

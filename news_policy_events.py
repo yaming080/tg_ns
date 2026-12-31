@@ -306,6 +306,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in updates.coverage.material.NOTES:
+        return updates.coverage.material.ENABLED_AT
     if kind in updates.coverage.actions.NOTES:
         return updates.coverage.actions.ENABLED_AT
     if kind in updates.coverage.oversight.NOTES:
@@ -415,7 +417,8 @@ def repeated_announcement(story, posted, channel=None, summary=''):
     title = story.get('title') or ''
     when = publication_time(story)
     year = when.year if when else None
-    key = _announcement(title, summary, year)
+    market = updates.coverage.material.market_opening
+    key = market(title, summary or story.get('desc') or '', when) or _announcement(title, summary, year)
     if not key and story.get('desc'):
         key = updates.announcement(title, story['desc'], year)
     if not key and security.scope(title) == security.TESTNET:
@@ -429,7 +432,9 @@ def repeated_announcement(story, posted, channel=None, summary=''):
             for row in rows.values():
                 stamp = publication_time({'pub': row.get('source_pub') or row.get('ts')})
                 if stamp and abs((when - stamp).total_seconds()) <= 72 * 3600:
-                    other = _announcement(row.get('title') or '', row.get('summary') or '', stamp.year)
+                    other_title, other_summary = row.get('title') or '', row.get('summary') or ''
+                    other = (market(other_title, other_summary, stamp)
+                             or _announcement(other_title, other_summary, stamp.year))
                     if (key == other or finance.already_covered(key, other)
                             or security.same_timeline(key, other, title, row.get('title') or '')
                             or (isinstance(key, (Release, insights.Claim))
