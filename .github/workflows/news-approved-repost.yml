@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair45]
+        options: [pair46]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,27 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 667,
-              "body": "#프랑스, 보안 사고로 국가 #신분증 발급기관의 온라인 서비스 일시 중단\n\n• 여권과 운전면허증 등을 담당하는 프랑스 티트르의 웹사이트 운영을 중단하고 #개인정보 유출 여부를 조사 중",
-              "tags": "#France #FranceTitres",
-              "title": "프랑스, 사이버 공격에 국가 신분증 발급 사이트 운영 중단…개인정보 유출 우려",
-              "url": "https://bloomingbit.io/feed/news/127777",
-              "photo": "https://media.bloomingbit.io/news/dccd809d-2219-46a3-bcbb-c52d73348a1e.webp",
-              "sha": "65d72c86dc97a1688e99d3bca8f52cd953bdcf0ef67307d42262156bfd281099",
-              "pub": "2026-12-31T15:50:55+00:00",
+              "id": 334,
+              "body": "#한국, #월세 #세액공제 대상이 되는 월세액 한도를 연 1,000만 원에서 1,400만 원으로 확대\n\n• 2027년 1월 1일 이후 지급하는 월세부터 적용",
+              "tags": "#SouthKorea",
+              "title": "월세세액공제 한도 1400만원…소득 5200만원 맞벌이도 근로장려금[새해 달라지는 것]",
+              "url": "https://www.newsis.com/view/NISX20261231_0003930355",
+              "photo": "https://img1.newsis.com/2026/12/22/NISI20261222_0002327258_web.jpg",
+              "sha": "2a5c843c05e8e8fceaa303b9aa745ac172a431d1d96122dd78b0beab94152270",
+              "pub": "2026-12-31T01:00:00+00:00",
               "topic": [
-                "프랑스|France|French",
-                "신분증|여권|티트르|Titres|\\bANTS\\b|identity documents?",
-                "중단|중지|차단|보안\\s*사고|해킹|suspend|suspension|attack|breach"
-              ]
-            },
-            {
-              "id": 507,
-              "body": "#하나은행, #인도네시아 현지 법인에서 약 14억 원 규모의 비정상적인 #자금이체 발생 사실 공시\n\n• 현지 중앙은행의 지급결제시스템에서 이상 거래가 확인됐으며, 실제 손실 금액은 아직 확정되지 않음",
-              "tags": "#HanaBank #Indonesia",
-              "title": "하나은행 인니법인서 14억 규모 금융사고…\"비정상 자금이체\"",
-              "url": "https://www.newsis.com/view/NISX20261230_0003930276",
-              "photo": "https://img1.newsis.com/2022/06/13/NISI20220613_0001018799_web.jpg",
-              "sha": "27652fa5706655a16ab5d0948d69119b1a3ed3ecd65a52350b318771a6bac0b3",
-              "pub": "2026-12-30T11:52:25+00:00",
-              "topic": [
-                "하나\\s*은행|Hana Bank",
-                "인니|인도네시아|indonesia",
-                "이체|금융\\s*사고|이상\\s*거래|transfer|incident|거래\\s*사고|해킹"
+                "월세|rental",
+                "공제|세제|tax credit|deduction",
+                "1,?400|천사백|확대|인상|상향|rais|increas"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T19:49:51+00:00').timestamp()
-          FLOOR = 168923
+          EARLIEST = datetime.fromisoformat('2026-12-31T20:20:05+00:00').timestamp()
+          FLOOR = 168926
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T20:02:51+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T20:33:05+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +157,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[667, 507]
-              assert group=='pair45'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[334]
+              assert group=='pair46'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
