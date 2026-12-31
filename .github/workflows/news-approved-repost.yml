@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair39]
+        options: [pair40]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,43 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 48,
-              "body": "#게이트 창업자, 12월 31일 공개서한에서 고객 자산을 보관하는 #콜드월렛 에 #양자내성 보안 기술을 적용하는 작업을 진행 중이라고 밝힘",
-              "tags": "#Gate",
-              "title": "Gate founder confirms quantum-resistant upgrade for crypto cold storage",
-              "url": "https://crypto.news/gate-founder-quantum-resistant-cold-storage/",
-              "photo": "https://media.crypto.news/2026/12/Quantum-Cryogenic-Computing-Assembly.webp",
-              "sha": "5b1c572c3699bd4ea1f8c7c0cddcb58eaaa079f98f7a6d61d6024167af4fb1c4",
-              "pub": "2026-12-31T07:29:32+00:00",
+              "id": 679,
+              "body": "#스카이브리지 창업자 #앤서니스카라무치, 비트코인이 위기에 빠졌다는 #월스트리트저널 보도에 반박\n\n• 이번 약세장이 과거보다 길지만 하락 폭은 작다고 평가하며, 과거의 회복 사례가 향후 회복을 보장하지는 않는다고 덧붙임",
+              "tags": "#AnthonyScaramucci #SkyBridge #WSJ",
+              "title": "Scaramucci Rejects the 'Crisis' Label for Bitcoin's Longest Bear Market",
+              "url": "https://u.today/scaramucci-rejects-the-crisis-label-for-bitcoins-longest-bear-market",
+              "photo": "https://www.skybridge.com/biopics/12020.jpg",
+              "sha": "477856a099b03f8c845dcdab64e8280dabca40a34c87b586ee66a25d76265a5a",
+              "pub": "2026-12-31T09:17:45+00:00",
               "topic": [
-                "게이트|\\bgate\\b",
-                "양자|quantum",
-                "보안|수탁|보관|지갑|월렛|storage|custody|wallet|security"
+                "스카라무치|Scaramucci",
+                "월스트리트\\s*저널|WSJ|Wall Street Journal|위기론|중년의 위기|midlife|crisis",
+                "반박|일축|반론|반대|reject|respond|push(?:es)? back|dismiss"
               ]
             },
             {
-              "id": 163,
-              "body": "#은행 · #저축은행, 중저신용자를 위한 ‘포용 #온렌딩 대출’ 2027년 1분기 출시 추진\n\n• 은행이 낮은 금리로 자금을 공급하면 저축은행이 이를 재원으로 고객에게 대출하는 방식",
-              "tags": "#SouthKorea",
-              "title": "은행이 돈 대고 저축은행이 빌려준다⋯생계비계좌도 한층 편리하게 [새해 달라지는 것]",
-              "url": "https://www.etoday.co.kr/news/view/2667366",
-              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261231114116_2441712_1200_900.png",
-              "sha": "ca66356d123f21ebf112e74569eb945a0e3d8837b7e49b32c36d31d6fb8edccc",
-              "pub": "2026-12-31T04:59:00+00:00",
+              "id": 515,
+              "body": "#바이낸스, 10월 보안사고 이후 복구 작업의 일환으로 기존 #핫월렛 주소 9곳의 자산을 새 #지갑 주소로 이전한다고 12월 30일 공지\n\n• 거래소 내부의 자산 이전으로, 고객이 별도로 취할 조치는 없다고 설명",
+              "tags": "#Binance",
+              "title": "Binance to move funds from nine hot wallets across six networks after $6.34B hack",
+              "url": "https://crypto.news/binance-hot-wallet-migration-six-networks-after-hack/",
+              "photo": "https://media.crypto.news/2025/02/crypto-news-Binance-option35.webp",
+              "sha": "8b0398f24d28997fca01d31627d92b65ab473d5b2aa6b7f06439ae00abfd5a28",
+              "pub": "2026-12-30T10:35:38+00:00",
               "topic": [
-                "저축은행|savings bank",
-                "온렌딩|협업\\s*대출|저신용자|on.lending",
-                "협업|자금|저리|포용|공급|대출|loan"
+                "바이낸스|binance",
+                "핫\\s*(?:월렛|지갑)|hot\\s*wallet|지갑\\s*주소",
+                "이전|이동|옮기|옮긴|교체|transfer|migrat|move",
+                "9개|9곳|아홉|nine|9\\s*(?:개|hot)|복구|복원|restor|recover"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T16:27:01+00:00').timestamp()
-          FLOOR = 168912
+          EARLIEST = datetime.fromisoformat('2026-12-31T16:57:20+00:00').timestamp()
+          FLOOR = 168914
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T16:40:01+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T17:10:20+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +173,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[48, 163]
-              assert group=='pair39'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[679, 515]
+              assert group=='pair40'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
