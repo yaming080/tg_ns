@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair35]
+        options: [pair36]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 40,
-              "body": "비트코인 #지갑 #비터(#Bither), 2027년 1월 1일부터 운영 · 업데이트 · 기술 지원 종료\n\n• 이미 설치한 지갑은 계속 사용할 수 있고, 이용자의 비트코인 소유권에도 변화가 없다고 설명",
-              "tags": "",
-              "title": "Bitcoin wallet Bither to shut down after 12 years, citing network changes and AI security risks",
-              "url": "https://crypto.news/bitcoin-wallet-bither-shutdown-january-2027/",
-              "photo": "https://is1-ssl.mzstatic.com/image/thumb/Purple112/v4/71/6b/81/716b8150-131f-0fd2-df28-fc70bbd7797f/mzl.bwknpcrh.png/392x696bb.png",
-              "sha": "a6bbe7a48a5d607766e779fea2a4c1c4dcaa663832485aa11bd65df1b7049674",
-              "pub": "2026-12-31T07:50:56+00:00",
+              "id": 61,
+              "body": "#한국 #법원행정처, 채무자의 #가상자산 과 예치금을 법원 #재산조회 대상에 추가하는 규칙 개정안 입법예고\n\n• 가상자산은 금액 제한 없이 조회 대상에 포함하고, #예치금 은 계정별 잔액이 50만원 이상인 경우로 한정",
+              "tags": "#SouthKorea",
+              "title": "South Korea proposes allowing courts to trace debtors’ crypto holdings",
+              "url": "https://crypto.news/south-korea-courts-trace-debtors-crypto-holdings/",
+              "photo": "https://img1.newsis.com/2025/04/23/NISI20250423_0020783150_web.jpg?rnd=20250423152014",
+              "sha": "6665ef48f26123e21d26c50c2e784cf6f25fdef9552375255690f4e0533e6098",
+              "pub": "2026-12-31T07:07:35+00:00",
               "topic": [
-                "비터|비더|비써|Bither|比太",
-                "지갑|wallet",
-                "종료|중단|폐쇄|접는|shut|clos|cease|discontinu|end.*support"
+                "법원|채무자|court|debtor",
+                "가상\\s*자산|암호화폐|코인|crypto",
+                "조회|추적|조사|파악|열람|trace|probe|inspect|inquir"
               ]
             },
             {
-              "id": 1,
-              "body": "#산업통상부, 2027년 1월 1일부터 #휘발유 최고가격제와 수출 제한 해제\n\n• #경유 · #등유 최고가격은 각각 리터당 1,713원과 1,320원으로 유지",
-              "tags": "#SouthKorea",
-              "title": "휘발유 최고가격 내일부터 해제…경유·등유는 유지",
-              "url": "https://www.newsis.com/view/NISX20261231_0003931243",
-              "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002338968_web.jpg?rnd=20261231181916",
-              "sha": "e0c7a6d20240561cc49c68a16e1694a88f283b803842551a58ba2befe0975e9d",
-              "pub": "2026-12-31T09:00:00+00:00",
+              "id": 8,
+              "body": "#한국은행, 2026년 3분기 우리나라 #외환당국 이 외환시장 안정을 위해 179억 9,900만 달러를 #순매수 했다고 발표\n\n• 2024년 3분기 이후 8개 분기 만에 달러 순매수로 전환",
+              "tags": "#BankOfKorea",
+              "title": "환율 안정 효과 '톡톡'⋯외환당국, 3분기 180억달러 규모 사들였다",
+              "url": "https://www.etoday.co.kr/news/view/2667506",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/03/20260305145027_2303411_1200_800.JPG",
+              "sha": "cc7d80c3f1ea9503877b9856d4950539be7d8785c262eae761b9776969bfc8d5",
+              "pub": "2026-12-31T08:38:00+00:00",
               "topic": [
-                "휘발유|gasoline|petrol",
-                "최고\\s*가격|상한|가격\\s*제한|price cap",
-                "풀기|해제|종료|해지|없애|폐지|lift|remov|end"
+                "한국은행|외환당국|외환\\s*당국|bank of korea|Korean.*authorit",
+                "순매수|사들였|순매입|net (?:buys?|purchases?|bought)|bought.*dollar",
+                "3분기|Q3|3Q|third quarter|179억|180억"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T14:13:11+00:00').timestamp()
-          FLOOR = 168903
+          EARLIEST = datetime.fromisoformat('2026-12-31T14:44:55+00:00').timestamp()
+          FLOOR = 168905
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T14:26:11+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T15:08:01+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -134,19 +134,7 @@ jobs:
                       if attempt==2:
                           raise
                       time.sleep(2)
-              assert not placeholder_bytes(raw)
-              if row['id']==40:
-                  # The App Store CDN rewrites PNG metadata. Match every displayed pixel.
-                  from PIL import Image, ImageOps
-                  from io import BytesIO
-                  with Image.open(BytesIO(raw)) as im:
-                      assert im.format=='PNG' and im.size==(392,696) and im.mode=='RGB' and im.n_frames==1
-                      assert 'icc_profile' not in im.info and im.info.get('srgb')==0
-                      px=hashlib.sha256(ImageOps.exif_transpose(im).convert('RGBA').tobytes()).hexdigest()
-                      assert px=='d5b831420a099b41ad7af17c5c1662b98568fab44bf0e3606633dae2f94e8a2b', ('CHECK PIXELS',px)
-                      print('PIXELS_MATCH',row['id'])
-              else:
-                  assert hashlib.sha256(raw).hexdigest()==row['sha'], ('IMAGE_CHECK',row['id'],len(raw),hashlib.sha256(raw).hexdigest()[:16])
+              assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest()==row['sha'], ('IMAGE_CHECK',row['id'],len(raw),hashlib.sha256(raw).hexdigest()[:16])
               data,mime,w,h=prepare_image_bytes(raw)
               return caption, ReviewedImage(row['photo'],data,mime,w,h,'Checked against the approved news story')
 
@@ -184,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[40, 1]
-              assert group=='pair35'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[61, 8]
+              assert group=='pair36'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
