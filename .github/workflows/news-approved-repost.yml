@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair24]
+        options: [pair25]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,27 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 47,
-              "body": "#스카이브릿지캐피털 의 #앤서니스카라무치, 비트코인을 폰지 사기에 비유한 #나심탈레브 의 영상 속 주장에 반박\n\n• 스카라무치는 12월 29일 글에서 폰지 사기에는 수익을 약속하고 신규 투자금으로 기존 투자자에게 돈을 주는 운영자가 필요하다며, 비트코인은 수익을 약속하지 않는다고 설명",
-              "tags": "#AnthonyScaramucci #NassimTaleb",
-              "title": "Scaramucci Rebukes Taleb: Bitcoin Is Not a Ponzi",
-              "url": "https://u.today/scaramucci-rebukes-taleb-bitcoin-is-not-a-ponzi",
-              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2026-12/Screenshot%20at%20Dec%2016%2022-23-09_0.png",
-              "sha": "28cf8c779b54e898ab4c35b79d3f18c1aec2f7f10f0d92b54f252e197e88246c",
-              "pub": "2026-12-29T18:51:20+00:00",
+              "id": 704,
+              "body": "#빗썸, 2027년 1월 6일 오후 3시 #테더마켓 개설 예정\n\n• 달러 연동 스테이블코인 #테더 로 비트코인과 #이더리움, #XRP 등 가상자산 10종을 거래할 수 있으며, 지원 종목은 순차적으로 확대할 계획",
+              "tags": "#Bithumb #USDT #ETH",
+              "title": "빗썸, 내달 6일 테더마켓 개설…비트코인 등 10종 거래 지원",
+              "url": "https://bloomingbit.io/feed/news/127721",
+              "photo": "https://media.crypto.news/2025/01/crypto-news-Bithumb-option03.webp",
+              "sha": "4bd085233b112cb74a865066be455a02a000a5c3dbc41907aee013e53a63df2a",
+              "pub": "2026-12-30T23:04:00+00:00",
               "topic": [
-                "스카라무치|스카라마치|Scaramucci",
-                "폰지|ponzi|탈레브|Taleb",
-                "비트코인|bitcoin|BTC\\b"
+                "빗썸|Bithumb",
+                "테더|USDT",
+                "마켓|market|거래 지원"
+              ]
+            },
+            {
+              "id": 1042,
+              "body": "#경기도, #스테이블코인 도입 방안 연구용역비 1억 9,100만 원 전액을 2027년으로 이월\n\n• 연구는 지난 10월 21일부터 일시 중단된 상태로, 용역을 맡은 #지크립토 는 관련 법이 마련되면 연구를 재개할 예정이라고 밝힘",
+              "tags": "",
+              "title": "[단독] 경기도 스테이블코인 연구용역 두 달째 중단…용역비 전액 내년으로",
+              "url": "https://www.etoday.co.kr/news/view/2667383",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/10/20261030160923_2409943_1200_800.jpg",
+              "sha": "a21c85794c1f137555016b37c8fe1cb3399d14a7290d47fec30162bd8b264705",
+              "pub": "2026-12-31T03:28:00+00:00",
+              "topic": [
+                "경기도|Gyeonggi",
+                "스테이블코인|stablecoin",
+                "연구|용역|예산|이월|중단|research"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-30T22:12:17.078635+00:00').timestamp()
-          FLOOR = 168842
+          EARLIEST = datetime.fromisoformat('2026-12-31T08:07:55.067382+00:00').timestamp()
+          FLOOR = 168882
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-30T22:24:17.078635+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T08:21:55.067382+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -106,7 +121,7 @@ jobs:
               assert not re.search(r'\w[·•]#?|[·•]#|#\w+[·•]',body)
               assert all(re.search(p, body.replace('#',''), re.I) for p in MATCH[row['id']])
               caption='\n\n'.join((body,'🌐 <a href="https://t.me/Doorinews">공식 글로벌 실시간 도리뉴스</a>',
-                                   '<a href="'+row['url']+'">출처</a>',row['tags']+' '+' '.join(FIXED_FOOTER_TAGS)))
+                                   '<a href="'+row['url']+'">출처</a>',' '.join([*row['tags'].split(),*FIXED_FOOTER_TAGS])))
               assert not excluded_publisher(caption)
               all_tags=re.findall(r'#\w+',caption)
               assert len(all_tags)==len(set(t.casefold() for t in all_tags))
@@ -157,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[47]
-              assert group=='pair24'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[704, 1042]
+              assert group=='pair25'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
