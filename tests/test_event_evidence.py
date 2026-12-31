@@ -166,7 +166,7 @@ class ImageHold(unittest.TestCase):
         next(offline)['_unpublished_image_hold'] = True
         self.assertFalse(list(offline))
 
-    def test_agency_photo_is_last_and_still_reviewed(self):
+    def test_agency_photo_is_prioritized_and_still_reviewed(self):
         s = dict(title='미국 신규 실업수당 청구 건수 발표', _source_kind='article_body',
                  pub=(rules.ENABLED_AT + timedelta(hours=1)).isoformat(),
                  article_text='미 노동부는 신규 실업수당 청구 건수 23만 건을 발표했다.')
@@ -182,6 +182,23 @@ class ImageHold(unittest.TestCase):
             img, attempts = images.select_image(s, caption, None, '', fetch=lambda _:b'changed', review=review)
             self.assertIsNone(img)
             self.assertIn('원본 변경', attempts[-1]['reason'])
+            review.assert_not_called()
+        other = 'https://example.org/banner.jpg'
+        def candidates(*args, descriptions):
+            descriptions[other] = 'Now hiring'
+            return [other, images._LABOR_PHOTO]
+        with patch.object(images, 'image_candidates', side_effect=candidates):
+            download = Mock(return_value=b'changed')
+            img, attempts = images.select_image(s, caption, None, '', fetch=download, review=review)
+            self.assertIsNone(img)
+            download.assert_called_once_with(images._LABOR_PHOTO)
+            self.assertIn('채용 광고', attempts[-1]['reason'])
+            review.assert_not_called()
+        with patch.object(images, 'image_candidates', return_value=[other]), \
+             patch.object(images, '_RECRUITMENT_ADS', {images.hashlib.sha256(b'advert').hexdigest()}):
+            img, attempts = images.select_image({}, '', None, '', fetch=lambda _:b'advert', review=review)
+            self.assertIsNone(img)
+            self.assertIn('채용 광고', attempts[-1]['reason'])
             review.assert_not_called()
 
     def test_event_rejection_is_not_image_hold(self):

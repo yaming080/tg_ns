@@ -337,6 +337,14 @@ _LABOR_PHOTO = 'https://upload.wikimedia.org/wikipedia/commons/0/0f/US_Dept_of_L
 _LABOR_DIGEST = '149eec85482728203702022fb6b93119447a6a8e5a85cd6d52a0ff63d82a0374'
 
 
+# A picture of a store's recruiting ad is reused for multiple releases.
+# Filter identical bytes before paid review, independently of URL and tags.
+_RECRUITMENT_ADS = frozenset({
+    '6e525c3d0d0ea7860c2cc7e37cf3cc4f0d21a072141647f5ca046f9d5bf54953',
+    '501a02bb7a154e3ac72a2aadd569d3849d785d22b21cafa1717fa04ddbabe032',
+})
+
+
 def labor_source_photo(story, caption):
     # A job advert does not illustrate an official release. Only offer the
     # reporting institution when the source AND the outgoing copy identify it.
@@ -366,16 +374,28 @@ def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_imag
                                  'reason':'인용 미디어 확인 실패: '+type(exc).__name__})
     descriptions = {}
     candidates = list(image_candidates(story, fetch, descriptions=descriptions))
-    if _LABOR_PHOTO not in candidates and labor_source_photo(story, caption):
-        candidates.append(_LABOR_PHOTO)
+    # Prefer a verified photograph of the issuer over incidental retail
+    # signage. Source photographs remain subject to the normal vetoes.
+    labor = labor_source_photo(story, caption)
+    if labor:
+        candidates = [_LABOR_PHOTO] + [u for u in candidates if u != _LABOR_PHOTO]
     for url in candidates:
+        if labor and re.search(r'구인\s*(?:공고|광고)|채용\s*(?:공고|광고|안내|배너)|'
+                               r"(?:we.re|now) hiring|help wanted|recruitment (?:ad|poster)",
+                               str(descriptions.get(url, '')), re.I):
+            attempts.append({'url':url, 'accepted':False, 'reason':'고용지표와 무관한 채용 광고'})
+            continue
         if outside_coin_art(url, descriptions.get(url, '')) or excluded_publisher(url) or placeholder_url(url):
             attempts.append({'url':url,'accepted':False,'reason':'비지정 코인 또는 금지 이미지'})
             continue
         stage='download'
         try:
             data=fetch(url)
-            if url == _LABOR_PHOTO and hashlib.sha256(data).hexdigest() != _LABOR_DIGEST:
+            digest = hashlib.sha256(data).hexdigest()
+            if digest in _RECRUITMENT_ADS:
+                attempts.append({'url':url, 'accepted':False, 'reason':'확인된 매장 채용 광고 사진'})
+                continue
+            if url == _LABOR_PHOTO and digest != _LABOR_DIGEST:
                 attempts.append({'url':url,'accepted':False,'reason':'기관 자료사진 원본 변경'})
                 continue
             if blocked_cover(data):
