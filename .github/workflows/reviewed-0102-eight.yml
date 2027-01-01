@@ -1,0 +1,626 @@
+name: Doorinews January 2 reviewed stories
+on:
+  push:
+    branches: [reviewed-0102-0745]
+concurrency:
+  group: approved-jan02-eight
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  item1:
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: '1798843792'
+    steps: &review_steps
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare publishing environment
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pip install -r requirements.txt
+      - name: Compare channel and send these reviewed articles once
+        id: send
+        env:
+          REVIEWED_GROUP: jan02-eight
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python -u - <<'PY'
+          import hashlib, os, re, time
+          from pathlib import Path
+          from datetime import datetime, timezone
+          import news_state_guard as guard
+          import news_doori_x as channel
+          from doorinews_editor import story_hash, build_story_signature, FIXED_FOOTER_TAGS
+          from news_event_review import remember_context, url_key
+          from news_images import fetch_bytes, prepare_image_bytes, ReviewedImage, send_reviewed_photo
+          from news_publisher_policy import excluded_story, excluded_publisher
+          from news_quality import valid_caption, freshness_reason
+
+          from news_policy_events import repeated_announcement
+          from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
+          BATCHES = {
+            "item1": [
+              {
+                "id": 4,
+                "body": "#경찰, #빗썸 의 미등록 #가상자산 대부업 혐의 수사\n\n• 빗썸과 제휴사 관계자를 불러 대부업 등록 없이 가상자산을 빌려줬는지 조사함",
+                "tags": "#Bithumb",
+                "title": "South Korean police investigate Bithumb over alleged unregistered crypto lending",
+                "url": "https://crypto.news/bithumb-south-korea-unregistered-crypto-lending-investigation/",
+                "photo": "https://media.crypto.news/2025/01/crypto-news-Bithumb-option04.webp",
+                "sha": "01f810c200aed726113f33573b00b92f158958576db2091b7bada9ec5ec7a7d7",
+                "pub": "2027-01-01T10:31:50+00:00",
+                "topic": [
+                  "빗썸|Bithumb",
+                  "대부|대출|대여|렌딩|lend",
+                  "경찰|조사|수사|미등록|police|investigat|unregistered"
+                ]
+              }
+            ],
+            "item2": [
+              {
+                "id": 706,
+                "body": "#이란, #사우디아라비아 등 5개국 #외무장관 초청 추진\n\n• 이란 외무부는 사우디아라비아, 카타르, 이집트, 튀르키예, 파키스탄 외무장관을 테헤란으로 초청해 회의를 열 계획이라고 밝힘\n\n• 구체적인 회의 일정은 공개하지 않음",
+                "tags": "#Iran #Tehran",
+                "title": "이란, 사우디 등 5개국 외무장관 초청…주변국들과 회의 추진",
+                "url": "https://bloomingbit.io/feed/news/127819",
+                "photo": "https://media.bloomingbit.io/news/4ff4cba0-f0a3-44d9-8d68-599e7e2164d4.webp",
+                "sha": "d7e47575af28115c5bf9c4add33fe919f8deba32f0b70a87405aa84e5b76617e",
+                "pub": "2027-01-01T12:01:54+00:00",
+                "topic": [
+                  "이란|Iran",
+                  "외무|외교|foreign minister",
+                  "초청|회의|invite|meeting"
+                ]
+              }
+            ],
+            "item3": [
+              {
+                "id": 6,
+                "body": "#새마을금고, 출자 기간 1년 미만 회원도 #주택담보대출 신청 가능\n\n• 12월 24일부터 해당 회원에 대한 신규 주담대 취급을 재개함\n\n• #비회원 의 일반 주택담보대출 신청은 계속 받지 않음",
+                "tags": "",
+                "title": "새마을금고, 출자 1년 안 된 회원에 다시 주담대 내준다",
+                "url": "https://www.hankyung.com/article/202701015332i",
+                "photo": "https://img.hankyung.com/photo/202701/01.46904864.1.jpg",
+                "sha": "da47b86a95fd7e4942cae180c4339fc23119513bf1576c119824fbefcb126860",
+                "pub": "2027-01-01T10:12:05+00:00",
+                "topic": [
+                  "새마을\\s*금고",
+                  "주택\\s*담보\\s*대출|주담대",
+                  "출자|회원|재개"
+                ]
+              }
+            ],
+            "item4": [
+              {
+                "id": 55,
+                "body": "#금융위원회 와 #금융보안원, 금융사 약 580곳의 외부 접속 지점 전수 점검\n\n• #보안패치 과정에서 불가피하게 발생한 전산 장애에 대해 제재를 면제하는 방안도 추진 중",
+                "tags": "#금융보안",
+                "title": "전 세계 금융권 'AI 먹통' 공포…\"전산망 복구까지 버틸 대체 수단 준비\"",
+                "url": "https://www.newsis.com/view/NISX20270101_0003932229",
+                "photo": "https://img1.newsis.com/2026/10/23/NISI20261023_0002272353_web.jpg",
+                "sha": "360f0d4444ff8a0f07c3c854a9f16b04c8ec049069b87c8b527b8b2ad3af1509",
+                "pub": "2027-01-01T08:02:24+00:00",
+                "topic": [
+                  "금융위|금융보안원|금융권",
+                  "580|패치|외부\\s*접",
+                  "점검|면책|제재를?\\s*면제"
+                ]
+              }
+            ],
+            "item5": [
+              {
+                "id": 51,
+                "body": "#유엔 조세 협상 의장, #미국 · #중국 대형 #AI 기업 과세에 국제 합의 촉구\n\n• 라미 유세프 의장은 AI 확산으로 각국의 근로소득세 수입이 줄어들 수 있다고 지적함",
+                "tags": "#UN #RamyYoussef",
+                "title": "UN tax chair urges global deal to tax US and Chinese AI giants",
+                "url": "https://crypto.news/un-tax-chair-global-deal-us-chinese-ai-giants/",
+                "photo": "https://www.un.org/sites/un2.un.org/files/secretariat_1_0.jpg",
+                "sha": "3627da39d1ee0fd55ca85d09e50c4ea85d33dd75cc329ea5a402862c2ba267a6",
+                "pub": "2027-01-01T08:06:55+00:00",
+                "topic": [
+                  "유엔|United Nations|\\bUN\\b",
+                  "조세|과세|세금|tax",
+                  "AI|인공지능|빅테크"
+                ]
+              }
+            ],
+            "item6": [
+              {
+                "id": 442,
+                "body": "#김정남 신임 #신한은행장, 취임식에서 ‘AI 네이티브 뱅크’ 전환 선언\n\n• 고객과 사회의 신뢰를 최우선 가치로 내세우고 #인공지능 중심으로 업무 방식을 재설계하겠다고 밝힘",
+                "tags": "#ShinhanBank #AI",
+                "title": "김정남 신한은행장 취임…'AI 네이티브 뱅크' 전환 선언",
+                "url": "https://www.newsis.com/view/NISX20261231_0003931384",
+                "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002338491_web.jpg?rnd=20261231143515",
+                "sha": "fa492885e8b80a0a71fd03e932252f95e0a5ebdc1d825462fbd153f880056157",
+                "pub": "2026-12-31T05:47:04+00:00",
+                "topic": [
+                  "신한\\s*은행|Shinhan",
+                  "김정남|취임|은행장",
+                  "AI|인공지능|네이티브"
+                ]
+              }
+            ],
+            "item7": [
+              {
+                "id": 487,
+                "body": "#농업법인 법인세 감면과 출자자 · 조합원 #배당소득세 감면 상시화\n\n• #농림축산식품부 는 1월 1일부터 관련 세법 개정안이 시행돼 해당 과세특례의 종료 기한이 없어졌다고 밝힘",
+                "tags": "#법인세",
+                "title": "농업법인 법인세 감면 상시화…농업인 세금 부담 던다",
+                "url": "https://www.newsis.com/view/NISX20261231_0003930515",
+                "photo": "https://img1.newsis.com/2025/04/02/NISI20250402_0001807821_web.jpg",
+                "sha": "c266b2c5c6912e148d505d9cb62307407689fbf310000c78668f3c5305315f72",
+                "pub": "2026-12-31T04:24:24+00:00",
+                "topic": [
+                  "농업\\s*법인",
+                  "배당|법인세",
+                  "특례|상시|감면"
+                ]
+              }
+            ],
+            "item8": [
+              {
+                "id": 425,
+                "body": "#롯데손해보험, 재무건전성 개선 위해 10대 1 #무상감자 의결\n\n• 주당 #액면가 를 1,000원에서 100원으로 낮추는 방식으로, 주식 병합이나 소각 없이 주주별 보유 주식 수와 지분율은 그대로 유지됨",
+                "tags": "",
+                "title": "롯데손보, 10대 1 무상감자 의결…기본자본 개선 추진",
+                "url": "https://www.newsis.com/view/NISX20261231_0003931618",
+                "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002338730_web.jpg",
+                "sha": "1f278c77c67c8fcfa250b8a7f1a4ea906460ff3e202307e6e5d27484a3f98fb0",
+                "pub": "2026-12-31T07:11:38+00:00",
+                "topic": [
+                  "롯데\\s*손(?:해보험|보)",
+                  "감자|액면가|액면감액"
+                ]
+              }
+            ]
+          }
+          POSTS = BATCHES[os.environ['GITHUB_JOB']]
+          MATCH = {item['id']:item['topic'] for item in POSTS}
+          EARLIEST = int(os.environ['DUE'])
+          FLOOR = 168965
+          assert EARLIEST >= 1798843792 + 1800 * (int(os.environ['GITHUB_JOB'][4:])-1)
+          def check_time():
+              if time.time() >= min(EARLIEST+900, 1798859092):
+                  raise SystemExit('Missed window; no catch-up')
+          def duplicate(row, posted, live):
+              if not live or max(int(key.split('/')[-1]) for key in live)<FLOOR:
+                  raise RuntimeError('Channel history unavailable or stale')
+              if channel.already_linked(row,posted,live) or repeated_announcement(row, posted, live, row['body']):
+                  return True
+              for item in [*posted.values(),*live.values()]:
+                  if channel.url_key(item.get('url',''))==channel.url_key(row['url']):
+                      return True
+                  text=' '.join(str(item.get(k,'') or '') for k in ('title','summary','url')).replace('#','').replace('·',' ')
+                  if story_hash(item.get('title','')) == story_hash(row['title']):
+                      return True
+                  if all(re.search(p,text,re.I) for p in MATCH[row['id']]):
+                      return True
+              return False
+
+          def prepare(row):
+              assert row in POSTS and row['id'] in MATCH
+              assert not excluded_story(row) and not excluded_publisher(row['photo'])
+              from news_publisher_images import placeholder_url, placeholder_bytes
+              from news_images import outside_coin_art, _BLOCKED_COVERS
+              assert not outside_coin_art(row['photo']) and row['sha'] not in _BLOCKED_COVERS
+              assert not placeholder_url(row['photo'])
+              assert not freshness_reason(row)
+              from news_images import publication_scope_reason
+              assert not publication_scope_reason(row,row['body'])
+              body=row['body']
+              assert not re.search(r'#(?:BTC|비트코인)|\w#|[#]\s',body,re.I)
+              tags=re.findall(r'#\w+',body)
+              assert not re.search(r'#\w+(?:에서|에게|으로|에는|부터|까지|과|와|를|을|의|는)(?=[\s,])',body)
+              assert 3 <= len(tags) == len(set(tags)) <= 6
+              assert not re.search(r'\w[·•]#?|[·•]#|#\w+[·•]',body)
+              assert all(re.search(p, body.replace('#',''), re.I) for p in MATCH[row['id']])
+              caption='\n\n'.join((body,'🌐 <a href="https://t.me/Doorinews">공식 글로벌 실시간 도리뉴스</a>',
+                                   '<a href="'+row['url']+'">출처</a>'+(' · 사진 제공 UN' if row['id']==51 else ''),' '.join([*row['tags'].split(),*FIXED_FOOTER_TAGS])))
+              assert not excluded_publisher(caption)
+              all_tags=re.findall(r'#\w+',caption)
+              assert len(all_tags)==len(set(t.casefold() for t in all_tags))
+              assert valid_caption(caption) and caption.endswith('#BTC #비트코인 #dooridoori #도리도리 #doorinati #도리나티')
+              for attempt in range(3):
+                  try:
+                      raw=fetch_bytes(row['photo'])
+                      break
+                  except (TimeoutError, ConnectionError):
+                      if attempt==2:
+                          raise
+                      time.sleep(2)
+              assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest()==row['sha'], ('IMAGE_CHECK',row['id'],len(raw),hashlib.sha256(raw).hexdigest()[:16])
+              data,mime,w,h=prepare_image_bytes(raw)
+              return caption, ReviewedImage(row['photo'],data,mime,w,h,'Checked against the approved news story')
+
+          def read_channel():
+              for attempt in range(3):
+                  try:
+                      live=channel.channel_history()
+                      if live and max(int(k.split('/')[-1]) for k in live)>=FLOOR:
+                          return live
+                  except Exception as exc:
+                      print('Channel read unavailable',type(exc).__name__)
+                  time.sleep(3)
+              raise RuntimeError('Cannot confirm channel history')
+
+          def final_channel():
+              live=read_channel()
+              newest=max(int(key.split('/')[-1]) for key in live)
+              page=channel.ChannelPage()
+              page.feed(channel.fetch_bytes(channel.CHANNEL+'?before='+str(newest+21),2*1024*1024).decode('utf8'))
+              if not page.rows or not any(int(item['id'])==newest for item in page.rows):
+                  raise RuntimeError('Public channel views disagree, hold publication')
+              for item in page.rows:
+                  body=''.join(item['text']).split('🌐')[0].strip()
+                  if not body:
+                      continue
+                  current=live.get('channel/'+item['id'])
+                  link=next((u for u in item['urls'] if channel.post_url(u)),None)
+                  link=link or (item['urls'][-1] if item['urls'] else 'https://t.me/Doorinews/'+item['id'])
+                  if not current or body[:600]!=current['summary'] or link!=current['url']:
+                      raise RuntimeError('New or edited channel post, review before proceeding')
+              return live
+
+          def main():
+              check_time()
+              root=Path.cwd()
+              run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
+              group=os.environ['REVIEWED_GROUP']
+              assert attempt=='1' and len(POSTS)==1
+              assert group=='jan02-eight'
+              assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
+              if guard.read_json(guard.MARKER)['status']!='complete':
+                  raise RuntimeError('Pending run')
+              state=guard.read_json(guard.STATE)
+              if cooling_down(state):
+                  raise SystemExit('Channel on cooldown')
+              posted=state['posted']
+              live=read_channel()
+              if EARLIEST-time.time()>110:
+                  raise SystemExit('Too early for this pair')
+              items=POSTS
+              queue=[]
+              for row in items:
+                  if duplicate(row,posted,live):
+                      print('SKIP_DUPLICATE',row['id'])
+                      continue
+                  try:
+                      caption,image=prepare(row)
+                  except Exception as exc:
+                      print('SKIP_VALIDATION',row['id'],type(exc).__name__,exc.__traceback__.tb_next.tb_lineno)
+                      continue
+                  queue.append((row,caption,image))
+              if not queue:
+                  print('NO_MORE_ELIGIBLE')
+                  return
+              check_time()
+              guard.begin(root,run,attempt)
+              state=guard.read_json(guard.STATE)
+              posted=state['posted']
+              try:
+                  for row,caption,image in queue:
+                      check_time()
+                      assert not freshness_reason(row)
+                      sig=build_story_signature(row)
+                      keys=delivery_keys(row,sig)
+                      if held(state,keys) or cooling_down(state):
+                          raise SystemExit('Delivery hold or cooldown')
+                      time.sleep(max(0, EARLIEST-time.time()))
+                      check_time()
+                      last=final_channel()
+                      if duplicate(row,posted,last) or channel.channel_changed(row,posted,live,last):
+                          print('SKIP_DUPLICATE_OR_CHANGED',row['id'])
+                          continue
+                      delivery=DeliveryGuard(row,keys,state,posted,last,final_channel,
+                                             lambda:guard.write_json(guard.STATE,state),print)
+                      ok=send_reviewed_photo(os.environ['TELEGRAM_BOT_TOKEN'],'@Doorinews',image,caption,print,delivery)
+                      if not ok:
+                          guard.write_json(guard.STATE,state)
+                          raise RuntimeError('No confirmed send. Reconcile before retrying.')
+                      ts=datetime.now(timezone.utc).isoformat()
+                      print('CONFIRMED',row['id'],ts,flush=True)
+                      with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+                          print('last='+str(int(time.time())+1),file=f)
+                      posted[story_hash(row['title'])]=dict(title=row['title'],url=url_key(row['url']),signature=sig,canonical_key=sig,ts=ts)
+                      remember_context(posted,row,caption)
+                      guard.write_json(guard.STATE,state)
+                      live=last
+
+              finally:
+                  guard.finish(root,run,attempt)
+
+          if __name__=='__main__':
+              main()
+          PY
+      - name: Save recovery data on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-send-recovery-${{ github.job }}-${{ github.run_id }}
+          path: |
+            news_state.json
+            news_publication_guard.json
+          retention-days: 3
+  wait2:
+    needs: item1
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item1.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798845592, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798859092:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item2:
+    needs: wait2
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait2.outputs.due }}
+    steps: *review_steps
+  wait3:
+    needs: item2
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item2.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798847392, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798859092:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item3:
+    needs: wait3
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait3.outputs.due }}
+    steps: *review_steps
+  wait4:
+    needs: item3
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item3.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798849192, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798859092:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item4:
+    needs: wait4
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait4.outputs.due }}
+    steps: *review_steps
+  wait5:
+    needs: item4
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item4.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798850992, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798859092:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item5:
+    needs: wait5
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait5.outputs.due }}
+    steps: *review_steps
+  wait6:
+    needs: item5
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item5.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798852792, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798859092:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item6:
+    needs: wait6
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait6.outputs.due }}
+    steps: *review_steps
+  wait7:
+    needs: item6
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item6.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798854592, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798859092:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item7:
+    needs: wait7
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait7.outputs.due }}
+    steps: *review_steps
+  wait8:
+    needs: item7
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item7.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798856392, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798859092:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item8:
+    needs: wait8
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-0745' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait8.outputs.due }}
+    steps: *review_steps
