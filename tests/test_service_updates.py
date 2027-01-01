@@ -79,3 +79,79 @@ class ServiceUpdatesTests(unittest.TestCase):
             dict(story('미국 대통령, 자동차 관세 10% 인상 발표'), desc='추가 관세로 업계 피해가 지속')))
         self.assertTrue(quality.quantity_followup_reason(
             dict(story('미국 대통령, 자동차 관세 10% 인상 발표'), desc='해킹 추가 피해 집계')))
+
+
+class FinanceActionTests(unittest.TestCase):
+    def test_different_institutions_and_campaigns(self):
+        cases = [
+            (rules.LENDING_CASE, 'Police probe Kraken over unlicensed crypto loans',
+             'Police investigate Kraken over alleged unlicensed crypto lending. Its collateral policy led to forced liquidations.',
+             '경찰이 크라켄의 무등록 가상자산 대출 혐의를 수사함'),
+            (rules.LOAN_ACCESS, '신협, 무주택자 주택담보대출 취급 재개',
+             '신협은 무주택 가구를 대상으로 주택담보대출을 다시 취급한다.',
+             '신협이 무주택 가구 대상 주택담보대출 취급을 재개함'),
+            (rules.DIPLOMACY, '우크라이나, 외교장관 휴전 회담 추진',
+             '우크라이나 외교부가 휴전 회담을 개최할 계획이라고 발표했다.',
+             '우크라이나 외교부가 휴전 회담 개최 계획을 발표함'),
+            (rules.SYSTEM_CHECK, '은행 전산망 장애 대응 점검',
+             '금융감독원이 은행 전산망 대응 체계를 점검했다.',
+             '금융감독원이 은행 전산망 보안 체계를 점검함'),
+            (rules.TAX_RELIEF, '중소기업 법인세 감면 기한 연장',
+             '정부는 중소기업의 법인세 감면 기한을 연장했다.',
+             '정부가 중소기업 법인세 감면 기한을 연장함'),
+            (rules.CAPITAL, '서울손보, 5대 1 무상감자 의결',
+             '서울손해보험이 주주총회에서 5대 1 무상감자를 의결했다. 추가 자본 확충을 위한 조치로 자본 유출은 없다.',
+             '서울손해보험이 주주총회에서 5대 1 무상감자를 의결함'),
+            (rules.TAX_TALKS, 'OECD tax chair calls for deal to tax AI giants',
+             'The OECD tax chair called for a global agreement on taxing AI companies.',
+             'OECD 조세 협상 의장이 AI 기업 과세 합의를 촉구함'),
+            (rules.BANK_TECH, '김민수 우리은행장 취임, AI 중심 업무 개편 선언',
+             '우리은행장이 취임식에서 인공지능 중심의 업무 개편을 선언했다.',
+             '김민수 우리은행장이 인공지능 중심으로 업무 개편 계획을 발표함'),
+        ]
+        for kind, title, source, summary in cases:
+            with self.subTest(title=title):
+                row = story(title, source)
+                self.assertEqual(rules.scope(title), kind)
+                self.assertTrue(editor.matches_keywords(dict(story(title), desc=source), [], [], []))
+                self.assertFalse(quality.policy_event_intake_reason(row))
+                self.assertFalse(events.evidence_reason(kind, row))
+                self.assertFalse(rules.caption_reason(kind, title, source, summary))
+                self.assertTrue(events.evidence_reason(kind, story(title, '당국은 다음 주 입장을 밝힐 예정이다.')))
+                before = (rules.FINANCE_START - timedelta(seconds=1)).isoformat()
+                self.assertTrue(quality.policy_event_intake_reason(dict(row, pub=before)))
+                with patch.object(editor, '_rewrite_summary', return_value=summary):
+                    message = editor.build_message(row)
+                self.assertTrue(message, row.get('_preparation_reason'))
+                self.assertTrue(quality.valid_caption(message))
+                tags = re.findall(r'#\w+', message.split('🌐')[0])
+                self.assertGreaterEqual(len(set(tags)), 2)
+                self.assertFalse(set(tags).intersection(editor.FIXED_FOOTER_TAGS))
+
+    def test_conflicting_report_or_incorrect_status(self):
+        title = '우리은행, 가계대출 대상 확대'
+        self.assertTrue(events.evidence_reason(rules.LOAN_ACCESS, story(
+            title, '하나은행은 가계대출 대상을 확대했다.')))
+        self.assertTrue(rules.caption_reason(rules.TAX_TALKS, '유엔 AI 기업 과세 합의 촉구',
+                          '유엔 조세 협상 의장이 합의를 촉구했다.', '유엔 조세 협상 의장이 AI 기업 과세 합의를 확정함'))
+        self.assertTrue(rules.caption_reason(rules.LENDING_CASE, 'Kraken unlicensed lending probe',
+                          '', '경찰이 크라켄 무등록 대출 혐의 수사로 유죄 확정'))
+        self.assertFalse(rules.scope('수도권 집 팔고 지방 이주 땐 양도세 감면…장기거주 공제 확대'))
+        self.assertFalse(rules.scope('은행장 AI 업무 개편 발표 수혜주 급등'))
+        self.assertFalse(rules.scope('은행 보안 점검 관련주 주가 전망'))
+        self.assertFalse(rules.scope('서울손보 무상감자 의결 무산'))
+        self.assertFalse(rules.scope('솔라나 미등록 대출 경찰 수사'))
+        self.assertTrue(quality.quantity_followup_reason(dict(story('서울손보, 무상감자 의결'),
+                                                              desc='자본 유출은 없지만 고객 정보 추가 유출')))
+        self.assertTrue(editor._is_hard_blocked(dict(story('서울손보, 무상감자 의결'),
+                                                        url='https://www.blockmedia.co.kr/archives/789'))[0])
+
+    def test_same_case_and_new_development(self):
+        title = 'Police investigate Bithumb for unregistered crypto lending'
+        old = {'channel/1': dict(ts=story(title)['pub'], title='경찰, 빗썸 미등록 대부업 혐의 수사')}
+        self.assertTrue(events.repeated_announcement(story(title), {}, old))
+        self.assertFalse(events.repeated_announcement(story(title.replace('Bithumb','Kraken')), {}, old))
+        self.assertFalse(events.repeated_announcement(story('빗썸 미등록 대부업 수사 후 기소'), {}, old))
+        old = {'channel/1': dict(ts=story(title)['pub'], title='서울손해보험, 5대 1 무상감자 의결')}
+        self.assertTrue(events.repeated_announcement(story('서울손보 주총 5대 1 무상감자 의결'), {}, old))
+        self.assertFalse(events.repeated_announcement(story('서울손보 2대 1 무상감자 의결'), {}, old))

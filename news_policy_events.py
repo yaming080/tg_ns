@@ -308,6 +308,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in updates.coverage.economy.service.FINANCE_NOTES:
+        return updates.coverage.economy.service.FINANCE_START
     if kind in updates.coverage.economy.service.NOTES:
         return updates.coverage.economy.service.ENABLED_AT
     if kind in updates.coverage.economy.NOTES:

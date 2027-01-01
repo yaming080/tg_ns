@@ -1692,6 +1692,10 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if event_kind == events.updates.coverage.economy.service.BANK:
         # A bank's policy statement can mention past volatility as background.
         chart_text = title + '\n' + bank_context(chart_text)
+    if event_kind == events.updates.coverage.economy.service.LENDING_CASE:
+        # A regulator's investigation can cite prior collateral liquidations.
+        # Keep the unmodified headline and check the final summary independently.
+        chart_text = title + '\n' + re.sub(r'강제\s*청산|\bforced liquidations?\b', '', chart_text, flags=re.I)
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
@@ -1784,6 +1788,10 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if event_kind == events.updates.coverage.markets.STAY:
         # Retain price headlines, ignore background on the underlying share.
         equity_text = title
+    if event_kind == events.updates.coverage.economy.service.LENDING_CASE:
+        equity_text = title + '\n' + re.sub(
+            r'\b(?:similar to|like|akin to) short selling in the stock market\b',
+            'analogous to short selling', equity_text, flags=re.I)
     if _matches(equity_text, EQUITY_MARKET_PATTERNS):
         return True, "주식 주가·장중 변동성"
 
@@ -3225,6 +3233,9 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
                        for label, en in notices.BANK_NAMES + (
                            ('주택도시보증공사', 'HUG'), ('월스트리트저널', 'WSJ'),
                            ('칼시', 'Kalshi'), ('농협중앙회', 'NongHyup')))
+    if event_kind in events.updates.coverage.economy.service.FINANCE_NOTES:
+        labels = events.updates.coverage.economy.service.finance_labels(event_kind, title, summary)
+        extra += tuple(EntitySpec('org', label, (label,), priority=14) for label in labels)
     if event_kind in events.evidence.RULES:
         # Only tag names that occur in the reviewed body. New and unfamiliar
         # institutions also come through the validated entity extraction.
@@ -3418,6 +3429,10 @@ def _inject_inline_tags(summary: str, story: dict) -> tuple[str, list[EntitySpec
     for spec in _candidate_specs(tagged, story):
         if len(selected) >= limit:
             break
+        if (kind in events.updates.coverage.economy.service.FINANCE_NOTES
+                and any({spec.label, item.label} in ({'주택담보대출', '주담대'}, {'AI', '인공지능'})
+                        for item in selected)):
+            continue
         candidate, replaced = _replace_surface_with_tag(tagged, spec)
         if replaced:
             # A failed shorter alias can otherwise erase a previously

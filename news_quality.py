@@ -712,6 +712,9 @@ def quantity_followup_reason(story):
     security = r'hack|exploit|stolen|theft|drain|breach|해킹|탈취|유출|도난|피해'
     # A policy's description of hardship ("피해가 지속") is not a breach.
     service = events.updates.coverage.economy.service
+    if service.scope(title) == service.CAPITAL:
+        # An accounting statement about no capital outflow is not a leak.
+        lead = re.sub(r'자본\s*유출(?:도|이|은)?\s*(?:없|발생하지\s*않)', '', lead)
     if events.updates.scope(title) in (events.updates.CREDIT, service.TARIFF, service.RESPONSE) and not re.search(
             r'해킹|탈취|유출|도난|사기|사이버|침해|피해액|피해금|피해자|hack|exploit|stolen|theft|drain|breach', lead, re.I):
         return ''

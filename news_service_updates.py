@@ -29,7 +29,28 @@ SAVINGS = '정책형 금융계좌 세제 변경'
 RENT = '청년 주거비 지원 기준 변경'
 INSURANCE = '고용보험 가입 기준 변경'
 
+FINANCE_START = datetime(2027, 1, 1, 22, 50, tzinfo=timezone.utc)
+LENDING_CASE = '가상자산 대출업 인허가 수사'
+LOAN_ACCESS = '금융기관 대출 취급 대상 변경'
+DIPLOMACY = '분쟁 당사국 외교 회의 추진'
+SYSTEM_CHECK = '금융권 전산 보안 점검 및 대응'
+TAX_RELIEF = '법인·사업자 세제 특례 변경'
+CAPITAL = '금융사 자본 구조 변경 의결'
+TAX_TALKS = '국제기구 디지털 기업 과세 협상'
+BANK_TECH = '은행 경영진의 인공지능 업무 개편 발표'
+FINANCE_NOTES = {
+    LENDING_CASE: '수사기관과 대상 사업자를 명시한다. 등록 위반 혐의와 유죄 확정을 구분하고 과거 강제청산 수치는 생략한다.',
+    LOAN_ACCESS: '시행 금융기관, 대출 종류, 변경된 이용 자격과 예외를 밝힌다. 신청과 승인 보장을 구분한다.',
+    DIPLOMACY: '외무 당국이 밝힌 참가국과 회의 단계만 쓴다. 초청 계획을 개최나 합의로 확대하지 않는다.',
+    SYSTEM_CHECK: '장애 공포와 일반 대비 요령은 생략하고 금융당국이 밝힌 점검 대상과 실제 조치만 쓴다. 추진 중인 면책은 확정으로 쓰지 않는다.',
+    TAX_RELIEF: '세목과 적용 대상, 시행일을 명시한다. 상시화와 한시 연장을 구분한다.',
+    CAPITAL: '의결 주체와 방식, 규모를 적는다. 액면 감액을 주식 병합으로 혼동하지 않는다. 주가 반응은 생략한다.',
+    TAX_TALKS: '국제기구와 발언자를 명시한다. 합의 촉구나 협상 재개를 과세 확정으로 쓰지 않는다.',
+    BANK_TECH: '실명 책임자와 은행의 구체적인 업무 개편 계획을 쓴다. 선언을 서비스 개시로 표현하지 않는다.',
+}
+
 NOTES = {
+    **FINANCE_NOTES,
     CERT: '신규 신청과 기존 접수분을 구분하고 심사 기관을 명시한다.',
     NETWORK: '서명·결제 등 실제 바뀐 검증 규칙을 쓴다. 투표와 실제 적용을 구분한다.',
     HALT: '중단된 기능과 운영 주체를 적고 안전 여부는 운영 측 발언으로만 쓴다.',
@@ -53,6 +74,14 @@ NOTES = {
     INSURANCE: '소득·시간 등 고용보험 가입 기준과 시행일을 명시한다.',
 }
 TOPICS = {
+    LENDING_CASE: ('경찰','검찰','금융당국','빗썸','거래소','가상자산','대부업','대출','수사'),
+    LOAN_ACCESS: ('주택담보대출','주담대','가계대출','전세대출','신용대출','비회원','대출','새마을금고','신협','은행'),
+    DIPLOMACY: ('외무장관','외교장관','외무부','외교부','이란','미국','사우디아라비아','카타르','휴전','회담'),
+    SYSTEM_CHECK: ('금융위원회','금융보안원','금융감독원','금융권','전산망','보안패치','전산장애','보안','해킹'),
+    TAX_RELIEF: ('법인세','소득세','배당소득세','부가가치세','세액공제','과세특례','농업법인','중소기업','소상공인'),
+    CAPITAL: ('무상감자','유상감자','유상증자','액면가','보험사','주주총회','자본금','재무건전성'),
+    TAX_TALKS: ('유엔','OECD','G20','디지털세','과세','조세','AI','미국','중국','빅테크'),
+    BANK_TECH: ('은행장','인공지능','AI','시중은행','디지털전환','금융서비스','업무자동화'),
     CERT: ('금융보안원','가상자산사업자','정보보호관리체계','ISMS','한국인터넷진흥원','보안인증'),
     NETWORK: ('XRP레저','XRPL','이더리움','거래서명','결제채널','보안','검증자','개정안'),
     HALT: ('릴레이프로토콜','블록체인','크로스체인','해킹','브리지','거래소','출금','서비스중단'),
@@ -94,6 +123,33 @@ CARD = r'카드사|카드업계|(?:국민|신한|우리|하나|롯데|삼성|현
 PAYMENT = r'고향사랑\s*기부|지역\s*(?:화폐|사랑\s*상품권)'
 MACHINE = r'(?:암호화폐|가상자산|비트코인|crypto|bitcoin|virtual currency)\s*(?:ATM|키오스크|kiosk)'
 AMOUNT = r'\d[\d,.]*\s*(?:원|만|%|세|달러|개월|년|시간)|\$\s*\d'
+LENDER = r'은행|금고|농협|수협|신협|신용협동조합|금융사|bank|credit union'
+MORTGAGE = r'주담대|주택\s*담보\s*대출|가계\s*대출|전세(?:자금)?\s*대출|신용\s*대출|mortgage'
+ACCESS = r'다시|재개|허용|완화|확대|제한|중단|축소|변경|resume|reopen|ease|restrict|suspend'
+FOREIGN = r'외(?:무|교)(?:부|장관|차관)|국무장관|foreign minister|foreign ministry|secretary of state'
+MEETING = r'회의|회담|협상|중재|초청|대화|meeting|talks|summit|invit'
+PARTY = r'(?<![가-힣])이란|이스라엘|우크라이나|러시아|쿠바|북한|가자지구|팔레스타인|레바논|수단|시리아|휴전|종전|평화\s*협상|Iran|Israel|Ukraine|Russia|Cuba|North Korea|Gaza|ceasefire|peace talks'
+TAXPAYER = r'기업|법인|농업인|조합원|사업자|소상공인|자영업|상공인|벤처'
+FISCAL = r'법인세|배당소득세|부가가치세|부가세|취득세|양도세|세액\s*공제|조세\s*특례|과세\s*특례'
+CAPITAL_CHANGE = r'(?:무상|유상)?감자|유상증자|자본금\s*(?:감소|확충)|액면\s*감액'
+MULTILATERAL = r'유엔|국제연합|\bUN\b|United Nations|OECD|G20|경제협력개발기구'
+AI_TECH = r'인공지능|\bAI\b|AI기업|AI은행|AI전환|artificial intelligence'
+CRYPTO_LOAN = (r'코인베이스|업비트|빗썸|바이낸스|크라켄|코인원|코빗|가상자산|암호화폐|Bithumb|Upbit|Coinbase|Binance|Kraken|crypto', r'대부업|대출|대여|lend|loan')
+INQUIRY = r'수사|조사|입건|압수수색|investigat|probe|questioned'
+LICENSE = r'무등록|미등록|무허가|무인가|등록 없이|등록.{0,8}위반|unregistered|unlicensed|without.{0,25}(?:registra|licen)'
+AUTHORITY = r'경찰|검찰|수사기관|금융당국|금감원|police|prosecutor|regulator|authorities'
+BANKING = r'은행|금융사|금융권|증권사|보험사|손해보험|손보|생명보험|화재보험|카드사|캐피탈|금융지주'
+FINANCE_HEAD = {
+    LENDING_CASE: (*CRYPTO_LOAN, INQUIRY, LICENSE),
+    LOAN_ACCESS: (LENDER, MORTGAGE, ACCESS),
+    DIPLOMACY: (FOREIGN, MEETING, PARTY, r'추진|초청|예정|개최|개시|합의|재개|발표|제안|invit|announc|agree|plans?|resume'),
+    SYSTEM_CHECK: (BANKING + r'|금융위|금융보안원|금감원', r'보안|전산|망\s*장애|해킹|먹통|사이버', r'점검|대응|검사|패치|복구|대책|조사|보안\s*강화'),
+    TAX_RELIEF: (FISCAL, r'감면|공제|특례|비과세', r'상시|연장|일몰|폐지|신설|확대|전환|축소|시행', TAXPAYER),
+    CAPITAL: (BANKING, CAPITAL_CHANGE, r'의결|결의|승인|결정|가결'),
+    TAX_TALKS: (MULTILATERAL, r'과세|조세|디지털세|tax', AI_TECH + r'|빅테크|디지털\s*기업|big tech|tech giants', r'촉구|제안|협상|합의|urges?|calls? for|negotiat|deal'),
+    BANK_TECH: (r'은행장|은행.{0,12}(?:대표|CEO|행장)', AI_TECH, r'전환|개편|재설계|재편|자동화', r'선언|발표|취임|착수|계획'),
+}
+
 HEAD = {
     CERT: (COIN, r'ISMS|정보보호\s*관리체계', r'심사|심의|인증|인계'),
     NETWORK: (LEDGER, r'보안|security|signature|서명|결제\s*채널', r'업데이트|적용|활성화|강화|boost|activat|upgrad|tighten'),
@@ -118,7 +174,17 @@ HEAD = {
     INSURANCE: (r'고용보험', r'가입|적용\s*대상', AMOUNT + r'|기준|요건'),
 }
 
+HEAD.update(FINANCE_HEAD)
+
 PROOF = {
+    LENDING_CASE: (*CRYPTO_LOAN, AUTHORITY, INQUIRY, LICENSE),
+    LOAN_ACCESS: (*FINANCE_HEAD[LOAN_ACCESS], r'회원|차주|가입|보유|무주택|가구|소득|자격|대상|한도|연소득|members?|borrowers?|households?|eligib|income'),
+    DIPLOMACY: FINANCE_HEAD[DIPLOMACY],
+    SYSTEM_CHECK: (r'금융위원회|금융위|금융보안원|금융감독원|금감원|금융당국|중앙은행', r'금융사|금융권|은행|금융기관|증권사|보험사', r'접속|접점|취약점|망분리|패치|전산|보안|사이버', r'점검|검사|조사|도입|시행|조치|의무화'),
+    TAX_RELIEF: FINANCE_HEAD[TAX_RELIEF],
+    CAPITAL: (*FINANCE_HEAD[CAPITAL], r'주주총회|주총|이사회|액면|자본금|주당|\d+\s*(?:대|억|조|주)'),
+    TAX_TALKS: (MULTILATERAL, r'조세|과세|디지털세|tax', FINANCE_HEAD[TAX_TALKS][2], r'의장|사무총장|장관|대표|chair|secretary.general|minister', r'합의|촉구|협상|제안|agreement|negotia|urges?|calls? for|called for|deal'),
+    BANK_TECH: (r'은행|행장', AI_TECH, r'업무|일하는\s*방식|영업점|여신\s*심사|고객\s*서비스|내부\s*통제', r'개편|재설계|전환|재편|자동화'),
     CERT: (COIN, r'ISMS|정보보호\s*관리체계', r'심사|심의', r'맡|담당|이관|위탁|전담|변경|신규|인계'),
     NETWORK: (LEDGER, r'서명|결제\s*채널|signature|payment channel|취약점|vulnerabilit', r'적용|강화|활성화|패치|activat|stricter|patch|deployed'),
     HALT: HEAD[HALT],
@@ -159,6 +225,33 @@ NAMES = (
 )
 
 
+# Check the institution in the headline against the supporting passage and
+# caption. Do not turn a common job title or an unrelated name into a tag.
+INSTITUTION = re.compile(
+    r'(?<![가-힣A-Za-z])(?:[가-힣A-Z]{2,8}(?:은행|손해보험|손보|생명보험|화재보험)|새마을금고|신협|수협|농협)')
+GENERIC = {'시중은행', '중앙은행', '저축은행', '국내은행', '지방은행', '인터넷은행', '외국은행'}
+ACTORS = (r'빗썸|Bithumb', r'코인원|Coinone', r'코빗|Korbit', r'(?<![가-힣])이란|Iran', r'이스라엘|Israel',
+          r'러시아|Russia', r'우크라이나|Ukraine', r'유엔|United Nations|\bUN\b', r'OECD|경제협력개발기구')
+
+
+def finance_labels(kind, title, text):
+    labels = []
+    for name in INSTITUTION.findall(title):
+        if name in GENERIC:
+            continue
+        if name.endswith('손보') and name[:-2] + '손해보험' in text:
+            name = name[:-2] + '손해보험'
+        if kind == BANK_TECH and name + '장' in text:
+            name += '장'
+        if name in text:
+            labels.append(name)
+    if kind == BANK_TECH:
+        person = re.search(r'(?<![가-힣])([가-힣]{3,4})\s+(?:신임\s*)?[가-힣A-Z]+은행장', title)
+        if person and person[1] not in ('새로운', '차기', '신임', '차기신임') and person[1] in text:
+            labels.append(person[1])
+    return labels
+
+
 def _matches(text, *pats):
     return all(re.search(p, text, re.I) for p in pats)
 
@@ -171,6 +264,9 @@ def scope(title):
     if _matches(title, *HEAD[TARIFF]) and re.search(r'관세.{0,24}(?:%|인상|인하)|tariffs?.{0,16}%|포고령', title, re.I):
         return TARIFF
     kind = next((k for k, pats in HEAD.items() if _matches(title, *pats)), '')
+    if kind in FINANCE_NOTES and re.search(
+            r'무산|철회|부인|부결|관측|전망|특판|판촉|사은품|경품|이벤트|가입\s*혜택|한정\s*판매|(?:planning|talks?) denied|\b(?:denies|promotion|promotional|giveaway)\b', title, re.I):
+        return ''
     # Governance scheduling and mainnet activation are separate events.
     if kind == NETWORK and re.search(r'투표|표결|제안|예정|vot(?:e|ing)|ballot|propos|planned|postpon', title, re.I):
         return ''
@@ -180,6 +276,15 @@ def scope(title):
 def _supports(kind, title, text):
     if not _matches(text, *PROOF[kind]) or DENIED.search(text):
         return False
+    if kind in FINANCE_NOTES:
+        if re.search(r'(?:의결|조사|초청|추진|전환|상시화|합의|재개|발표)(?:을|를|에)?\s*(?:무산|철회|부인|하지\s*않|사실무근)|부결|미의결', text):
+            return False
+        if any(re.search(p, title, re.I) and not re.search(p, text, re.I) for p in ACTORS):
+            return False
+        if kind in (BANK_TECH, CAPITAL, LOAN_ACCESS):
+            names = set(INSTITUTION.findall(title)) - GENERIC
+            if any(name.replace('손해보험', '손보') not in text.replace('손해보험', '손보') for name in names):
+                return False
     return all(not re.search(p, title, re.I) or re.search(p, text, re.I) for p in NAMES)
 
 
@@ -203,6 +308,22 @@ def caption_reason(kind, title, body, text):
         return '요율·비율 원문 불일치'
     if kind in (NETWORK, VALIDATOR) and re.search(r'가격|시세|상승장|차트|목표가', text):
         return '네트워크 변경과 무관한 가격 논평'
+    if kind == LENDING_CASE and (not re.search(r'혐의|의혹|여부|의심', text)
+                                 or re.search(r'유죄|위법\s*확정|강제\s*청산', text)):
+        return '수사 단계와 위반 확정 구분 필요'
+    if kind == DIPLOMACY and re.search(r'추진|계획|초청|invit|plan', title, re.I):
+        if not re.search(r'추진|계획|예정|초청|제안', text) or re.search(r'개최(?:했|함)|합의\s*도출|타결', text):
+            return '외교 회의 추진 단계 확인 필요'
+    if kind == TAX_TALKS and re.search(r'촉구|제안|urges?|calls? for', title, re.I):
+        if not re.search(r'촉구|제안|요청|강조', text) or re.search(r'타결|확정|합의에\s*도달', text):
+            return '국제 과세 합의 촉구와 확정 구분 필요'
+    if kind == SYSTEM_CHECK and ('면책' in text or '면제' in text) and '면책' in body and '추진' in body:
+        if not re.search(r'추진|검토|계획', text):
+            return '제재 면책 추진 단계 확인 필요'
+    if kind == BANK_TECH and not re.search(r'은행장|행장|CEO', text):
+        return '은행 경영진의 발언 주체 누락'
+    if kind == LOAN_ACCESS and re.search(r'누구나|무조건|모든\s*고객', text):
+        return '대출 적용 대상 일반화'
     if kind == WITHHOLD and re.search(r'\b(?:may|can|could)\b|수 있', title + body[:900], re.I):
         if '수 있' not in text or not re.search(r'미제출|미확인|않|없|누락|미완료', text):
             return '원천징수 가능성과 적용 조건 누락'
@@ -225,6 +346,18 @@ def announcement(title, summary):
     text = (title + ' ' + summary).replace('#', '')
     if re.search(r'철회|번복|정정|재개|취소|유예|연기|가결|확정|승인|정지 해제|revers|delay|extend|approv|resum|cancel|lifted', title, re.I):
         return None
+    # Stage changes still go through the regular event comparison.
+    if _matches(text, LICENSE, INQUIRY, AUTHORITY, *CRYPTO_LOAN) and not re.search(
+            r'입건|기소|송치|판결|처분|압수수색|종결|indict|raid|prosecut|charged|verdict', text, re.I):
+        exchanges = [p for p in (*NAMES[:4], *ACTORS[:3]) if re.search(p, text, re.I)]
+        if len(exchanges) == 1:
+            return LENDING_CASE, exchanges[0], 'investigation'
+    if _matches(text, r'무상감자', BANKING, r'의결|결의|가결') and not re.search(
+            r'반대|부결|무산|변경|철회|취소|정정|완료|효력\s*발생', title):
+        issuers = {x.replace('손해보험', '손보') for x in INSTITUTION.findall(text) if x not in GENERIC}
+        ratios = set(re.findall(r'(\d+)\s*(?:대|:)\s*(\d+)', text))
+        if len(issuers) == len(ratios) == 1:
+            return CAPITAL, next(iter(issuers)), '무상감자', next(iter(ratios))
     if _matches(text, r'원천징수|withhold', r'W-?9\b', r'매도대금|sale proceeds'):
         firms = [i for i, name in enumerate(NAMES[:4]) if re.search(name, text, re.I)]
         rates = set(re.findall(r'(\d+(?:\.\d+)?)\s*%', text))
