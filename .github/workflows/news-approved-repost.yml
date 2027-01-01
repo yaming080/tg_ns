@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair53]
+        options: [pair54]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 286,
-              "body": "#주택도시보증공사, 특별법에 따라 사용승인을 받은 기존 #위반건축물 세입자의 #전세보증금반환보증 신청 기한 연장\n\n• 2년 전세계약 기준 신청 기한이 1년에서 1년 6개월로 늘어나 계약 만료 6개월 전까지 신청할 수 있음",
-              "tags": "#HUG",
-              "title": "HUG, 위반건축물도 사용승인 받으면 전세보증 신청기한 연장",
-              "url": "https://www.newsis.com/view/NISX20261231_0003931252",
-              "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002338419_web.jpg",
-              "sha": "b1848efb058f7f88ecd231260be68c7055c06d50aeb7492d2f745e84fa9465ee",
-              "pub": "2026-12-31T05:35:29+00:00",
+              "id": 369,
+              "body": "#한국, #수도권 에서 5년 이상 거주한 집을 팔고 비수도권으로 이주하는 1세대 1주택자에게 2027~2028년 한시적으로 #양도소득세 감면\n\n• 양도일 현재 2년 이상 계속 거주하는 등 요건을 충족해야 함\n\n• 올해 양도분은 60세 이상이면 50%를 최대 5억 원까지 감면하고, 60세 미만은 비수도권 주택을 취득해 이주할 경우 25%를 최대 2억 원까지 감면함",
+              "tags": "#SouthKorea",
+              "title": "수도권 집 팔고 지방 이주 땐 양도세 감면…장기거주 공제 확대[새해 달라지는 것]",
+              "url": "https://www.newsis.com/view/NISX20261231_0003930591",
+              "photo": "https://img1.newsis.com/2026/12/27/NISI20261227_0002331960_web.jpg",
+              "sha": "221a636bbef9007735d37a0a0ad8c47d34630f99202f78576bf473a07602ca7d",
+              "pub": "2026-12-31T01:00:00+00:00",
               "topic": [
-                "위반\\s*건축물|특정\\s*건축물|양성화\\s*주택|사용승인",
-                "전세.{0,12}보증",
-                "기한|연장|6개월"
+                "수도권|지방\\s*이주",
+                "양도(?:소득)?세",
+                "이주|이전|감면"
               ]
             },
             {
-              "id": 368,
-              "body": "#한국, 올해부터 #실거주 1세대 1주택자의 #종합부동산세 기본공제액을 12억 원에서 14억 원으로 인상함\n\n• 해당 주택에 거주하지 않는 1세대 1주택자는 기존 12억 원 공제를 유지함\n\n• 부부가 공동명의로 보유해 각자 공제받는 경우에는 별도 기준을 적용함",
-              "tags": "#SouthKorea",
-              "title": "실거주 1주택 종부세 공제 12억→14억…고령자 납부유예 확대 [새해 달라지는 것]",
-              "url": "https://www.newsis.com/view/NISX20261231_0003930647",
-              "photo": "https://img1.newsis.com/2026/12/27/NISI20261227_0002331949_web.jpg",
-              "sha": "6b5274ebe61345e12617eb2a4171d88d84af333f45c4fda666058c4579e08e2b",
-              "pub": "2026-12-31T01:30:29+00:00",
+              "id": 387,
+              "body": "#신한금융지주 와 #신한은행, 최고포용금융책임자로 이재규 부사장과 이원태 부행장을 각각 지정함\n\n• 신한금융은 2030년까지 연간 3조 원 이상, 누적 15조 원 규모의 #포용금융 을 공급할 계획임",
+              "tags": "#Shinhan #CIFO",
+              "title": "신한금융, '15조 포용금융' 속도…지주·은행에 최고책임자 지정",
+              "url": "https://www.newsis.com/view/NISX20261231_0003930719",
+              "photo": "https://img1.newsis.com/2025/07/02/NISI20250702_0001882282_web.jpg",
+              "sha": "daef9272a9f9e5be5d5373ae01eacc389076bf1ce0c5cf592287906f1d1cacb0",
+              "pub": "2026-12-31T00:43:44+00:00",
               "topic": [
-                "종부세|종합부동산세",
-                "실거주|거주.*주택",
-                "공제|14억"
+                "신한|shinhan",
+                "포용\\s*금융|CIFO",
+                "책임자|CIFO|지정"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2027-01-01T09:24:32+00:00').timestamp()
-          FLOOR = 168939
+          EARLIEST = datetime.fromisoformat('2027-01-01T09:54:45+00:00').timestamp()
+          FLOOR = 168941
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T09:39:32+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T10:09:45+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[286, 368]
-              assert group=='pair53'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[369, 387]
+              assert group=='pair54'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
