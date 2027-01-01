@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair50]
+        options: [pair51]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,27 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 714,
-              "body": "#미국 #백악관 경제 고문 #케빈해싯, 기업 경영진이 #사이버보안 강화 과정에서 가장 우려하는 문제로 비용 부담을 꼽음\n\n• 12월 31일 CNBC 인터뷰에서 기업 경영진과 나눈 대화를 전하며 #양자내성암호 로 전환할 것을 권고",
-              "tags": "#KevinHassett #WhiteHouse",
-              "title": "Post-quantum encryption gets White House backing as Hassett flags cybersecurity costs",
-              "url": "https://crypto.news/post-quantum-encryption-white-house-hassett/",
-              "photo": "https://upload.wikimedia.org/wikipedia/commons/3/34/Kevin_Hassett_official_photo.jpg",
-              "sha": "5f9cf5b122110f7ef95d4fd929bc12951f498a24d11d3d1bc88a0ac10b7dd164",
-              "pub": "2026-12-31T17:30:00+00:00",
+              "id": 9,
+              "body": "#트럼프 미국 대통령, #이란 대규모 추가 공격 여부는 아직 결정하지 않았다고 밝힘\n\n• 12월 31일 악시오스에 따르면 전날 #미국 국가안보회의에서 대이란 군사 대응과 해상 봉쇄, #호르무즈 해협 긴장 문제를 논의함",
+              "tags": "#DonaldTrump #Iran",
+              "title": "트럼프 \"이란 추가 공격 여부 아직 결정 안 해\"…국제유가 6% 가까이 급등",
+              "url": "https://bloomingbit.io/feed/news/127784",
+              "photo": "https://media.bloomingbit.io/news/e673e239-c708-44cf-b3dc-20a654d7a1ef.webp",
+              "sha": "fad3dfc92a69ab856274755c3f7bbbca202c443bd97ba61f40cef84e68ffab91",
+              "pub": "2026-12-31T18:21:12+00:00",
               "topic": [
-                "해싯|해셋|해시트|해세트|hassett",
-                "보안|양자|quantum|cyber",
-                "비용|경영진|cost|spend|executives?|CEOs?"
+                "이란|iran",
+                "공격|공습|타격|군사작전|strike|attack",
+                "추가|재개|재공습|재공격|결정|검토|재타격|resum|renew|new strike|decid"
+              ]
+            },
+            {
+              "id": 607,
+              "body": "#트럼프 미국 대통령, #쿠바 공습 이후 현지에 발이 묶인 #미국인 귀국 지원을 추진 중이라고 밝힘\n\n• 쿠바 주재 미국대사관은 현지 미국인들에게 외출을 최소화하고 현재 머무는 곳에서 대피하는 방안을 고려하라고 권고함",
+              "tags": "#DonaldTrump #Cuba",
+              "title": "트럼프 \"쿠바에 발 묶인 미국인 귀국 지원 추진\"…군사적 긴장 고조",
+              "url": "https://bloomingbit.io/feed/news/127789",
+              "photo": "https://media.bloomingbit.io/news/162737ad-93a2-4639-aab1-ff1f463ab56e.webp",
+              "sha": "bab6c2a141b01d8e4ae411332616cf86c1af473c3501c9070b8ab31442b25ecd",
+              "pub": "2026-12-31T19:42:39+00:00",
+              "topic": [
+                "쿠바|cuba",
+                "미국인|자국민|시민|american|citizen",
+                "발이?\\s*묶|고립|귀국|대피|철수|evacuat|stranded|repatriat"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2026-12-31T22:20:55+00:00').timestamp()
-          FLOOR = 168933
+          EARLIEST = datetime.fromisoformat('2027-01-01T08:22:22.438690+00:00').timestamp()
+          FLOOR = 168935
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2026-12-31T22:33:55+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T08:37:22.438690+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -157,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[714]
-              assert group=='pair50'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[9, 607]
+              assert group=='pair51'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
