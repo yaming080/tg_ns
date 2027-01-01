@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair54]
+        options: [pair55]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 369,
-              "body": "#한국, #수도권 에서 5년 이상 거주한 집을 팔고 비수도권으로 이주하는 1세대 1주택자에게 2027~2028년 한시적으로 #양도소득세 감면\n\n• 양도일 현재 2년 이상 계속 거주하는 등 요건을 충족해야 함\n\n• 올해 양도분은 60세 이상이면 50%를 최대 5억 원까지 감면하고, 60세 미만은 비수도권 주택을 취득해 이주할 경우 25%를 최대 2억 원까지 감면함",
-              "tags": "#SouthKorea",
-              "title": "수도권 집 팔고 지방 이주 땐 양도세 감면…장기거주 공제 확대[새해 달라지는 것]",
-              "url": "https://www.newsis.com/view/NISX20261231_0003930591",
-              "photo": "https://img1.newsis.com/2026/12/27/NISI20261227_0002331960_web.jpg",
-              "sha": "221a636bbef9007735d37a0a0ad8c47d34630f99202f78576bf473a07602ca7d",
-              "pub": "2026-12-31T01:00:00+00:00",
+              "id": 11,
+              "body": "#미국 공습 이후 구금된 #쿠바 반체제 인사 #마누엘쿠에스타모루아, 가택연금 조건으로 석방됨\n\n• 쿠바 민주전환협의회는 모루아가 12월 30일 벌금형을 선고받고 구금 57시간 만에 풀려났다고 밝힘",
+              "tags": "#ManuelCuestaMorua #Cuba",
+              "title": "미국 공습 뒤 체포된 쿠바 반체제 인사, 가택연금 조건으로 석방",
+              "url": "https://news.kbs.co.kr/news/view.do?ncd=8753619",
+              "photo": "http://news.kbs.co.kr/data/news/2027/01/01/20270101_rAcSw3.jpg",
+              "sha": "8f3979bc207e4f1f5c3d55bf80ebe8915f1f286a80a1b6aa8ae4f0107bcb4393",
+              "pub": "2026-12-31T18:10:31+00:00",
               "topic": [
-                "수도권|지방\\s*이주",
-                "양도(?:소득)?세",
-                "이주|이전|감면"
+                "쿠바|Cuba",
+                "모루아|쿠에스타|반체제|반정부|Mor[uú]a",
+                "석방|가택\\s*연금|풀려|house arrest|released"
               ]
             },
             {
-              "id": 387,
-              "body": "#신한금융지주 와 #신한은행, 최고포용금융책임자로 이재규 부사장과 이원태 부행장을 각각 지정함\n\n• 신한금융은 2030년까지 연간 3조 원 이상, 누적 15조 원 규모의 #포용금융 을 공급할 계획임",
-              "tags": "#Shinhan #CIFO",
-              "title": "신한금융, '15조 포용금융' 속도…지주·은행에 최고책임자 지정",
-              "url": "https://www.newsis.com/view/NISX20261231_0003930719",
-              "photo": "https://img1.newsis.com/2025/07/02/NISI20250702_0001882282_web.jpg",
-              "sha": "daef9272a9f9e5be5d5373ae01eacc389076bf1ce0c5cf592287906f1d1cacb0",
-              "pub": "2026-12-31T00:43:44+00:00",
+              "id": 623,
+              "body": "#강호동 #농협중앙회장, 지역농협의 연체채권이 역대 최대 규모로 늘었다며 #부실채권 매입 확대를 주문함\n\n• 신년사에서 지역농협의 경영 안정을 위해 경영위기 대응 특별관리팀 운영 등 지원을 강화해 달라고 당부함\n\n※ 자료사진은 지난해 6월 농촌 일손 돕기 행사 당시 모습임",
+              "tags": "#NongHyup",
+              "title": "강호동 농협중앙회장 “지역농협 연체채권 역대 최대⋯사즉생 각오로 줄여야” [신년사]",
+              "url": "https://www.etoday.co.kr/news/view/2667449",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/06/20260619114824_2348412_1200_809.JPG",
+              "sha": "967e0e39aac7932181b7096a2a8350ca47cd9d9225145dae6dbba88090f0de93",
+              "pub": "2026-12-31T21:00:00+00:00",
               "topic": [
-                "신한|shinhan",
-                "포용\\s*금융|CIFO",
-                "책임자|CIFO|지정"
+                "농협|농축협|NongHyup",
+                "부실\\s*채권|연체\\s*채권",
+                "매입|감축|위기\\s*대응|역대\\s*최대"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2027-01-01T09:54:45+00:00').timestamp()
-          FLOOR = 168941
+          EARLIEST = datetime.fromisoformat('2027-01-01T10:25:02+00:00').timestamp()
+          FLOOR = 168943
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T10:09:45+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T10:40:02+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[369, 387]
-              assert group=='pair54'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[11, 623]
+              assert group=='pair55'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
