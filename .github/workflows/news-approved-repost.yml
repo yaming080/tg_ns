@@ -1,4 +1,4 @@
-name: Manually post reviewed news pair
+name: Doorinews approved January 1 follow-ups
 on:
   workflow_dispatch:
     inputs:
@@ -6,18 +6,102 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair56]
+        options: [jan01-reviewed-57-66]
 concurrency:
-  group: telegram-news-bot
+  group: reviewed-jan01-57-66
   cancel-in-progress: false
 permissions:
-  contents: write
+  contents: read
 jobs:
-  publish:
-    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080'
+  correct_tag:
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 4
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - name: Separate the particle only while the published caption is unchanged
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.parse,time
+          import news_doori_x as ch
+          from doorinews_editor import FIXED_FOOTER_TAGS, story_hash
+          from news_quality import valid_caption, publication_scope_reason
+          from news_event_review import url_key
+          from pathlib import Path
+          item={'id': 864, 'body': '#XRP레저, 12월 31일 보안 개정안 적용으로 #거래서명과 #결제채널 검증 강화\n\n• 결제 채널에서 공개키만 있고 서명이 없는 지급 청구는 거부됨', 'tags': '#XRPL #XRP', 'title': 'XRP Ledger Kicks Off 2027 With Security Boost', 'url': 'https://u.today/xrp-ledger-kicks-off-2027-with-security-boost', 'photo': 'https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2027-01/23423423423423.png', 'sha': '7c212e88295bba4580587c3873282da82b951172689504ce4d2f7486a34c1abc', 'pub': '2027-01-01T05:35:31+00:00', 'topic': ['XRP\\s*(?:레저|ledger|L)', '결제\\s*채널|fixCleanup3_5_0|payment channel|거래\\s*서명', '강화|적용(?:함|됐|됨|했| 완료|으로)|활성화(?:됨|했|됐| 완료)|activated|enabled|is live|가동']}
+          if time.time()>1798809256:
+              raise SystemExit('Tag correction expired')
+          stored=json.loads(Path('news_state.json').read_text('utf8'))['posted'][story_hash(item['title'])]
+          assert stored['ts'].startswith('2027-01-01T12:50:55') and stored['url']==url_key(item['url'])
+          tail=' '.join([*item['tags'].split(),*FIXED_FOOTER_TAGS])
+          orig='\n\n'.join((item['body'],'🌐 공식 글로벌 실시간 도리뉴스','출처',tail))
+          def same(page_url):
+              page=ch.ChannelPage()
+              page.feed(ch.fetch_bytes(page_url,2*1024*1024).decode('utf-8'))
+              return any(q['id']=='168947' and q['ts'].startswith('2027-01-01T12:50:55') and ''.join(q['text']).strip()==orig and q['urls']==[item['url']] for q in page.rows)
+          if not same(ch.CHANNEL+'?before=168948') or not same(ch.CHANNEL):
+              print('SKIP_TAG_EDIT_IF_CHANGED')
+              raise SystemExit(0)
+          body=item['body'].replace('#거래서명과 ','#거래서명 및 ')
+          cap='\n\n'.join((body,'🌐 <a href="https://t.me/Doorinews">공식 글로벌 실시간 도리뉴스</a>','<a href="'+item['url']+'">출처</a>',tail))
+          assert valid_caption(cap) and not publication_scope_reason(item,cap) and body != item['body']
+          payload=urllib.parse.urlencode(dict(chat_id='@Doorinews',message_id=168947,caption=cap,parse_mode='HTML')).encode()
+          try:
+              req=urllib.request.Request('https://api.telegram.org/bot'+os.environ['TELEGRAM_BOT_TOKEN']+'/editMessageCaption',data=payload)
+              with urllib.request.urlopen(req,timeout=25) as response:
+                  result=json.load(response)
+          except Exception as exc:
+              raise SystemExit('Tag correction not confirmed: '+type(exc).__name__) from None
+          assert result.get('ok') and result['result']['message_id']==168947
+          assert result['result']['caption']==orig.replace('#거래서명과 ','#거래서명 및 ')
+          print('TAG_CONFIRMED 168947')
+          PY
+  wait57:
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: '1798807856'
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798809656, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair57:
+    needs: wait57
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait57.outputs.due }}
+    steps: &review_steps
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -30,7 +114,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           pip install -r requirements.txt
-      - name: Compare channel and send the reviewed pair once
+      - name: Compare channel and send these reviewed articles once
+        id: send
         env:
           REVIEWED_GROUP: ${{ inputs.group }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -49,46 +134,323 @@ jobs:
 
           from news_policy_events import repeated_announcement
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
-          POSTS = [
-            {
-              "id": 636,
-              "body": "#금융보안원, 올해부터 #가상자산사업자 의 신규 #정보보호관리체계 인증 심사 담당\n\n• 기존에 접수된 신청은 한국인터넷진흥원이 계속 심사함",
-              "tags": "#ISMS #KISA",
-              "title": "가상자산사업자 인증도 은행ㆍ증권사처럼⋯올해부터 금보원이 ISMS 심사",
-              "url": "https://www.etoday.co.kr/news/view/2667326",
-              "photo": "https://img.etoday.co.kr/pto_db/2026/11/20261111151519_2415918_860_529.jpg",
-              "sha": "8ca6a7cb9246d6aaed5598976628d3fae81362e171068d73f39d34f66b445f48",
-              "pub": "2027-01-01T00:00:00+00:00",
-              "topic": [
-                "금융보안원|금보원|financial security institute",
-                "가상자산|암호화폐|VASP",
-                "인증|ISMS|심사"
-              ]
-            },
-            {
-              "id": 864,
-              "body": "#XRP레저, 12월 31일 보안 개정안 적용으로 #거래서명과 #결제채널 검증 강화\n\n• 결제 채널에서 공개키만 있고 서명이 없는 지급 청구는 거부됨",
-              "tags": "#XRPL #XRP",
-              "title": "XRP Ledger Kicks Off 2027 With Security Boost",
-              "url": "https://u.today/xrp-ledger-kicks-off-2027-with-security-boost",
-              "photo": "https://u.today/sites/default/files/styles/twitterwithoutlogo/public/2027-01/23423423423423.png",
-              "sha": "7c212e88295bba4580587c3873282da82b951172689504ce4d2f7486a34c1abc",
-              "pub": "2027-01-01T05:35:31+00:00",
-              "topic": [
-                "XRP\\s*(?:레저|ledger|L)",
-                "결제\\s*채널|fixCleanup3_5_0|payment channel|거래\\s*서명",
-                "강화|적용(?:함|됐|됨|했| 완료|으로)|활성화(?:됨|했|됐| 완료)|activated|enabled|is live|가동"
-              ]
-            }
-          ]
+          BATCHES = {
+            "pair57": [
+              {
+                "id": 975,
+                "body": "#릴레이프로토콜, 해킹 사고 조사와 추가 피해 방지를 위해 모든 지원 #블록체인 에서 #크로스체인 서비스 일시 중단\n\n• 운영 측은 이용자 자산은 안전하며 서비스 재개 시점은 아직 정해지지 않았다고 밝힘",
+                "tags": "#RelayProtocol",
+                "title": "릴레이 프로토콜, 해킹에 서비스 전면 중단…\"이용자 자산은 안전\"",
+                "url": "https://bloomingbit.io/feed/news/127815",
+                "photo": "https://media.bloomingbit.io/news/12e57a65-3390-4af0-8c08-1dfbac6c5317.webp",
+                "sha": "0e3fe78ec040cc3d4af1c62ad10ddf3e340b1ac46b2f6c14c390a64bcfda5dd5",
+                "pub": "2027-01-01T09:15:54+00:00",
+                "topic": [
+                  "릴레이\\s*프로토콜|Relay Protocol",
+                  "서비스|크로스체인|브리지|service|bridge",
+                  "중단|정지|멈|suspend|paus|halt"
+                ]
+              },
+              {
+                "id": 806,
+                "body": "#코인베이스, 1월 1일부터 미국 세금 신고서 W-9 확인을 마치지 않은 #미국 고객의 암호화폐 매도대금에서 24%를 #원천징수 할 수 있음\n\n• 매매 차익이 아닌 매도대금 기준으로 적용되며, 원천징수액은 미국 국세청에 납부됨",
+                "tags": "#Coinbase #IRS",
+                "title": "Coinbase may withhold 24% of sale proceeds from US users without a verified W-9",
+                "url": "https://cryptobriefing.com/coinbase-may-withhold-24-percent-w9/",
+                "photo": "https://static.cryptobriefing.com/wp-content/uploads/2026/12/31161353/library-coinbase-may-withhold-24-of-sale-proceeds-from-us-users-.jpg",
+                "sha": "9c2d0610a92b682e90e9578719e4ec2c6a17d082f3d9d41ff0468685a11f6053",
+                "pub": "2026-12-31T21:13:58+00:00",
+                "topic": [
+                  "코인베이스|coinbase",
+                  "W[- ]?9|납세자\\s*정보|세금\\s*정보",
+                  "원천\\s*징수|24\\s*%|withhold"
+                ]
+              }
+            ],
+            "pair58": [
+              {
+                "id": 808,
+                "body": "#미국 #워싱턴주 법원, 거래 중단 명령을 위반한 예측시장 #칼시 에 12만 5,000달러 제재금 부과\n\n• 법원은 칼시가 중개업체를 통해 주 내 이용자에게 거래를 계속 제공했다고 판단함",
+                "tags": "#Kalshi",
+                "title": "Kalshi held in contempt in Washington, fined $125,000 plus $120,000 a day",
+                "url": "https://cryptobriefing.com/kalshi-held-in-contempt-washington-fine/",
+                "photo": "https://static.cryptobriefing.com/wp-content/uploads/2026/12/31155144/library-kalshi-held-in-contempt-in-washington-fined-125-000-plus.jpg",
+                "sha": "87372cf428527fe9d9aaabb4331f6a6a16237b5315350ab85f77f76b35faa7f4",
+                "pub": "2026-12-31T20:51:50+00:00",
+                "topic": [
+                  "칼시|kalshi",
+                  "워싱턴|시애틀|washington|Seattle",
+                  "제재|벌금|법정\\s*모독|명령\\s*위반|contempt|fine"
+                ]
+              },
+              {
+                "id": 929,
+                "body": "#독일 #협동조합은행 87곳, 유럽연합의 암호화폐 규제법 #미카 에 따라 고객의 암호화폐 주문 처리 업무 신고\n\n• 사마라 집계에 따르면 신고 은행은 지난해 6월 11곳에서 12월 28일 87곳으로 늘었으며, 실제 서비스 개시 여부는 확인되지 않음",
+                "tags": "#MiCA #Germany",
+                "title": "German cooperative banks’ MiCA crypto order notifications climb to 87",
+                "url": "https://cryptobriefing.com/german-cooperative-banks-mica-crypto-notifications-87/",
+                "photo": "https://static.cryptobriefing.com/wp-content/uploads/2027/01/01003252/library-german-cooperative-banks-mica-crypto-order-notifications.jpg",
+                "sha": "3ae2b92edb7eb25a4fafac21f85dcb42188948877c3ae91173b6c3ec15d19287",
+                "pub": "2027-01-01T05:32:58+00:00",
+                "topic": [
+                  "독일|German",
+                  "협동\\s*조합|cooperative|라이파이젠|Raiffeisen",
+                  "87|주문\\s*처리|order notification"
+                ]
+              }
+            ],
+            "pair59": [
+              {
+                "id": 932,
+                "body": "#코인베이스 파생상품 거래소, #주식 과 #ETF 에 연계된 선물 계약 58종에 만기를 설정하는 규정 변경안 제출\n\n• 미국 상품선물거래위원회에 제출한 변경안은 개별 주식 56종과 ETF 2종의 만기를 2036년 12월 19일로 정함",
+                "tags": "#Coinbase #CFTC",
+                "title": "Coinbase Derivatives sets December 2036 expiry on 58 stock and ETF perpetual contracts",
+                "url": "https://cryptobriefing.com/coinbase-derivatives-2036-expiry-58-perps/",
+                "photo": "https://static.cryptobriefing.com/wp-content/uploads/2026/12/31230526/library-coinbase-derivatives-sets-december-2036-expiry-on-58-sto.jpg",
+                "sha": "a42959bcc649a59fb79edb05216fb5d916fd56b9243c75c817bc868df911e672",
+                "pub": "2027-01-01T04:05:33+00:00",
+                "topic": [
+                  "코인베이스|coinbase",
+                  "주식|ETF|stock|equity|증권",
+                  "만기(?:를|일|가)?\\s*(?:설정|도입|지정|추가|신설|부여|있는|변경|확정|정하|정함)|2036|58종|dated security futures|expiry"
+                ]
+              },
+              {
+                "id": 724,
+                "body": "#미국 #플로리다주, 1월 1일부터 #암호화폐 ATM의 하루 거래 한도를 신규 고객 2,000달러, 기존 고객 1만 달러로 제한\n\n• 첫 거래에서 사기 피해를 본 고객이 신고 기한 등 요건을 충족하면 사업자가 전액을 환불해야 함",
+                "tags": "#Florida #ATM",
+                "title": "Florida’s Crypto Kiosk Rules Start Jan. 1. The Refund Reaches Only a Customer’s First Transaction.",
+                "url": "https://blockchainreporter.net/florida-crypto-kiosk-law-jan-1/",
+                "photo": "https://blockchainreporter.net/wp-content/uploads/2027/01/chart_fl_kiosk_0101.png",
+                "sha": "c7a4b2eb3c65535027c0fc055c98c3d1f73d8f565ffc9a670cc4bd8cf1e3af01",
+                "pub": "2027-01-01T03:57:26+00:00",
+                "topic": [
+                  "플로리다|Florida",
+                  "ATM|키오스크|kiosk",
+                  "거래\\s*한도|상한|환불|규정|제한|rules|limit|refund"
+                ]
+              }
+            ],
+            "pair60": [
+              {
+                "id": 945,
+                "body": "#이더리움재단, 차기 #헤고타 업그레이드부터 구형 출금 방식인 0x00을 사용하는 #검증자 신규 등록 중단 예고\n\n• 기존 0x00 검증자는 헤고타 이후에도 일단 검증을 계속할 수 있으며, 후속 이자르 업그레이드에서 남은 구형 검증자를 종료할 계획임",
+                "tags": "#Ethereum #ETH #Hegota",
+                "title": "Ethereum Will Stop Creating 0x00 Validators at Heze. 8,363 Still Hold 312,133 ETH",
+                "url": "https://blockchainreporter.net/ethereum-0x00-validators-heze-izar/",
+                "photo": "https://blockchainreporter.net/wp-content/uploads/2027/01/chart_eth0x00_0101.png",
+                "sha": "9f31993de19afdae99e06f1669dc1b35889e3ed86eca6e91e6bd5b4cc316ce4f",
+                "pub": "2027-01-01T08:54:23+00:00",
+                "topic": [
+                  "이더리움|Ethereum|헤고타|Hegot",
+                  "0x00|구형\\s*(?:검증자|출금)|old withdrawal",
+                  "검증자|validator"
+                ]
+              },
+              {
+                "id": 840,
+                "body": "#트럼프 미국 대통령, 캐나다산 #자동차 #관세 를 25%에서 35%로 인상하는 포고령에 서명함\n\n• 구체적인 발효일은 확정되지 않았으며, 마크 카니 캐나다 총리는 인상 조치가 시행되면 대응하겠다고 밝힘",
+                "tags": "#DonaldTrump #Canada",
+                "title": "트럼프, 캐나다산 자동차 관세 25→35% 예고…카니 \"시행 시 보복\"(종합)",
+                "url": "https://www.newsis.com/view/NISX20270101_0003932320",
+                "photo": "https://img1.newsis.com/2025/10/08/NISI20251008_0000699679_web.jpg",
+                "sha": "d02316630873d0643aa0113e97eeb18b62fa3bc0184a2ebb3fce46db786cde19",
+                "pub": "2027-01-01T05:53:20+00:00",
+                "topic": [
+                  "캐나다|Canada|Canadian",
+                  "자동차|차량|車|auto|car tariff",
+                  "관세|tariff",
+                  "35\\s*%|인상|올리|올려|raise"
+                ]
+              }
+            ],
+            "pair61": [
+              {
+                "id": 838,
+                "body": "#중국 상무부, #미국 의 중국산 #자동차 수입과 판매 등을 금지하는 법률 제정에 반발해 보복 조치 예고\n\n• 중국 측은 구체적인 조치를 적절한 시점에 발표하겠다고 밝힘",
+                "tags": "#China #UnitedStates",
+                "title": "중국, 美 중국산 자동차 판매 금지법에 반발…“강력한 보복 조치”",
+                "url": "https://www.etoday.co.kr/news/view/2667573",
+                "photo": "https://img.etoday.co.kr/pto_db/2026/11/20261123155218_2422156_1200_732.jpg",
+                "sha": "e1d5e656499c4dfae6d74663d3e7b12660597ef718130c2ddf84416e54282c5a",
+                "pub": "2027-01-01T05:59:00+00:00",
+                "topic": [
+                  "중국|中|China",
+                  "자동차|중국차|차량|車|vehicle",
+                  "보복|대응|retaliat",
+                  "법률\\s*제정|법안?\\s*서명|서명에|금지법에|금지법\\s*제정|enact|signs? into law"
+                ]
+              },
+              {
+                "id": 678,
+                "body": "#한국, 1월 1일부터 시간당 #최저임금 을 1만 320원에서 1만 700원으로 3.7% 인상함\n\n• 최저임금에 연동되는 #구직급여 와 산재보험 급여의 지급 기준도 함께 오름",
+                "tags": "#Korea",
+                "title": "최저임금 1만700원 시대…구직·산재·출산급여 줄줄이 인상",
+                "url": "https://www.newsis.com/view/NISX20261231_0003931357",
+                "photo": "https://img1.newsis.com/2026/12/30/NISI20261230_0002336763_web.jpg",
+                "sha": "5a4863641bd16bb71ce825b470c70a3e238552332994fd7f91a97d0e3a85bfea",
+                "pub": "2027-01-01T00:01:00+00:00",
+                "topic": [
+                  "최저\\s*임금|minimum wage",
+                  "1만\\s*700|10,?700|3\\.7\\s*%|구직급여|실업급여",
+                  "인상|오르|올라|올랐|상향|늘어|급여|raise"
+                ]
+              }
+            ],
+            "pair62": [
+              {
+                "id": 954,
+                "body": "#쿠바 #라울카스트로 전 국가평의회 의장, #미국 공습 이후 첫 공개 메시지에서 국민 단결 촉구\n\n• 현지시간 1월 1일 국영 언론에 공개된 신년 성명에서 단결해 모든 장애물을 극복할 것이라고 밝힘\n\n※ 2019년 5월 노동절 집회 당시 자료사진",
+                "tags": "#RaulCastro #Cuba",
+                "title": "쿠바 실세 라울 카스트로, 美 공습 후 첫 메시지…“모든 장애물 극복할 것”",
+                "url": "https://www.etoday.co.kr/news/view/2667578",
+                "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261230070510_2440829_1200_800.jpeg",
+                "sha": "2d0c7c2413c3dd2f78235424764e9d4cbb797dc125873661a6fc1b4ed3950a3d",
+                "pub": "2027-01-01T08:39:00+00:00",
+                "topic": [
+                  "쿠바|Cuba",
+                  "카스트로|Castro",
+                  "성명|메시지|단결|공개\\s*발언|statement|message"
+                ]
+              },
+              {
+                "id": 708,
+                "body": "#행정안전부, 기부 지역에 따라 #고향사랑기부금 세액공제율을 달리 적용하고 #지역사랑상품권 할인율을 최대 14%로 확대함\n\n• 지역우대지수에 따라 나눈 4개 권역 중 4권역에 최대 할인율 적용",
+                "tags": "#지역화폐",
+                "title": "고향사랑기부 세액공제 확대…지역사랑상품권 최대 14% 할인",
+                "url": "https://www.newsis.com/view/NISX20270101_0003932172",
+                "photo": "https://img1.newsis.com/2026/06/21/NISI20260621_0002166080_web.jpg",
+                "sha": "dcc0bdbfc686751594a6769cc1c4117c0d94f349b7dc812285242d854d738273",
+                "pub": "2027-01-01T03:00:00+00:00",
+                "topic": [
+                  "고향\\s*사랑|지역\\s*사랑\\s*상품권",
+                  "세액\\s*공제|14\\s*%|할인율",
+                  "확대|조정|늘리|높이|차등|상향|달리"
+                ]
+              }
+            ],
+            "pair63": [
+              {
+                "id": 10,
+                "body": "#블록스트림 CEO #아담백, 소액의 비트코인에도 큰 금액과 같은 수준의 #보안 기준을 적용해야 한다고 강조함\n\n• 장기간 개인키를 사용할 수 없는 사이에 보유 자산의 가치가 크게 달라질 수 있다고 설명함",
+                "tags": "#AdamBack #Blockstream",
+                "title": "아담 백 \"비트코인, 소액도 거액처럼 보호해야\"",
+                "url": "https://bloomingbit.io/feed/news/127794",
+                "photo": "https://media.bloomingbit.io/news/e60a3a57-9df5-4612-9b37-2dec1f308edc.webp",
+                "sha": "9a18ace7aa439dcecc4d1f8a90d6de74f04eba6d709ceca4ecf086e61eafcaf1",
+                "pub": "2026-12-31T22:40:13+00:00",
+                "topic": [
+                  "아담\\s*(?:백|벡)|Adam Back",
+                  "소액|적은\\s*금액|small amounts|small holdings",
+                  "보안|보호|security|protect"
+                ]
+              },
+              {
+                "id": 20,
+                "body": "#KB국민카드, 내부 전산망에서 보안 사고가 확산되는 것을 막기 위해 #제로트러스트 기반의 #접근통제 강화 사업 준비에 착수함\n\n• 내부 시스템을 여러 구역으로 나눠 업무에 필요한 통신만 허용하는 방식",
+                "tags": "#ZeroTrust",
+                "title": "결제망 밖에서도 ‘경고음’⋯카드사 보안 전략 재편",
+                "url": "https://www.etoday.co.kr/news/view/2666061",
+                "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261228193213_2440151_1200_900.png",
+                "sha": "8359461bba8e52ea4da0d514f7af585b143430bda44b1123ba8f64e8cf9a59e3",
+                "pub": "2026-12-31T22:00:00+00:00",
+                "topic": [
+                  "국민\\s*카드|KB Card",
+                  "제로\\s*트러스트|망\\s*분리|전산망|접근\\s*통제|마이크로세그",
+                  "보안|강화|구축|추진|도입"
+                ]
+              }
+            ],
+            "pair64": [
+              {
+                "id": 377,
+                "body": "#한국, 2월 4일부터 #토큰증권 제도화 법안 시행 예정\n\n• 부동산이나 음악 저작권 등 다양한 자산에 대한 권리를 #블록체인 장부에 기록해 증권 형태로 발행하고 유통할 수 있는 법적 근거가 마련됨",
+                "tags": "#STO",
+                "title": "코스닥 체질 개선·토큰증권법 시행…새해 자본시장 정책 어디로",
+                "url": "https://www.newsis.com/view/NISX20261231_0003931031",
+                "photo": "https://img1.newsis.com/2026/12/30/NISI20261230_0002337117_web.jpg",
+                "sha": "1d22188eb1d75005344cd14162d785ff509e6ccbd7c2d5d2f1c284916f8e76d1",
+                "pub": "2026-12-31T02:35:50+00:00",
+                "topic": [
+                  "토큰\\s*증권|STO|token securities",
+                  "2월\\s*4일|시행|효력|Feb(?:ruary)? 4",
+                  "한국|국내|국회|금융위|Korea"
+                ]
+              },
+              {
+                "id": 299,
+                "body": "#오화경 #저축은행중앙회 회장, 저축은행 자산 규모에 따라 규제를 다르게 적용하는 방안을 올해 주요 과제로 제시함\n\n• 서민금융 공급 여력을 늘리기 위해 신규 #정책보증대출 상품 도입도 추진할 계획",
+                "tags": "#저축은행",
+                "title": "오화경 저축은행중앙회장 “저축은행 자산 규모별 합리적 차등 규제 추진”",
+                "url": "https://www.hankyung.com/article/202612313936i",
+                "photo": "https://img.hankyung.com/photo/202612/01.46896547.1.jpg",
+                "sha": "31f4477beffdb0544722033728ddbccceb3aa8b8b489c6b7dddfa4ec84c5914a",
+                "pub": "2026-12-31T07:32:36+00:00",
+                "topic": [
+                  "저축\\s*은행",
+                  "차등\\s*규제|규제.{0,12}다르게|규모.{0,15}규제|정책\\s*보증\\s*대출",
+                  "중앙회|오화경|저축\\s*은행"
+                ]
+              }
+            ],
+            "pair65": [
+              {
+                "id": 412,
+                "body": "#한국, 국내 자본시장 장기투자를 지원하는 #생산적금융 ISA 도입\n\n• 계좌를 최소 3년간 유지하는 등 요건을 충족하면 국내 자산 투자에서 발생한 이자와 배당소득에 #비과세 혜택 적용",
+                "tags": "#ISA",
+                "title": "생산적금융 ISA 신설…고배당기업 현금배당 분리과세 [새해 달라지는 것]",
+                "url": "https://www.newsis.com/view/NISX20261231_0003930362",
+                "photo": "https://img1.newsis.com/2026/10/28/NISI20261028_0021508799_web.jpg",
+                "sha": "9bfb0bbda879289c4de6c5bb0a978631a3e77e75cdb338462907a9732d866548",
+                "pub": "2026-12-31T01:07:29+00:00",
+                "topic": [
+                  "생산적\\s*금융",
+                  "ISA|개인종합자산관리계좌",
+                  "신설|도입|출시|비과세"
+                ]
+              },
+              {
+                "id": 428,
+                "body": "#한국, 상반기부터 #청년월세지원 대상 연령을 19~34세에서 18~34세로 확대할 예정\n\n• 청년 가구 소득 기준을 #기준중위소득 60% 이하에서 100% 이하로 완화하고, 재산 등 요건을 충족하면 월 최대 20만 원 지원",
+                "tags": "#주거지원",
+                "title": "월소득 274만원 청년도 월세 지원…18세까지 확대[새해 달라지는 것]",
+                "url": "https://www.newsis.com/view/NISX20261230_0003930100",
+                "photo": "https://img1.newsis.com/2026/12/27/NISI20261227_0002331956_web.jpg",
+                "sha": "3c7db8154bd87b1060a78488f12761b4a51b79f764ad19e5740cc7366b38b39a",
+                "pub": "2026-12-31T01:00:00+00:00",
+                "topic": [
+                  "청년",
+                  "월세\\s*지원|월세.{0,8}지원금",
+                  "18\\s*세|18\\s*[~∼-]\\s*34|274만|중위\\s*소득|연령.{0,10}확대"
+                ]
+              }
+            ],
+            "pair66": [
+              {
+                "id": 416,
+                "body": "#한국, 1월 1일부터 #고용보험 가입 기준을 근로시간 중심에서 월 보수 중심으로 개편함\n\n• 월 보수 80만 원 이상인 근로자가 가입 대상이며, 여러 직장의 보수를 합쳐 기준을 충족하면 #근로복지공단 에 신청해 가입할 수 있음",
+                "tags": "#고용노동부",
+                "title": "'월 80만원' 벌면 고용보험 가입…연차 5일까지 '반차'로[새해 달라지는 것]",
+                "url": "https://www.newsis.com/view/NISX20261231_0003930639",
+                "photo": "https://img1.newsis.com/2026/12/16/NISI20261216_0021570073_web.jpg",
+                "sha": "1115405f87dcd3941ee18ab046bff8ed6b766da55b4a351459a6e1833810f4a8",
+                "pub": "2026-12-31T01:00:00+00:00",
+                "topic": [
+                  "고용\\s*보험",
+                  "80\\s*만|소득\\s*중심|보수\\s*중심",
+                  "가입|적용|개편"
+                ]
+              }
+            ]
+          }
+          POSTS = BATCHES[os.environ['GITHUB_JOB']]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2027-01-01T12:49:38+00:00').timestamp()
-          FLOOR = 168945
-
+          EARLIEST = int(os.environ['DUE'])
+          FLOOR = 168947
+          assert EARLIEST >= 1798807856 + 1800 * (int(os.environ['GITHUB_JOB'][4:])-56)
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T13:05:38+00:00'):
-                  raise SystemExit('This one-off approval has expired')
-
+              if time.time() >= min(EARLIEST+900, 1798827656):
+                  raise SystemExit('Missed window; no catch-up')
           def duplicate(row, posted, live):
               if not live or max(int(key.split('/')[-1]) for key in live)<FLOOR:
                   raise RuntimeError('Channel history unavailable or stale')
@@ -117,6 +479,7 @@ jobs:
               body=row['body']
               assert not re.search(r'#(?:BTC|비트코인)|\w#|[#]\s',body,re.I)
               tags=re.findall(r'#\w+',body)
+              assert not re.search(r'#\w+(?:에서|에게|으로|에는|부터|까지|과|와|를|을|의|는)(?=[\s,])',body)
               assert 3 <= len(tags) == len(set(tags)) <= 6
               assert not re.search(r'\w[·•]#?|[·•]#|#\w+[·•]',body)
               assert all(re.search(p, body.replace('#',''), re.I) for p in MATCH[row['id']])
@@ -172,8 +535,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[636, 864]
-              assert group=='pair56'
+              assert attempt=='1' and 1<=len(POSTS)<=2
+              assert group=='jan01-reviewed-57-66'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
@@ -190,7 +553,11 @@ jobs:
                   if duplicate(row,posted,live):
                       print('SKIP_DUPLICATE',row['id'])
                       continue
-                  caption,image=prepare(row)
+                  try:
+                      caption,image=prepare(row)
+                  except Exception as exc:
+                      print('SKIP_VALIDATION',row['id'],type(exc).__name__)
+                      continue
                   queue.append((row,caption,image))
               if not queue:
                   print('NO_MORE_ELIGIBLE')
@@ -221,6 +588,8 @@ jobs:
                           raise RuntimeError('No confirmed send. Reconcile before retrying.')
                       ts=datetime.now(timezone.utc).isoformat()
                       print('CONFIRMED',row['id'],ts,flush=True)
+                      with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+                          print('last='+str(int(time.time())+1),file=f)
                       posted[story_hash(row['title'])]=dict(title=row['title'],url=url_key(row['url']),signature=sig,canonical_key=sig,ts=ts)
                       remember_context(posted,row,caption)
                       guard.write_json(guard.STATE,state)
@@ -237,8 +606,350 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: approved-send-recovery-${{ github.run_id }}
+          name: approved-send-recovery-${{ github.job }}-${{ github.run_id }}
           path: |
             news_state.json
             news_publication_guard.json
           retention-days: 3
+  wait58:
+    needs: pair57
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair57.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798811456, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair58:
+    needs: wait58
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait58.outputs.due }}
+    steps: *review_steps
+  wait59:
+    needs: pair58
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair58.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798813256, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair59:
+    needs: wait59
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait59.outputs.due }}
+    steps: *review_steps
+  wait60:
+    needs: pair59
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair59.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798815056, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair60:
+    needs: wait60
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait60.outputs.due }}
+    steps: *review_steps
+  wait61:
+    needs: pair60
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair60.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798816856, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair61:
+    needs: wait61
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait61.outputs.due }}
+    steps: *review_steps
+  wait62:
+    needs: pair61
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair61.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798818656, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair62:
+    needs: wait62
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait62.outputs.due }}
+    steps: *review_steps
+  wait63:
+    needs: pair62
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair62.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798820456, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair63:
+    needs: wait63
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait63.outputs.due }}
+    steps: *review_steps
+  wait64:
+    needs: pair63
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair63.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798822256, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair64:
+    needs: wait64
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait64.outputs.due }}
+    steps: *review_steps
+  wait65:
+    needs: pair64
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair64.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798824056, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair65:
+    needs: wait65
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait65.outputs.due }}
+    steps: *review_steps
+  wait66:
+    needs: pair65
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.pair65.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798825856, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798827656:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  pair66:
+    needs: wait66
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/approved-ten-1229' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && inputs.group == 'jan01-reviewed-57-66'
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait66.outputs.due }}
+    steps: *review_steps
