@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair52]
+        options: [pair53]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,40 +51,42 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 235,
-              "body": "#미국 예측시장 #칼시, 대형 거래업체 특혜 의혹 부인\n\n• #월스트리트저널 은 일부 업체가 여러 경기 결과를 묶는 조합 베팅에서 승률 높은 이용자에게 가격을 제시하지 않는 방식으로 거래를 피했다고 보도함\n\n• 칼시는 특정 거래 참여자가 구조적 이점을 누리는 일은 없다고 반박함",
-              "tags": "#Kalshi #WSJ",
-              "title": "WSJ \"칼시, 대형 마켓메이커에 특혜…고승률 이용자 '블랙리스트' 올려\"",
-              "url": "https://bloomingbit.io/feed/news/127745",
-              "photo": "https://media.bloomingbit.io/news/72fc5dc8-affc-4f6d-8d71-e41311c471dc.webp",
-              "sha": "24196728d7a16913eef296b25a2ad6670c236f466afacd68013569bbb69969f2",
-              "pub": "2026-12-31T07:33:20+00:00",
+              "id": 286,
+              "body": "#주택도시보증공사, 특별법에 따라 사용승인을 받은 기존 #위반건축물 세입자의 #전세보증금반환보증 신청 기한 연장\n\n• 2년 전세계약 기준 신청 기한이 1년에서 1년 6개월로 늘어나 계약 만료 6개월 전까지 신청할 수 있음",
+              "tags": "#HUG",
+              "title": "HUG, 위반건축물도 사용승인 받으면 전세보증 신청기한 연장",
+              "url": "https://www.newsis.com/view/NISX20261231_0003931252",
+              "photo": "https://img1.newsis.com/2026/12/31/NISI20261231_0002338419_web.jpg",
+              "sha": "b1848efb058f7f88ecd231260be68c7055c06d50aeb7492d2f745e84fa9465ee",
+              "pub": "2026-12-31T05:35:29+00:00",
               "topic": [
-                "칼시|kalshi",
-                "특혜|고승률|승률|이용자.{0,15}(?:선별|회피)|블랙리스트|blacklist|favoritism|advantage"
+                "위반\\s*건축물|특정\\s*건축물|양성화\\s*주택|사용승인",
+                "전세.{0,12}보증",
+                "기한|연장|6개월"
               ]
             },
             {
-              "id": 604,
-              "body": "#이재명 대통령, 신년사에서 #주거 · #일자리 · #서민금융 을 올해 3대 민생 과제로 제시함\n\n• 부동산 불법 행위를 단속할 #부동산감독원 설치를 추진하고 자본시장 불공정 거래를 근절하겠다고 밝힘",
+              "id": 368,
+              "body": "#한국, 올해부터 #실거주 1세대 1주택자의 #종합부동산세 기본공제액을 12억 원에서 14억 원으로 인상함\n\n• 해당 주택에 거주하지 않는 1세대 1주택자는 기존 12억 원 공제를 유지함\n\n• 부부가 공동명의로 보유해 각자 공제받는 경우에는 별도 기준을 적용함",
               "tags": "#SouthKorea",
-              "title": "李대통령 “이제부터 민생 역전의 시간…K-성장 시대로 대전환” [신년사]",
-              "url": "https://www.etoday.co.kr/news/view/2667534",
-              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261231225901_2441931_657_438.jpg",
-              "sha": "d614390769391a021bb663afe83b17a9258db08a59104734f5b233955ea56241",
-              "pub": "2026-12-31T20:00:00+00:00",
+              "title": "실거주 1주택 종부세 공제 12억→14억…고령자 납부유예 확대 [새해 달라지는 것]",
+              "url": "https://www.newsis.com/view/NISX20261231_0003930647",
+              "photo": "https://img1.newsis.com/2026/12/27/NISI20261227_0002331949_web.jpg",
+              "sha": "6b5274ebe61345e12617eb2a4171d88d84af333f45c4fda666058c4579e08e2b",
+              "pub": "2026-12-31T01:30:29+00:00",
               "topic": [
-                "이재명|李대통령|대통령.{0,10}신년사|Lee Jae",
-                "서민금융|민생.{0,12}(?:과제|프로젝트)|부동산\\s*감독원|주거.{0,12}일자리"
+                "종부세|종합부동산세",
+                "실거주|거주.*주택",
+                "공제|14억"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2027-01-01T08:54:19+00:00').timestamp()
-          FLOOR = 168937
+          EARLIEST = datetime.fromisoformat('2027-01-01T09:24:32+00:00').timestamp()
+          FLOOR = 168939
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T09:09:19+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T09:39:32+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -170,8 +172,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[235, 604]
-              assert group=='pair52'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[286, 368]
+              assert group=='pair53'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
