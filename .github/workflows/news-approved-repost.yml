@@ -6,7 +6,7 @@ on:
         description: Reviewed articles only
         type: choice
         required: true
-        options: [pair51]
+        options: [pair52]
 concurrency:
   group: telegram-news-bot
   cancel-in-progress: false
@@ -51,42 +51,40 @@ jobs:
           from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
           POSTS = [
             {
-              "id": 9,
-              "body": "#트럼프 미국 대통령, #이란 대규모 추가 공격 여부는 아직 결정하지 않았다고 밝힘\n\n• 12월 31일 악시오스에 따르면 전날 #미국 국가안보회의에서 대이란 군사 대응과 해상 봉쇄, #호르무즈 해협 긴장 문제를 논의함",
-              "tags": "#DonaldTrump #Iran",
-              "title": "트럼프 \"이란 추가 공격 여부 아직 결정 안 해\"…국제유가 6% 가까이 급등",
-              "url": "https://bloomingbit.io/feed/news/127784",
-              "photo": "https://media.bloomingbit.io/news/e673e239-c708-44cf-b3dc-20a654d7a1ef.webp",
-              "sha": "fad3dfc92a69ab856274755c3f7bbbca202c443bd97ba61f40cef84e68ffab91",
-              "pub": "2026-12-31T18:21:12+00:00",
+              "id": 235,
+              "body": "#미국 예측시장 #칼시, 대형 거래업체 특혜 의혹 부인\n\n• #월스트리트저널 은 일부 업체가 여러 경기 결과를 묶는 조합 베팅에서 승률 높은 이용자에게 가격을 제시하지 않는 방식으로 거래를 피했다고 보도함\n\n• 칼시는 특정 거래 참여자가 구조적 이점을 누리는 일은 없다고 반박함",
+              "tags": "#Kalshi #WSJ",
+              "title": "WSJ \"칼시, 대형 마켓메이커에 특혜…고승률 이용자 '블랙리스트' 올려\"",
+              "url": "https://bloomingbit.io/feed/news/127745",
+              "photo": "https://media.bloomingbit.io/news/72fc5dc8-affc-4f6d-8d71-e41311c471dc.webp",
+              "sha": "24196728d7a16913eef296b25a2ad6670c236f466afacd68013569bbb69969f2",
+              "pub": "2026-12-31T07:33:20+00:00",
               "topic": [
-                "이란|iran",
-                "공격|공습|타격|군사작전|strike|attack",
-                "추가|재개|재공습|재공격|결정|검토|재타격|resum|renew|new strike|decid"
+                "칼시|kalshi",
+                "특혜|고승률|승률|이용자.{0,15}(?:선별|회피)|블랙리스트|blacklist|favoritism|advantage"
               ]
             },
             {
-              "id": 607,
-              "body": "#트럼프 미국 대통령, #쿠바 공습 이후 현지에 발이 묶인 #미국인 귀국 지원을 추진 중이라고 밝힘\n\n• 쿠바 주재 미국대사관은 현지 미국인들에게 외출을 최소화하고 현재 머무는 곳에서 대피하는 방안을 고려하라고 권고함",
-              "tags": "#DonaldTrump #Cuba",
-              "title": "트럼프 \"쿠바에 발 묶인 미국인 귀국 지원 추진\"…군사적 긴장 고조",
-              "url": "https://bloomingbit.io/feed/news/127789",
-              "photo": "https://media.bloomingbit.io/news/162737ad-93a2-4639-aab1-ff1f463ab56e.webp",
-              "sha": "bab6c2a141b01d8e4ae411332616cf86c1af473c3501c9070b8ab31442b25ecd",
-              "pub": "2026-12-31T19:42:39+00:00",
+              "id": 604,
+              "body": "#이재명 대통령, 신년사에서 #주거 · #일자리 · #서민금융 을 올해 3대 민생 과제로 제시함\n\n• 부동산 불법 행위를 단속할 #부동산감독원 설치를 추진하고 자본시장 불공정 거래를 근절하겠다고 밝힘",
+              "tags": "#SouthKorea",
+              "title": "李대통령 “이제부터 민생 역전의 시간…K-성장 시대로 대전환” [신년사]",
+              "url": "https://www.etoday.co.kr/news/view/2667534",
+              "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261231225901_2441931_657_438.jpg",
+              "sha": "d614390769391a021bb663afe83b17a9258db08a59104734f5b233955ea56241",
+              "pub": "2026-12-31T20:00:00+00:00",
               "topic": [
-                "쿠바|cuba",
-                "미국인|자국민|시민|american|citizen",
-                "발이?\\s*묶|고립|귀국|대피|철수|evacuat|stranded|repatriat"
+                "이재명|李대통령|대통령.{0,10}신년사|Lee Jae",
+                "서민금융|민생.{0,12}(?:과제|프로젝트)|부동산\\s*감독원|주거.{0,12}일자리"
               ]
             }
           ]
           MATCH = {item['id']:item['topic'] for item in POSTS}
-          EARLIEST = datetime.fromisoformat('2027-01-01T08:22:22.438690+00:00').timestamp()
-          FLOOR = 168935
+          EARLIEST = datetime.fromisoformat('2027-01-01T08:54:19+00:00').timestamp()
+          FLOOR = 168937
 
           def check_time():
-              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T08:37:22.438690+00:00'):
+              if datetime.now(timezone.utc) >= datetime.fromisoformat('2027-01-01T09:09:19+00:00'):
                   raise SystemExit('This one-off approval has expired')
 
           def duplicate(row, posted, live):
@@ -172,8 +170,8 @@ jobs:
               root=Path.cwd()
               run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
               group=os.environ['REVIEWED_GROUP']
-              assert attempt=='1' and [p['id'] for p in POSTS]==[9, 607]
-              assert group=='pair51'
+              assert attempt=='1' and [p['id'] for p in POSTS]==[235, 604]
+              assert group=='pair52'
               assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
               if guard.read_json(guard.MARKER)['status']!='complete':
                   raise RuntimeError('Pending run')
