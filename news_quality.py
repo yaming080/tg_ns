@@ -711,8 +711,9 @@ def quantity_followup_reason(story):
                       '', lead, flags=re.I)
     security = r'hack|exploit|stolen|theft|drain|breach|해킹|탈취|유출|도난|피해'
     # A policy's description of hardship ("피해가 지속") is not a breach.
-    if events.updates.scope(title) == events.updates.CREDIT and not re.search(
-            r'해킹|탈취|유출|도난|사기|사이버|침해|피해액|피해금|피해자', lead):
+    service = events.updates.coverage.economy.service
+    if events.updates.scope(title) in (events.updates.CREDIT, service.TARIFF, service.RESPONSE) and not re.search(
+            r'해킹|탈취|유출|도난|사기|사이버|침해|피해액|피해금|피해자|hack|exploit|stolen|theft|drain|breach', lead, re.I):
         return ''
     ongoing = r'continu(?:e|es|ed|ing)|ongoing|additional|another|more.{0,20}(?:stolen|drained)|누적|추가|계속|지속'
     action = r'arrest|indict|charg(?:e|ed|es)|recover|seiz|patch|fix(?:es|ed)?|resume|체포|기소|회수|압수|패치|수정|재개'

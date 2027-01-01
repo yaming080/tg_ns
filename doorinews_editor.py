@@ -1548,6 +1548,10 @@ def story_hash(title: str) -> str:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
 
 
+def bank_context(text):
+    return re.sub(r'(?:지난해|작년|전년|지난 분기)[^.\n\d]{0,50}(?:주식시장|증시)\s*변동성\s*(?:확대|증가)', '과거 금융 환경', text)
+
+
 def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if excluded_story(story):
         return True, '금지 매체 출처·인용'
@@ -1685,6 +1689,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         # The quote can cite a moving average in passing. A trend headline,
         # other excluded metrics and chart-driven briefs stay subject to review.
         chart_text = title + '\n' + re.sub(r'이동평균선|\bmoving average\b', '', chart_text, flags=re.I)
+    if event_kind == events.updates.coverage.economy.service.BANK:
+        # A bank's policy statement can mention past volatility as background.
+        chart_text = title + '\n' + bank_context(chart_text)
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
@@ -1724,6 +1731,9 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if institution.scope(title) == institution.BOND:
         # A government debt plan may give background on foreign bond flows.
         metric_text = re.sub(r'(?:국고채|국채)[^.\n]{0,70}순유입', '국고채 외국인 투자', raw)
+    if event_kind == events.updates.coverage.economy.service.CUSTODY:
+        metric_text = title + '\n' + re.sub(r'(보안|보호|보관)([^.\n\d]{0,22})보유량(?=\s*(?:가치|에 따라|과 관계없이))',
+                                               r'\1\2보유 자산', metric_text)
     if _matches(metric_text, LOW_VALUE_MARKET_METRIC_PATTERNS):
         return True, "거래소 수급·거래량·보유량 단순 지표"
     # Exempt only forecast wording in qualified institutional report headlines.
@@ -1758,6 +1768,8 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # A corporate IPO report can cite competitors' share performance in its
     # background. Price-led headlines remain excluded; source review still runs.
     equity_text = title if crypto_ipo_scope_reason(story) or overnight_kind == overnight.STAKE else price_text
+    if event_kind == events.updates.coverage.economy.service.BANK:
+        equity_text = title + '\n' + bank_context(equity_text)
     if event_kind == material.MALWARE:
         equity_text = re.sub(r'\bshare of (?:worldwide |global )?(?:PC |phone |device )?shipments\b',
                              'shipment percentage', equity_text, flags=re.I)
@@ -3743,7 +3755,8 @@ def build_message(story: dict) -> str:
     if kind == events.finance.POLICY:
         # Only the central bank's own inflation assessment, never a rate forecast.
         checked_summary = re.sub(r'(물가[^.!?\n]{0,55}?)(?:전망|내다[봤봐]|것으로\s*보)', r'\1판단', checked_summary)
-    if kind in (events.updates.coverage.markets.POSITION, events.updates.coverage.economy.FAIRNESS):
+    if kind in (events.updates.coverage.markets.POSITION, events.updates.coverage.economy.FAIRNESS,
+                events.updates.coverage.economy.service.ORDER):
         checked_summary = events.updates.coverage.markets.without_market_name(summary)
     if (_summary_has_uncertain_claim(checked_summary)
         and kind not in (reports.REACTION, events.insights.OUTLOOK)

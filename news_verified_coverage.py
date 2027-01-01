@@ -365,7 +365,7 @@ def _month(text):
 
 def evidence_reason(kind, title, body, period_conflict):
     if kind in economy.NOTES:
-        return economy.evidence_reason(kind, title, _parts(title, body))
+        return economy.evidence_reason(kind, title, _parts(title, body), body)
     if kind in evidence.RULES:
         if not evidence.proof(kind, title, _parts(title, body)):
             return kind + ' 원문에서 동일 주체의 조치·발표 근거 미확인'

@@ -1,4 +1,5 @@
 """Coin-independent public decisions. A headline only opens source review."""
+import news_service_updates as service
 from datetime import datetime, timezone
 from functools import lru_cache
 import re
@@ -18,6 +19,7 @@ AGENDA = '정부가 발표한 민생금융 대책'
 FAIRNESS = '예측시장 거래 공정성 관련 공식 입장'
 
 NOTES = {
+    **service.NOTES,
     DECISION: '공식 발언자를 밝히고 추가 작전 미결정을 승인·철회로 바꾸지 않는다. 유가와 증시 반응은 생략한다.',
     RETURN: '주체, 현지 국가와 대상, 귀국 지원 추진·철수 명령·실제 귀국을 구분한다. 공습이 핵심이 아니다.',
     RELEASE: '누가 어느 나라에서 풀려났는지, 가택연금 등 석방 조건을 명시한다. 배경인 공습을 새 공격으로 쓰지 않는다.',
@@ -29,6 +31,7 @@ NOTES = {
     FAIRNESS: '보도 주체가 제기한 의혹과 거래소의 반론을 함께 쓴다. 불공정 행위를 확정하거나 베팅을 홍보하지 않는다.',
 }
 TOPICS = {
+    **service.TOPICS,
     DECISION: ('미국', '이란', '트럼프', '공습', '호르무즈해협', '백악관', '이스라엘', '군사작전'),
     RETURN: ('쿠바', '미국인', '국무부', '외교부', '대사관', '트럼프', '귀국', '철수', '교민'),
     RELEASE: ('쿠바', '반체제인사', '가택연금', '조건부석방', '석방', '인질', '포로'),
@@ -97,6 +100,9 @@ def _banks(text):
 
 @lru_cache(maxsize=2048)
 def scope(title):
+    specific = service.scope(title)
+    if specific:
+        return specific
     if (not title or outside_coin_reason(title) or re.search(
             r'사이버\s*공격|해커|단순\s*시황|루머|낚시|사설|가짜뉴스|협찬|보도자료\s*광고|광고|홍보|sponsored|rumou?r', title, re.I)):
         return ''
@@ -170,7 +176,9 @@ def _supported(kind, title, text):
     return False
 
 
-def evidence_reason(kind, title, parts):
+def evidence_reason(kind, title, parts, body=""):
+    if kind in service.NOTES:
+        return service.evidence_reason(kind, title, parts, body)
     for sentence, context in parts:
         if _supported(kind, title, sentence):
             return ''
@@ -186,6 +194,8 @@ def evidence_reason(kind, title, parts):
 
 
 def caption_reason(kind, title, body, text):
+    if kind in service.NOTES:
+        return service.caption_reason(kind, title, body, text)
     if not _supported(kind, title, text):
         return kind + ' 요약에 주체·조치 또는 조건 누락'
     if kind in (RETURN, CREDIT, AGENDA) and _has(title + ' ' + body[:1200], TASK):
@@ -216,6 +226,9 @@ def caption_reason(kind, title, body, text):
 
 
 def announcement(title, summary):
+    update = service.announcement(title, summary)
+    if update:
+        return update
     # Specific, stable matches only. Ambiguous cases go to semantic review.
     text = (title+' '+summary).replace('#','')
     if _has(text, r'정정|추가\s*발표|번복|철회|확정|(?<!사용)승인|최종\s*결정|취소|완료|재개하기로'):
