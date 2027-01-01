@@ -150,6 +150,8 @@ def scope(title):
     # Only the narrow, dated customer-notice rule can match a question
     # suffix. Other categories retain the original speculative-title check.
     specific = coverage.scope(title)
+    if specific in coverage.economy.NOTES:
+        return specific  # Dedicated market-noise and attribution checks.
     if specific in (coverage.notices.FUEL, coverage.notices.INCIDENT):
         # A regulated price ceiling or a company's notice of potential data
         # exposure must keep its qualification. Other noise is still checked.

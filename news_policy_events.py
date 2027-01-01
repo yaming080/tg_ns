@@ -308,6 +308,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in updates.coverage.economy.NOTES:
+        return updates.coverage.economy.ENABLED_AT
     if kind in evidence.RULES:
         return evidence.ENABLED_AT
     if kind in updates.coverage.notices.NOTES:
@@ -354,6 +356,9 @@ def enabled_at(kind):
 def guidance(title):
     kind = scope(title)
     note = f'\n{kind} 보도 지침. {NOTES[kind]}\n' if kind else ''
+    if kind in updates.coverage.economy.NOTES:
+        note += ("코인 언급 없이 독립 심사하는 국제 분쟁·은행·경제정책 보도다. 구체적인 조치나 당사자 발표가 원문에 있으면 허용 범주다. "
+                 "단순 시세·해설, 추측, 홍보, 비지정 자산, 중복은 제외하고 주체와 조건을 확인한다.\n")
     if digital.scope(title):
         if kind != digital.POLICY:
             note += '\n' + digital.NOTES[digital.POLICY] + '\n'
@@ -370,6 +375,11 @@ def _announcement(title, summary='', year=None):
     update = updates.announcement(title, summary, year)
     if update:
         return update
+    # An earlier airstrike can be context for a release or evacuation.
+    # Without a precise key, compare its actual event rather than the strike.
+    economy = updates.coverage.economy
+    if economy.scope(title) in (economy.RETURN, economy.RELEASE, economy.DECISION):
+        return None
     international = world.announcement(title, summary)
     if international:
         return international

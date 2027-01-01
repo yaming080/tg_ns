@@ -3208,6 +3208,11 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
     if re.search(r'실업\s*(?:수당|보험|급여)|jobless claims|unemployment (?:insurance|claims)', title, re.I):
         extra += (EntitySpec('topic', '실업수당', ('실업수당', '실업 수당'), priority=16),
                   EntitySpec('org', '노동부', ('노동부', 'Department of Labor'), priority=16))
+    if event_kind in events.updates.coverage.economy.NOTES:
+        extra += tuple(EntitySpec('org', label, (label, en), '#' + en.replace(' ', ''), 14)
+                       for label, en in notices.BANK_NAMES + (
+                           ('주택도시보증공사', 'HUG'), ('월스트리트저널', 'WSJ'),
+                           ('칼시', 'Kalshi'), ('농협중앙회', 'NongHyup')))
     if event_kind in events.evidence.RULES:
         # Only tag names that occur in the reviewed body. New and unfamiliar
         # institutions also come through the validated entity extraction.
@@ -3238,6 +3243,8 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
             continue
         if spec.label == "SBI" and "SBI홀딩스" in summary and institution.scope(title):
             continue  # Avoid re-tagging the shorter name inside #SBI홀딩스.
+        if event_kind == events.updates.coverage.economy.INCLUSION and spec.label + '지주' in summary:
+            continue
         if event_kind == material.LENDING and spec.label == '국민은행' and 'KB국민은행' in summary:
             continue
         if spec.label == "암호화폐" and not legal and not tax_context and kind != overnight.MOBILE and event_kind not in VERIFIED_TOPICS:
@@ -3736,7 +3743,7 @@ def build_message(story: dict) -> str:
     if kind == events.finance.POLICY:
         # Only the central bank's own inflation assessment, never a rate forecast.
         checked_summary = re.sub(r'(물가[^.!?\n]{0,55}?)(?:전망|내다[봤봐]|것으로\s*보)', r'\1판단', checked_summary)
-    if kind == events.updates.coverage.markets.POSITION:
+    if kind in (events.updates.coverage.markets.POSITION, events.updates.coverage.economy.FAIRNESS):
         checked_summary = events.updates.coverage.markets.without_market_name(summary)
     if (_summary_has_uncertain_claim(checked_summary)
         and kind not in (reports.REACTION, events.insights.OUTLOOK)
@@ -3761,7 +3768,7 @@ def build_message(story: dict) -> str:
     # Preserve the selected names in the last pass as well. Otherwise a
     # compound place name ending in a particle (e.g. 멕시코만) can be split.
     summary = fix_hashtag_particles(summary, (spec.label for spec in selected))
-    if (kind in notices.NOTES or kind in events.evidence.RULES) and len(selected) < 2:
+    if (kind in notices.NOTES or kind in events.evidence.RULES or kind in events.updates.coverage.economy.NOTES) and len(selected) < 2:
         story['_preparation_reason'] = '기관·조치 본문 태그 부족'
         return ""
     if kind in VERIFIED_TOPICS and not selected:
