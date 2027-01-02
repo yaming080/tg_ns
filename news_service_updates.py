@@ -5,6 +5,7 @@ from functools import lru_cache
 
 from news_asset_scope import outside_coin_reason
 import news_public_milestones as milestones
+import news_followup_events as followups
 
 ENABLED_AT = datetime(2027, 1, 1, 12, 58, tzinfo=timezone.utc)
 
@@ -51,6 +52,7 @@ FINANCE_NOTES = {
 }
 
 NOTES = {
+    **followups.NOTES,
     **milestones.NOTES,
     **FINANCE_NOTES,
     CERT: '신규 신청과 기존 접수분을 구분하고 심사 기관을 명시한다.',
@@ -76,6 +78,7 @@ NOTES = {
     INSURANCE: '소득·시간 등 고용보험 가입 기준과 시행일을 명시한다.',
 }
 TOPICS = {
+    **followups.TOPICS,
     **milestones.TOPICS,
     LENDING_CASE: ('경찰','검찰','금융당국','빗썸','거래소','가상자산','대부업','대출','수사'),
     LOAN_ACCESS: ('주택담보대출','주담대','가계대출','전세대출','신용대출','비회원','대출','새마을금고','신협','은행'),
@@ -263,6 +266,13 @@ def _matches(text, *pats):
 def scope(title):
     if not title or DENIED.search(title) or outside_coin_reason(title):
         return ''
+    specific = followups.scope(title)
+    if specific:
+        lead = title
+        if specific == followups.TANKER:
+            lead = re.sub(r'[.…⋯]+.{0,8}유가.{0,10}급등$', '', title)
+        if not NOISE.search(lead):
+            return specific
     if NOISE.search(title.replace('?', '').replace('？', '')):
         return ''
     milestone = milestones.scope(title)
@@ -299,6 +309,8 @@ def _supports(kind, title, text):
 
 
 def evidence_reason(kind, title, parts, body):
+    if kind in followups.NOTES:
+        return followups.evidence_reason(kind, title, parts, body)
     if kind in milestones.NOTES:
         return milestones.evidence_reason(kind, title, parts, body)
     if outside_coin_reason(body):
@@ -314,7 +326,11 @@ def evidence_reason(kind, title, parts, body):
 
 
 def caption_reason(kind, title, body, text):
-    if kind in milestones.NOTES:
+    if kind in followups.NOTES:
+        reason = followups.caption_reason(kind, title, body, text)
+        if reason:
+            return reason
+    elif kind in milestones.NOTES:
         reason = milestones.caption_reason(kind, title, body, text)
         if reason:
             return reason

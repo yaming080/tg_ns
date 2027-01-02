@@ -16,6 +16,7 @@ import news_korea_economy as korea
 import news_dec26_scope as institution
 import news_policy_events as events
 import news_public_milestones as milestones
+import news_followup_events as followups
 import news_reported_actions as actions
 import news_material_events as material
 import news_public_actions as notices
@@ -1706,6 +1707,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         chart_text = re.sub(r'(채굴\s*난이도[^.\n]{0,40})하락세', r'\1하락', chart_text)
     if event_kind == milestones.JOBS:
         chart_text = re.sub(r'(?:잠재)?성장률\s*반등', '성장률 회복', chart_text)
+    chart_text = followups.market_context(event_kind, chart_text)
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
@@ -1767,13 +1769,19 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
                              'addresses contain', market_text, flags=re.I)
         market_text = re.sub(r'\bmarket cap(?:italization)? (?:rises?|rose|grows?|grew)\b',
                              'reported sector size', market_text, flags=re.I)
-    if event_kind == material.MALWARE and urlsplit(story.get('url') or '').hostname in (
+    if event_kind in (material.MALWARE, followups.RESTORE) and urlsplit(story.get('url') or '').hostname in (
             'cryptopolitan.com', 'www.cryptopolitan.com'):
         market_text = re.sub(r'polish content and price prediction news at Cryptopolitan\b',
                              'publisher biography', market_text, flags=re.I)
     if event_kind == events.updates.coverage.oversight.REPORT:
         market_text = re.sub(r'\bdistinct from investment promotion\b',
                              'separate from marketing', market_text, flags=re.I)
+    if event_kind == followups.INCIDENTS:
+        # The report counts offences and describes what the stolen device contained.
+        market_text = re.sub(r'\bshare of (?:the )?(?:world|global|annual) total\b',
+                             'proportion of reported cases', market_text, flags=re.I)
+        market_text = re.sub(r'\bhardware wallet holding\b', 'hardware wallet containing',
+                             market_text, flags=re.I)
     if _matches(market_text, hard_patterns):
         return True, "가격/전망/홍보/모음기사"
     # A closure notice can include historical fund flows in a later paragraph.
@@ -1869,7 +1877,8 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     # Background incident figures alone never make an article eligible.
     if aggregate_security_report and primary_policy_event(story) not in (
         events.security.ASSESSMENT, events.security.TIMELINE, events.security.TRIAL,
-        events.updates.SHARING, events.updates.DEFENCE
+        events.updates.SHARING, events.updates.DEFENCE, followups.DEV, followups.INCIDENTS,
+        followups.RESTORE, followups.WALLET
     ) and not (
         primary_policy_event(story) == events.digital.POLICY
         and events.digital.MEASURES['listing'].search(title)
@@ -3253,6 +3262,9 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
                        for label, en in notices.BANK_NAMES + (
                            ('주택도시보증공사', 'HUG'), ('월스트리트저널', 'WSJ'),
                            ('칼시', 'Kalshi'), ('농협중앙회', 'NongHyup')))
+    if event_kind in followups.NOTES:
+        extra += tuple(EntitySpec('org', label, (label,), priority=14)
+                       for label in followups.LABELS if label in summary)
     if event_kind in milestones.NOTES:
         # Only use surfaces actually present in the reviewed Korean copy.
         extra += tuple(EntitySpec('org', label, (label,), priority=14)
@@ -3734,7 +3746,7 @@ def _excluded_market_content(story, text):
     if kind in events.updates.coverage.markets.NOTES:
         # A proper exchange name is not evidence of options trading.
         text = re.sub(r'시카고\s*옵션\s*거래소|Chicago Board Options Exchange', 'CBOE', text, flags=re.I)
-    if kind in (events.world.RATE, events.updates.REQUEST) or (kind == events.insights.OUTLOOK
+    if kind in (events.world.RATE, events.updates.REQUEST, followups.RATES) or (kind == events.insights.OUTLOOK
                                      and events.insights.accompanying_rates(story.get('title') or '', text)):
         patterns = tuple(p for p in patterns if p not in RATE_COMMENTARY_PATTERNS)
     return _matches(text, patterns)
@@ -3783,6 +3795,10 @@ def build_message(story: dict) -> str:
         return ""
     # Only the name of the newly released product is exempt, never a price prediction.
     checked_summary = actions.uncertainty_check_text(kind, summary)
+    if kind == followups.RATES:
+        # The previous gate checks a named speaker, policy topic and attribution.
+        checked_summary = re.sub(r'((?:긴축|금리|통화정책)[^.!?\n]{0,23})(?:전망|예상|내다봤|가능성)', r'\1발언', checked_summary)
+        checked_summary = re.sub(r'금리\s*(?:를)?\s*내릴', '금리 인하', checked_summary)
     if kind == notices.INCIDENT:
         # Retain the qualification in the published notice. Other forecasts
         # are still rejected. The claim checker requires the source qualifier.

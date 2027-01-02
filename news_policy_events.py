@@ -308,6 +308,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in updates.coverage.economy.service.followups.NOTES:
+        return updates.coverage.economy.service.followups.ENABLED_AT
     if kind in updates.coverage.economy.service.milestones.NOTES:
         return updates.coverage.economy.service.milestones.ENABLED_AT
     if kind in updates.coverage.economy.service.FINANCE_NOTES:
@@ -381,6 +383,10 @@ def _announcement(title, summary='', year=None):
     """Only unambiguous re-reports. A different stage goes to full event review."""
     title = title.replace('#', '')
     text = title + ' ' + summary.replace('#', '')
+    service = updates.coverage.economy.service
+    followup = service.followups.announcement(title, summary)
+    if followup:
+        return followup
     update = updates.announcement(title, summary, year)
     if update:
         return update
@@ -391,7 +397,11 @@ def _announcement(title, summary='', year=None):
                               economy.service.milestones.BRIEFING):
         return None
     international = world.announcement(title, summary)
-    if international:
+    # A prior attack may be background to an independent oil report or agency action.
+    # Keep all other duplicate checks, including economic and security releases.
+    if international and service.scope(title) not in (
+            service.followups.IMPORT, service.followups.FUEL, service.followups.TANKER,
+            service.followups.OFFICIAL):
         return international
     financial = finance.announcement(title, summary)
     if financial:
