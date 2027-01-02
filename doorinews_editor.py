@@ -15,6 +15,7 @@ import news_dec25_scope as overnight
 import news_korea_economy as korea
 import news_dec26_scope as institution
 import news_policy_events as events
+import news_public_milestones as milestones
 import news_reported_actions as actions
 import news_material_events as material
 import news_public_actions as notices
@@ -1624,7 +1625,8 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, "해설·질문형 기사"
     event_kind = primary_policy_event(story)
     if (_matches(title, LOW_VALUE_PERIODIC_METRIC_PATTERNS)
-            and event_kind not in (events.updates.coverage.RECORD, events.updates.coverage.ASSETS, notices.FX)):
+            and event_kind not in (events.updates.coverage.RECORD, events.updates.coverage.ASSETS, notices.FX,
+                                   milestones.ETF, milestones.RESERVES, milestones.SUPPLY)):
         return True, "분기·생태계·온체인 단순 지표·수급"
     promo_text = raw
     if event_kind in (notices.MIGRATION, notices.PROTECTION) and not _matches(title, LOW_VALUE_PROMOTIONAL_PATTERNS):
@@ -1696,6 +1698,14 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         # A regulator's investigation can cite prior collateral liquidations.
         # Keep the unmodified headline and check the final summary independently.
         chart_text = title + '\n' + re.sub(r'강제\s*청산|\bforced liquidations?\b', '', chart_text, flags=re.I)
+    # These phrases describe annual protocol statistics and a public budget.
+    # Keep unrelated trading, forecast and price language subject to review.
+    if event_kind == milestones.DEVELOPMENT:
+        chart_text = re.sub(r'\bproposed changes\b(?=.{0,75}\bpull requests?\b)', 'code edits', chart_text, flags=re.I)
+    if event_kind == milestones.MINING:
+        chart_text = re.sub(r'(채굴\s*난이도[^.\n]{0,40})하락세', r'\1하락', chart_text)
+    if event_kind == milestones.JOBS:
+        chart_text = re.sub(r'(?:잠재)?성장률\s*반등', '성장률 회복', chart_text)
     if _excluded_market_content(story, chart_text):
         return True, "옵션·심리지수·추세·위믹스"
     metric_text = raw
@@ -1738,6 +1748,11 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
     if event_kind == events.updates.coverage.economy.service.CUSTODY:
         metric_text = title + '\n' + re.sub(r'(보안|보호|보관)([^.\n\d]{0,22})보유량(?=\s*(?:가치|에 따라|과 관계없이))',
                                                r'\1\2보유 자산', metric_text)
+    if event_kind == milestones.ETF:
+        # The English expansion of ETF is not an exchange balance report.
+        metric_text = re.sub(r'\bexchange[- ]traded funds?\b', 'ETF', metric_text, flags=re.I)
+    if event_kind in (milestones.RESERVES, milestones.SUPPLY):
+        metric_text = re.sub(r'보유량|holdings?', '보유 자산', metric_text, flags=re.I)
     if _matches(metric_text, LOW_VALUE_MARKET_METRIC_PATTERNS):
         return True, "거래소 수급·거래량·보유량 단순 지표"
     # Exempt only forecast wording in qualified institutional report headlines.
@@ -1763,7 +1778,7 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         return True, "가격/전망/홍보/모음기사"
     # A closure notice can include historical fund flows in a later paragraph.
     flow_text = title if events.scope(title) == events.CLOSURE else raw
-    if _matches(flow_text, LOW_VALUE_FLOW_PATTERNS):
+    if event_kind != milestones.ETF and _matches(flow_text, LOW_VALUE_FLOW_PATTERNS):
         return True, "ETF·시장 단순 수급/주간 마감"
     if _matches(raw, HARDWARE_WALLET_SECURITY_PATTERNS):
         return True, "하드웨어 지갑 취약점·자금이동 경고"
@@ -1792,6 +1807,11 @@ def _is_hard_blocked(story: dict) -> tuple[bool, str]:
         equity_text = title + '\n' + re.sub(
             r'\b(?:similar to|like|akin to) short selling in the stock market\b',
             'analogous to short selling', equity_text, flags=re.I)
+    if event_kind == milestones.ETF:
+        # An annual ETF report may include unrelated stock headlines in
+        # related links. The annual period, spot product and net flow still
+        # need independent source and caption evidence.
+        equity_text = title
     if _matches(equity_text, EQUITY_MARKET_PATTERNS):
         return True, "주식 주가·장중 변동성"
 
@@ -3233,6 +3253,10 @@ def _candidate_specs(summary: str, story: dict) -> list[EntitySpec]:
                        for label, en in notices.BANK_NAMES + (
                            ('주택도시보증공사', 'HUG'), ('월스트리트저널', 'WSJ'),
                            ('칼시', 'Kalshi'), ('농협중앙회', 'NongHyup')))
+    if event_kind in milestones.NOTES:
+        # Only use surfaces actually present in the reviewed Korean copy.
+        extra += tuple(EntitySpec('org', label, (label,), priority=14)
+                       for label in milestones.LABELS if label in summary)
     if event_kind in events.updates.coverage.economy.service.FINANCE_NOTES:
         labels = events.updates.coverage.economy.service.finance_labels(event_kind, title, summary)
         extra += tuple(EntitySpec('org', label, (label,), priority=14) for label in labels)

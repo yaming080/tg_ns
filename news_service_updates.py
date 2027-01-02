@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 
 from news_asset_scope import outside_coin_reason
+import news_public_milestones as milestones
 
 ENABLED_AT = datetime(2027, 1, 1, 12, 58, tzinfo=timezone.utc)
 
@@ -50,6 +51,7 @@ FINANCE_NOTES = {
 }
 
 NOTES = {
+    **milestones.NOTES,
     **FINANCE_NOTES,
     CERT: '신규 신청과 기존 접수분을 구분하고 심사 기관을 명시한다.',
     NETWORK: '서명·결제 등 실제 바뀐 검증 규칙을 쓴다. 투표와 실제 적용을 구분한다.',
@@ -74,6 +76,7 @@ NOTES = {
     INSURANCE: '소득·시간 등 고용보험 가입 기준과 시행일을 명시한다.',
 }
 TOPICS = {
+    **milestones.TOPICS,
     LENDING_CASE: ('경찰','검찰','금융당국','빗썸','거래소','가상자산','대부업','대출','수사'),
     LOAN_ACCESS: ('주택담보대출','주담대','가계대출','전세대출','신용대출','비회원','대출','새마을금고','신협','은행'),
     DIPLOMACY: ('외무장관','외교장관','외무부','외교부','이란','미국','사우디아라비아','카타르','휴전','회담'),
@@ -258,7 +261,14 @@ def _matches(text, *pats):
 
 @lru_cache(maxsize=4096)
 def scope(title):
-    if not title or NOISE.search(title) or DENIED.search(title) or outside_coin_reason(title):
+    if not title or DENIED.search(title) or outside_coin_reason(title):
+        return ''
+    if NOISE.search(title.replace('?', '').replace('？', '')):
+        return ''
+    milestone = milestones.scope(title)
+    if milestone:
+        return milestone
+    if '?' in title or '？' in title:
         return ''
     # A signed tariff can draw a conditional reply in the same headline.
     if _matches(title, *HEAD[TARIFF]) and re.search(r'관세.{0,24}(?:%|인상|인하)|tariffs?.{0,16}%|포고령', title, re.I):
@@ -289,6 +299,8 @@ def _supports(kind, title, text):
 
 
 def evidence_reason(kind, title, parts, body):
+    if kind in milestones.NOTES:
+        return milestones.evidence_reason(kind, title, parts, body)
     if outside_coin_reason(body):
         return '원문에 비지정 자산'
     if kind == FILING and not _matches(body, *HEAD[FILING]):
@@ -302,7 +314,11 @@ def evidence_reason(kind, title, parts, body):
 
 
 def caption_reason(kind, title, body, text):
-    if not _supports(kind, title, text) or outside_coin_reason(text):
+    if kind in milestones.NOTES:
+        reason = milestones.caption_reason(kind, title, body, text)
+        if reason:
+            return reason
+    elif not _supports(kind, title, text) or outside_coin_reason(text):
         return kind + ' 요약에 주체 또는 구체적인 조치 누락'
     if not set(re.findall(r'\d+(?:\.\d+)?(?=\s*%)', text)) <= set(re.findall(r'\d+(?:\.\d+)?(?=\s*%)', body)):
         return '요율·비율 원문 불일치'
@@ -346,6 +362,9 @@ def announcement(title, summary):
     text = (title + ' ' + summary).replace('#', '')
     if re.search(r'철회|번복|정정|재개|취소|유예|연기|가결|확정|승인|정지 해제|revers|delay|extend|approv|resum|cancel|lifted', title, re.I):
         return None
+    annual = milestones.announcement(title, summary)
+    if annual:
+        return annual
     # Stage changes still go through the regular event comparison.
     if _matches(text, LICENSE, INQUIRY, AUTHORITY, *CRYPTO_LOAN) and not re.search(
             r'입건|기소|송치|판결|처분|압수수색|종결|indict|raid|prosecut|charged|verdict', text, re.I):

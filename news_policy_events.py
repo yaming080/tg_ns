@@ -308,6 +308,8 @@ NOTES = {
 
 
 def enabled_at(kind):
+    if kind in updates.coverage.economy.service.milestones.NOTES:
+        return updates.coverage.economy.service.milestones.ENABLED_AT
     if kind in updates.coverage.economy.service.FINANCE_NOTES:
         return updates.coverage.economy.service.FINANCE_START
     if kind in updates.coverage.economy.service.NOTES:
@@ -385,7 +387,8 @@ def _announcement(title, summary='', year=None):
     # An earlier airstrike can be context for a release or evacuation.
     # Without a precise key, compare its actual event rather than the strike.
     economy = updates.coverage.economy
-    if economy.scope(title) in (economy.RETURN, economy.RELEASE, economy.DECISION, economy.service.STATEMENT):
+    if economy.scope(title) in (economy.RETURN, economy.RELEASE, economy.DECISION, economy.service.STATEMENT,
+                              economy.service.milestones.BRIEFING):
         return None
     international = world.announcement(title, summary)
     if international:

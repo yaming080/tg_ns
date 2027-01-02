@@ -41,6 +41,11 @@ _ART = re.compile(r'logo|ticker|(?<![a-z])(?:tokens?|coins?)(?![a-z])|심벌|심
 # Obscure filenames carry no coin name. Block known Solana, Litecoin and Lido logo
 # covers at download and after local conversion. Other bytes require review.
 _BLOCKED_COVERS = frozenset({
+    # Reused mixed-coin photographs (including LTC and ZEC).
+    '541cde043695e48246ec2d41f95652b431a698448dab49f1faba027d296bd392',
+    '95c602661c007393045c57e14ebdce4866e91abff48c7c32a963925bdbf547d3',
+    'dbebb37c92c627bab179b9faa8d8fa592af4ce9543532a72117e9a230d9f1863',
+    'bbde581ac79536d16dd50518894888d2a11d4d3ded5ded4c920916e642b07a54',
     # Aave/Lido mascot pair reused for ETH-only reporting (raw and Telegram-ready).
     '1a898416d6162d5d6e802803571d07e1638f450813ded2cbeb99ffb22e25763e',
     '761e1ba8293a8094a10fb4432d6e3cc4808602dd74d4c14f9bb38e43bb98d7bb',
@@ -361,6 +366,42 @@ def labor_source_photo(story, caption):
                and re.search(r'\d', text) for text in (body, copy))
 
 
+# Single-topic fallback illustrations. The source bytes are pinned and still
+# require the normal content review. Never use them for a different region.
+_PUBLIC_ART = {
+    'forfeiture': (
+        'https://blockchainreporter.net/wp-content/uploads/2025/03/lawsuit-court-fed-justice1-5.webp',
+        '61c246c611cd845c13eb5bf6b48bc22cf6e90b832e60e80653b167365921c6d8'),
+    'carf': (
+        'https://s3-images.ctmedia.io/media/article-covers/article-covers-240076-crypto-tax-data-carf-oecd-begins.jpg',
+        'f607d09cd6f00df550a02eaf894a93ba0483e4a7079713d3256cb3ba475a3016'),
+    'yuan': (
+        'https://img1.newsis.com/2026/08/18/NISI20260818_0021402487_web.jpg',
+        '447df75eede12e4523faa54f57031109851c67a1998115c274411e7c4282d928'),
+    'ai': (
+        'https://img.etoday.co.kr/pto_db/2026/12/20261229132922_2440509_1200_800.jpg',
+        '72edeb131e91651783224a0e88c488bcfc0b5839e60fb5841401213968623d95'),
+}
+
+
+def public_art(story, caption):
+    import news_public_milestones as milestones
+    title = story.get('title') or ''
+    kind = milestones.scope(title)
+    text = caption.split('🌐')[0].replace('#', '')
+    if kind == milestones.REPORT and re.search(r'CARF|암호자산 보고', text, re.I):
+        return _PUBLIC_ART['carf']
+    if kind == milestones.BASKET and '위안' in text and '달러' in text:
+        return _PUBLIC_ART['yuan']
+    if kind == milestones.SAFETY and re.search('AI|인공지능', text):
+        return _PUBLIC_ART['ai']
+    if (re.search(r'법무부|DOJ|Justice Department', title, re.I)
+            and re.search(r'몰수|forfeit', title, re.I)
+            and '몰수' in text and '미국' in text):
+        return _PUBLIC_ART['forfeiture']
+    return None
+
+
 def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_image):
     attempts=[]
     if story.get('_source_kind') == 'doori_x' and story.get('_x_quote_media'):
@@ -374,6 +415,9 @@ def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_imag
                                  'reason':'인용 미디어 확인 실패: '+type(exc).__name__})
     descriptions = {}
     candidates = list(image_candidates(story, fetch, descriptions=descriptions))
+    backup = public_art(story, caption)
+    if backup and backup[0] not in candidates:
+        candidates.append(backup[0])
     # Prefer a verified photograph of the issuer over incidental retail
     # signage. Source photographs remain subject to the normal vetoes.
     labor = labor_source_photo(story, caption)
@@ -392,6 +436,9 @@ def select_image(story,caption,client,model,fetch=fetch_bytes,review=review_imag
         try:
             data=fetch(url)
             digest = hashlib.sha256(data).hexdigest()
+            if backup and url == backup[0] and digest != backup[1]:
+                attempts.append({'url':url, 'accepted':False, 'reason':'관련 자료사진 원본 변경'})
+                continue
             if digest in _RECRUITMENT_ADS:
                 attempts.append({'url':url, 'accepted':False, 'reason':'확인된 매장 채용 광고 사진'})
                 continue
