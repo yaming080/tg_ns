@@ -1,0 +1,259 @@
+name: Doorinews January 2 reviewed first17
+on:
+  push:
+    branches: [reviewed-0102-first17]
+concurrency:
+  group: approved-jan02-first17
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  item1:
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-first17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: '1798876794'
+    steps: &review_steps
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare publishing environment
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pip install -r requirements.txt
+      - name: Compare channel and send these reviewed articles once
+        id: send
+        env:
+          REVIEWED_GROUP: jan02-first17
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python -u - <<'PY'
+          import hashlib, os, re, time
+          from pathlib import Path
+          from datetime import datetime, timezone
+          import news_state_guard as guard
+          import news_doori_x as channel
+          from doorinews_editor import story_hash, build_story_signature, FIXED_FOOTER_TAGS
+          from news_event_review import remember_context, url_key
+          from news_images import fetch_bytes, prepare_image_bytes, ReviewedImage, send_reviewed_photo
+          from news_publisher_policy import excluded_story, excluded_publisher
+          from news_quality import valid_caption, freshness_reason
+
+          from news_policy_events import repeated_announcement
+          from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
+          BATCHES = {
+            "item1": [
+              {
+                "id": 649,
+                "body": "#핀볼드 집계, 전 세계 #정부 의 비트코인 #보유량 45만 개 돌파\n\n• 1월 1일 기준 약 45만 939개로 1년 전보다 1만 743개 증가\n\n• #미국 이 약 32만 8천 개로 전체의 72.8%를 차지함",
+                "tags": "#Finbold",
+                "title": "전 세계 정부 비트코인 보유량, 45만개 돌파…지난해 1만743개↑",
+                "url": "https://bloomingbit.io/feed/news/127827",
+                "photo": "https://media.bloomingbit.io/news/5f0f95fd-a26f-47ea-bbf0-d91c5dc03764.webp",
+                "sha": "6126a7db215ce750d9539a8a2399669e8ffd24cbb162662bf406bb97b48645ff",
+                "pub": "2027-01-01T15:02:21+00:00",
+                "topic": [
+                  "정부|국가별|governments?",
+                  "비트코인|BTC|bitcoin",
+                  "45만|450,?939|1만\\s*743|10,?743|핀볼드|finbold"
+                ]
+              },
+              {
+                "id": 645,
+                "body": "#미국 #버지니아주, 주정부 기관을 겨냥한 #사이버공격 에 비상사태 선포\n\n• 주정부 기관 4곳과 외부 서비스 업체의 시스템 8개가 공격 대상이 됨\n\n• 버지니아주는 대응을 위해 #주방위군 일부를 동원하고 피해 복구 비용 지원을 승인함",
+                "tags": "#Virginia",
+                "title": "美 버지니아주, 사이버 공격에 비상사태 선포…미국서 다섯 번째",
+                "url": "https://bloomingbit.io/feed/news/127829",
+                "photo": "https://media.bloomingbit.io/news/2b9969d5-979e-4bd4-b8c4-4cabaa11b0b8.webp",
+                "sha": "6cd55d2be477f66dcfbcdf0e740729936f3f4c4e38b8d94da2c32838c93c7e0b",
+                "pub": "2027-01-01T15:21:07+00:00",
+                "topic": [
+                  "버지니아|Virginia|미국.{0,12}5개\\s*주",
+                  "비상사태|주방위군|emergency|national guard",
+                  "사이버|해킹|cyber"
+                ]
+              }
+            ]
+          }
+          POSTS = BATCHES[os.environ['GITHUB_JOB']]
+          MATCH = {item['id']:item['topic'] for item in POSTS}
+          EARLIEST = int(os.environ['DUE'])
+          FLOOR = 168975
+          assert EARLIEST >= 1798876794 + 1800 * (int(os.environ['GITHUB_JOB'][4:])-1)
+          def check_time():
+              if time.time() >= min(EARLIEST+900, 1798882194):
+                  raise SystemExit('Missed window; no catch-up')
+          def duplicate(row, posted, live):
+              if not live or max(int(key.split('/')[-1]) for key in live)<FLOOR:
+                  raise RuntimeError('Channel history unavailable or stale')
+              if channel.already_linked(row,posted,live) or repeated_announcement(row, posted, live, row['body']):
+                  return True
+              for item in [*posted.values(),*live.values()]:
+                  if channel.url_key(item.get('url',''))==channel.url_key(row['url']):
+                      return True
+                  text=' '.join(str(item.get(k,'') or '') for k in ('title','summary','url')).replace('#','').replace('·',' ')
+                  if story_hash(item.get('title','')) == story_hash(row['title']):
+                      return True
+                  if all(re.search(p,text,re.I) for p in MATCH[row['id']]):
+                      return True
+              return False
+
+          def prepare(row):
+              assert row in POSTS and row['id'] in MATCH
+              assert not excluded_story(row) and not excluded_publisher(row['photo'])
+              from news_publisher_images import placeholder_url, placeholder_bytes
+              from news_images import outside_coin_art, _BLOCKED_COVERS
+              assert not outside_coin_art(row['photo']) and row['sha'] not in _BLOCKED_COVERS
+              assert not placeholder_url(row['photo'])
+              assert not freshness_reason(row)
+              from news_images import publication_scope_reason
+              assert not publication_scope_reason(row,row['body'])
+              body=row['body']
+              assert not re.search(r'#(?:BTC|비트코인)|\w#|[#]\s',body,re.I)
+              tags=re.findall(r'#\w+',body)
+              assert not re.search(r'#\w+(?:에서|에게|으로|에는|부터|까지|과|와|를|을|의|는)(?=[\s,])',body)
+              assert 3 <= len(tags) == len(set(tags)) <= 6
+              assert not re.search(r'\w[·•]#?|[·•]#|#\w+[·•]',body)
+              assert all(re.search(p, body.replace('#',''), re.I) for p in MATCH[row['id']])
+              caption='\n\n'.join((body,'🌐 <a href="https://t.me/Doorinews">공식 글로벌 실시간 도리뉴스</a>',
+                                   '<a href="'+row['url']+'">출처</a>'+row.get('credit',''),' '.join([*row['tags'].split(),*FIXED_FOOTER_TAGS])))
+              assert not excluded_publisher(caption)
+              all_tags=re.findall(r'#\w+',caption)
+              assert len(all_tags)==len(set(t.casefold() for t in all_tags))
+              assert valid_caption(caption) and caption.endswith('#BTC #비트코인 #dooridoori #도리도리 #doorinati #도리나티')
+              for attempt in range(3):
+                  try:
+                      raw=fetch_bytes(row['photo'])
+                      break
+                  except (TimeoutError, ConnectionError):
+                      if attempt==2:
+                          raise
+                      time.sleep(2)
+              assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest()==row['sha'], ('IMAGE_CHECK',row['id'],len(raw),hashlib.sha256(raw).hexdigest()[:16])
+              data,mime,w,h=prepare_image_bytes(raw)
+              return caption, ReviewedImage(row['photo'],data,mime,w,h,'Checked against the approved news story')
+
+          def read_channel():
+              for attempt in range(3):
+                  try:
+                      live=channel.channel_history()
+                      if live and max(int(k.split('/')[-1]) for k in live)>=FLOOR:
+                          return live
+                  except Exception as exc:
+                      print('Channel read unavailable',type(exc).__name__)
+                  time.sleep(3)
+              raise RuntimeError('Cannot confirm channel history')
+
+          def final_channel():
+              live=read_channel()
+              newest=max(int(key.split('/')[-1]) for key in live)
+              page=channel.ChannelPage()
+              page.feed(channel.fetch_bytes(channel.CHANNEL+'?before='+str(newest+21),2*1024*1024).decode('utf8'))
+              if not page.rows or not any(int(item['id'])==newest for item in page.rows):
+                  raise RuntimeError('Public channel views disagree, hold publication')
+              for item in page.rows:
+                  body=''.join(item['text']).split('🌐')[0].strip()
+                  if not body:
+                      continue
+                  current=live.get('channel/'+item['id'])
+                  link=next((u for u in item['urls'] if channel.post_url(u)),None)
+                  link=link or (item['urls'][-1] if item['urls'] else 'https://t.me/Doorinews/'+item['id'])
+                  if not current or body[:600]!=current['summary'] or link!=current['url']:
+                      raise RuntimeError('New or edited channel post, review before proceeding')
+              return live
+
+          def main():
+              check_time()
+              root=Path.cwd()
+              run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
+              group=os.environ['REVIEWED_GROUP']
+              assert attempt=='1' and 1<=len(POSTS)<=2
+              assert group=='jan02-first17'
+              assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
+              if guard.read_json(guard.MARKER)['status']!='complete':
+                  raise RuntimeError('Pending run')
+              state=guard.read_json(guard.STATE)
+              if cooling_down(state):
+                  raise SystemExit('Channel on cooldown')
+              posted=state['posted']
+              live=read_channel()
+              if EARLIEST-time.time()>110:
+                  raise SystemExit('Too early for this pair')
+              items=POSTS
+              queue=[]
+              for row in items:
+                  if duplicate(row,posted,live):
+                      print('SKIP_DUPLICATE',row['id'])
+                      continue
+                  try:
+                      caption,image=prepare(row)
+                  except Exception as exc:
+                      print('SKIP_VALIDATION',row['id'],type(exc).__name__,exc.__traceback__.tb_next.tb_lineno)
+                      continue
+                  queue.append((row,caption,image))
+              if not queue:
+                  print('NO_MORE_ELIGIBLE')
+                  return
+              check_time()
+              guard.begin(root,run,attempt)
+              state=guard.read_json(guard.STATE)
+              posted=state['posted']
+              try:
+                  for row,caption,image in queue:
+                      check_time()
+                      assert not freshness_reason(row)
+                      sig=build_story_signature(row)
+                      keys=delivery_keys(row,sig)
+                      if held(state,keys) or cooling_down(state):
+                          raise SystemExit('Delivery hold or cooldown')
+                      time.sleep(max(0, EARLIEST-time.time()))
+                      check_time()
+                      last=final_channel()
+                      if duplicate(row,posted,last) or channel.channel_changed(row,posted,live,last):
+                          print('SKIP_DUPLICATE_OR_CHANGED',row['id'])
+                          continue
+                      delivery=DeliveryGuard(row,keys,state,posted,last,final_channel,
+                                             lambda:guard.write_json(guard.STATE,state),print)
+                      ok=send_reviewed_photo(os.environ['TELEGRAM_BOT_TOKEN'],'@Doorinews',image,caption,print,delivery)
+                      if not ok:
+                          guard.write_json(guard.STATE,state)
+                          raise RuntimeError('No confirmed send. Reconcile before retrying.')
+                      ts=datetime.now(timezone.utc).isoformat()
+                      print('CONFIRMED',row['id'],ts,flush=True)
+                      last_sent=int(time.time())+1
+                      posted[story_hash(row['title'])]=dict(title=row['title'],url=url_key(row['url']),signature=sig,canonical_key=sig,ts=ts)
+                      remember_context(posted,row,caption)
+                      guard.write_json(guard.STATE,state)
+                      live=last
+                  if 'last_sent' in locals():
+                      with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+                          print('last='+str(last_sent),file=output)
+
+              finally:
+                  guard.finish(root,run,attempt)
+
+          if __name__=='__main__':
+              main()
+          PY
+      - name: Save recovery data on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-send-recovery-${{ github.job }}-${{ github.run_id }}
+          path: |
+            news_state.json
+            news_publication_guard.json
+          retention-days: 3
