@@ -1,0 +1,702 @@
+name: Doorinews January 2 reviewed follow17
+on:
+  push:
+    branches: [reviewed-0102-follow17]
+concurrency:
+  group: approved-jan02-follow17
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  wait1:
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    steps:
+      - id: timer
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=1798878667
+          if due-now>1830 or now>due+880 or due>=1798894867:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item1:
+    needs: wait1
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: '1798878667'
+    steps: &review_steps
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare publishing environment
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pip install -r requirements.txt
+      - name: Compare channel and send these reviewed articles once
+        id: send
+        env:
+          REVIEWED_GROUP: jan02-follow17
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python -u - <<'PY'
+          import hashlib, os, re, time
+          from pathlib import Path
+          from datetime import datetime, timezone
+          import news_state_guard as guard
+          import news_doori_x as channel
+          from doorinews_editor import story_hash, build_story_signature, FIXED_FOOTER_TAGS
+          from news_event_review import remember_context, url_key
+          from news_images import fetch_bytes, prepare_image_bytes, ReviewedImage, send_reviewed_photo
+          from news_publisher_policy import excluded_story, excluded_publisher
+          from news_quality import valid_caption, freshness_reason
+
+          from news_policy_events import repeated_announcement
+          from news_telegram import DeliveryGuard, delivery_keys, held, cooling_down
+          BATCHES = {
+            "item1": [
+              {
+                "id": 707,
+                "body": "#미국 #법무부, 2024년 #XRP 탈취 사건과 관련해 압류한 약 806만 달러 규모의 암호화폐에 대해 민사 #몰수 소송 제기\n\n• 대상은 XRP 약 260만 개, 비트코인 약 66.65개, #USDT 약 51만 3,900개로 법원에 소유권을 미국 정부로 넘겨달라고 요청함",
+                "tags": "#DOJ",
+                "title": "美 법무부, 엑스알피·비트코인 등 108억원 규모 가상자산 몰수 추진…89% 바이낸스서 압류",
+                "url": "https://bloomingbit.io/feed/news/127845",
+                "photo": "https://blockchainreporter.net/wp-content/uploads/2025/03/lawsuit-court-fed-justice1-5.webp",
+                "sha": "61c246c611cd845c13eb5bf6b48bc22cf6e90b832e60e80653b167365921c6d8",
+                "pub": "2027-01-01T20:10:18+00:00",
+                "topic": [
+                  "몰수|forfeit",
+                  "XRP|리플|엑스알피|806만|8[.]?0?6?\\s*(?:m|million)|108억",
+                  "법무부|미국|DOJ|Justice|압류|해킹"
+                ],
+                "credit": " · 사진 Blockchain Reporter"
+              },
+              {
+                "id": 673,
+                "body": "#중국, #위안화 환율지수의 통화바스켓에서 #미국 달러 비중을 낮추면서 #유로화 가 비중 1위로 올라섬\n\n• 중국 외환거래센터는 1월 1일부터 달러 비중을 18.307%에서 15.946%로 낮추고 유로화 비중을 17.862%에서 18.375%로 높임",
+                "tags": "#CFETS",
+                "title": "中, 위안화 통화바스켓서 美 달러 비중 축소…유로화 1위 등극",
+                "url": "https://bloomingbit.io/feed/news/127838",
+                "photo": "https://img1.newsis.com/2026/08/18/NISI20260818_0021402487_web.jpg",
+                "sha": "447df75eede12e4523faa54f57031109851c67a1998115c274411e7c4282d928",
+                "pub": "2027-01-01T17:11:50+00:00",
+                "topic": [
+                  "위안|중국|yuan|CFETS",
+                  "통화바스켓|가중치|비중|basket|weight",
+                  "달러|유로|dollar|euro"
+                ],
+                "credit": " · 사진 뉴시스"
+              }
+            ],
+            "item2": [
+              {
+                "id": 703,
+                "body": "#중국, 국경 간 #도박 자금 이동 규제에 #암호화폐 송금 포함\n\n• 1월 1일부터 #은행 과 결제업체는 도박 관련 의심 거래를 감시하고 관련 징후가 확인되면 서비스를 제한할 수 있음\n\n• 이용자는 제한 조치에 이의를 제기할 수 있음",
+                "tags": "#China",
+                "title": "China’s new gambling rules put crypto transfers under scrutiny, give banks power to suspend services",
+                "url": "https://crypto.news/china-crypto-transfers-cross-border-gambling-rules/",
+                "photo": "https://media.crypto.news/2023/05/China-crypto-bans08.webp",
+                "sha": "d22afbd3d9631c8358198c0e4cacd361e8a2b06f036a2acaeb1a300656c9dfa8",
+                "pub": "2027-01-01T20:40:57+00:00",
+                "topic": [
+                  "중국|China",
+                  "도박|gambling",
+                  "암호화폐|가상자산|가상화폐|crypto"
+                ]
+              },
+              {
+                "id": 637,
+                "body": "#미국 정보당국이 #쿠바 공습 전 의회에 쿠바의 #드론 개발 상황을 보고했지만 미국에 대한 군사적 위협이 임박했다고 판단하지는 않았다고 AP통신이 보도함\n\n• 정보당국은 쿠바가 무인 무기 개발을 서두르고 있으며 미국의 이익을 위협할 수 있는 역량은 갖췄다고 평가함",
+                "tags": "#Cuba",
+                "title": "美 정보당국, 쿠바 공습 전 임박한 위협 판단 안 해…트럼프 군사행동 명분 논란",
+                "url": "https://bloomingbit.io/feed/news/127833",
+                "photo": "https://media.bloomingbit.io/news/14f2b5b4-34dc-445d-937d-ca732e1694e0.webp",
+                "sha": "fad3dfc92a69ab856274755c3f7bbbca202c443bd97ba61f40cef84e68ffab91",
+                "pub": "2027-01-01T15:57:59+00:00",
+                "topic": [
+                  "쿠바|Cuba",
+                  "드론|무인기|drone|정보당국|intelligence",
+                  "임박|위협|의회|imminent|Congress"
+                ]
+              }
+            ],
+            "item3": [
+              {
+                "id": 639,
+                "body": "#갤럭시리서치 집계, 비트코인 #오픈소스 개발 참여자와 코드 변경 기록 모두 17년 만에 최다\n\n• 2026년 한 해 #개발자 1,140명이 96개 프로젝트에서 코드 변경 4만 4,510건을 기록함",
+                "tags": "#GalaxyResearch",
+                "title": "Bitcoin development hits a 17-year high, but who is actually writing the code?",
+                "url": "https://crypto.news/bitcoin-development-record-1140-contributors-2026/",
+                "photo": "https://media.crypto.news/2026/07/Bitcoin2.webp",
+                "sha": "a56f6d50e60b259a4ce75e988c8e66bd4177ccf59baab5174b314c1f003a2278",
+                "pub": "2027-01-01T15:44:55+00:00",
+                "topic": [
+                  "비트코인|bitcoin|BTC",
+                  "개발|기여자|코드|commit|contributor|develop",
+                  "17년|17.year|1,?140|44,?510|4만\\s*4,?510"
+                ]
+              },
+              {
+                "id": 690,
+                "body": "#앤트로픽, #클로드 이용자의 대화 제목 등을 사기 탐지 업체 #시프트 에 전달한 사실을 공개하고 사과함\n\n• 2024년 6월부터 2026년 12월까지 대화와 프로젝트 등의 제목, 일부 모바일 기기의 위치 정보를 공유함\n\n• 앤트로픽은 대화 전문은 공유하지 않았다고 밝힘",
+                "tags": "#Anthropic #Claude",
+                "title": "앤트로픽, 클로드 이용자 정보 외부 업체에 공유…2년 반 만에 사과",
+                "url": "https://bloomingbit.io/feed/news/127847",
+                "photo": "https://media.bloomingbit.io/news/25b94ebb-9487-4231-b740-7d2e503a1356.webp",
+                "sha": "afbdbdfff5d9d016c930e99438e641717e8982720a6b3bf934cdb20ac042dc8b",
+                "pub": "2027-01-01T21:00:11+00:00",
+                "topic": [
+                  "앤트로픽|클로드|Anthropic|Claude",
+                  "제목|시프트|Sift|title",
+                  "전달|공유|사과|shar|disclos"
+                ]
+              }
+            ],
+            "item4": [
+              {
+                "id": 669,
+                "body": "#스트래티지, 지난해 비트코인 18만 2,500개 #순매수…연간 이론상 신규 발행량을 약 11.1% 웃돎\n\n• 2026년 한 해 18만 9,448개를 매입하고 6,948개를 매도함\n\n• 2024년 #반감기 이후 하루 평균 450개씩 발행된다고 가정하면 연간 신규 공급량은 약 16만 4,250개임",
+                "tags": "#Strategy",
+                "title": "스트래티지, 지난해 전 세계 채굴량보다 많은 비트코인 매집…평가손실은 30조원",
+                "url": "https://bloomingbit.io/feed/news/127839",
+                "photo": "https://media.bloomingbit.io/news/7da1392a-49be-4b88-8759-0725b2fd685c.webp",
+                "sha": "68d6012fcb030e0867a7491e7cf73e759b9d3562825a1e3724a9b7cce191a802",
+                "pub": "2027-01-01T17:35:52+00:00",
+                "topic": [
+                  "스트래티지|스트레티지|Strategy",
+                  "채굴|발행량|신규 공급|supply|mined|issuance",
+                  "매수|매입|매집|구매|bought|buys?|purchase|accumulat"
+                ]
+              },
+              {
+                "id": 711,
+                "body": "#한국, 지난해 #중국 과의 #무역수지 가 4년 만에 흑자로 전환…655억 달러로 역대 최대\n\n• #산업통상부 잠정 집계에 따르면 2025년 111억 7천만 달러 적자에서 2026년 흑자로 돌아섬\n\n• #반도체 를 제외하면 여전히 적자를 기록함",
+                "tags": "#Korea #China",
+                "title": "對中 무역 4년 만에 흑자, 655억弗 역대 최대…반도체 빼면 적자",
+                "url": "https://www.newsis.com/view/NISX20270101_0003932290",
+                "photo": "https://img1.newsis.com/2027/01/01/NISI20270101_0002339813_web.jpg",
+                "sha": "e37de104a548d784d88cdf3026396060170089b99327e379831c54a89fc2f2f6",
+                "pub": "2027-01-01T22:16:24+00:00",
+                "topic": [
+                  "중국|대중|China",
+                  "무역|흑자|surplus",
+                  "655억|4년|65\\.5|four.year"
+                ]
+              }
+            ],
+            "item5": [
+              {
+                "id": 734,
+                "body": "#캐나다, #AI 해킹에 대비한 현금 확보 권고 이후 시중 #지폐 유통액이 일주일 새 33억 캐나다달러 이상 증가\n\n• 캐나다 중앙은행 집계에 따르면 지난해 12월 23일 기준 지폐 유통액은 1,308억 캐나다달러로, 월스트리트저널은 주간 증가 폭이 1980년 통계 작성 이후 가장 컸다고 보도함",
+                "tags": "#Canada",
+                "title": "캐나다, ‘AI 해킹 공포’에 현금 인출 쇄도…역대 최대폭 증가",
+                "url": "https://www.etoday.co.kr/news/view/2667595",
+                "photo": "https://img.etoday.co.kr/pto_db/2027/01/20270102074021_2442043_1200_800.jpg",
+                "sha": "fd725594c96dff213d0fc1672096363087f92020afe888be90f0a054166c6cda",
+                "pub": "2027-01-01T22:41:00+00:00",
+                "topic": [
+                  "캐나다|Canada",
+                  "지폐|현금|cash|banknotes",
+                  "유통액|33억|최대폭|3\\.3 billion|circulation"
+                ]
+              },
+              {
+                "id": 692,
+                "body": "#한국 정부, 올해 #일자리 와 교육훈련 지원 등에 11조 5천억 원 투입 계획\n\n• 239만 명 이상에게 일자리와 #교육훈련, 일 경험 등을 제공할 예정",
+                "tags": "#Korea",
+                "title": "11.5조 일자리 대책에 청년 몫은?…\"AI·서비스업에서 길 찾아야\" ['내일'은 어디에②]",
+                "url": "https://www.newsis.com/view/NISX20270101_0003932315",
+                "photo": "https://img1.newsis.com/2026/12/16/NISI20261216_0021570075_web.jpg",
+                "sha": "a13a4e525297753d03a16e27d1826af24ecfbe426a5b132e0948c043b8d2975b",
+                "pub": "2027-01-01T21:22:24+00:00",
+                "topic": [
+                  "일자리|고용|직업훈련",
+                  "11조\\s*(?:5|오)|11\\.5조|239만"
+                ]
+              }
+            ],
+            "item6": [
+              {
+                "id": 659,
+                "body": "비트코인 #채굴 난이도, 2026년 한 해 14.6% 하락…연간 기준 첫 감소\n\n• #멤풀스페이스 자료에 따르면 지난해 12월 27일 마지막 #난이도 조정에서 직전보다 5.94% 낮아진 126.67조를 기록함",
+                "tags": "#Mining",
+                "title": "비트코인 채굴 난이도, 사상 첫 연간 하락…AI 사업 전환에 해시레이트 회복도 불투명",
+                "url": "https://bloomingbit.io/feed/news/127836",
+                "photo": "https://media.bloomingbit.io/news/1b2a31ec-5520-49e3-8851-0f8e69c625c1.webp",
+                "sha": "50472d1737f7df265aa7eef3a3850a3ff1abf6b69250b81b0297918ef1d3a720",
+                "pub": "2027-01-01T16:41:22+00:00",
+                "topic": [
+                  "비트코인|bitcoin|BTC",
+                  "난이도|difficulty",
+                  "연간|한 해|annual|first year|14\\.6%"
+                ]
+              },
+              {
+                "id": 8,
+                "body": "#미국 현물 비트코인 #ETF, 2024년 출시 이후 처음으로 연간 #순유출 기록\n\n• 코인텔레그래프가 #파사이드 자료를 집계한 결과 2026년 순유출액은 약 72억 9천만 달러로 나타남\n\n• 10월까지 순유입을 유지했지만 11월과 12월에 자금이 빠져나가며 순유출로 돌아섬",
+                "tags": "#Farside",
+                "title": "US Bitcoin ETFs post first annual net outflows as investors pull $7.3B",
+                "url": "https://cointelegraph.com/news/bitcoin-etfs-2026-first-year-net-sales",
+                "photo": "https://s3-images.ctmedia.io/media/article-covers/2027/01/01MB8P56QEY5ZTNYVXX27FR5R2/coin-fall-bitcoin-etf.jpg",
+                "sha": "502268bb8ac76b2ac31b63ef933c40bd25584bdc65b8fc5a664348d2502d66da",
+                "pub": "2027-01-01T13:33:03.778000+00:00",
+                "topic": [
+                  "비트코인|bitcoin|BTC",
+                  "ETF|상장지수펀드",
+                  "연간|첫해|annual|first year|calendar year",
+                  "순유출|outflow|net sales|net withdrawals"
+                ]
+              }
+            ],
+            "item7": [
+              {
+                "id": 680,
+                "body": "#미국 #뉴욕주, 대형 #AI 개발사에 중대 안전사고 발생 시 72시간 이내 신고 의무 부과\n\n• #레이즈법 에 따라 사고를 확인하거나 사고가 발생했다고 합리적으로 판단할 수 있는 정보를 확보한 시점부터 신고 기한을 계산함",
+                "tags": "#RAISEAct",
+                "title": "美 뉴욕주, AI 규제 강화…중대 안전사고 발생 시 72시간 내 신고 의무화",
+                "url": "https://bloomingbit.io/feed/news/127841",
+                "photo": "https://img.etoday.co.kr/pto_db/2026/12/20261229132922_2440509_1200_800.jpg",
+                "sha": "72edeb131e91651783224a0e88c488bcfc0b5839e60fb5841401213968623d95",
+                "pub": "2027-01-01T18:22:09+00:00",
+                "topic": [
+                  "뉴욕|New York",
+                  "AI|인공지능|레이즈법|RAISE",
+                  "72시간|신고|72.hour|report"
+                ],
+                "credit": " · 사진 이투데이"
+              },
+              {
+                "id": 73,
+                "body": "#홍콩 · #싱가포르, 1월 1일부터 암호자산 거래정보 보고 체계 적용\n\n• #OECD 의 #CARF 에 따라 대상 사업자는 고객의 세금 납부 국가를 확인하고 거래 내역을 수집해야 함\n\n• 세무당국에 대한 첫 보고는 2028년에 이뤄질 예정",
+                "tags": "#HongKong #Singapore",
+                "title": "홍콩·캐나다·싱가포르, 디지털자산 과세 정보 보고 의무화",
+                "url": "https://bloomingbit.io/feed/news/127809",
+                "photo": "https://s3-images.ctmedia.io/media/article-covers/article-covers-240076-crypto-tax-data-carf-oecd-begins.jpg",
+                "sha": "f607d09cd6f00df550a02eaf894a93ba0483e4a7079713d3256cb3ba475a3016",
+                "pub": "2027-01-01T07:16:08+00:00",
+                "topic": [
+                  "홍콩|싱가포르|Hong Kong|Singapore",
+                  "과세|세금|세무|거래정보|납세|tax",
+                  "거래정보|보고|수집|CARF|reporting"
+                ],
+                "credit": " · 사진 Cointelegraph"
+              }
+            ]
+          }
+          POSTS = BATCHES[os.environ['GITHUB_JOB']]
+          MATCH = {item['id']:item['topic'] for item in POSTS}
+          EARLIEST = int(os.environ['DUE'])
+          FLOOR = 168977
+          assert EARLIEST >= 1798878667 + 1800 * (int(os.environ['GITHUB_JOB'][4:])-1)
+          def check_time():
+              if time.time() >= min(EARLIEST+900, 1798894867):
+                  raise SystemExit('Missed window; no catch-up')
+          def duplicate(row, posted, live):
+              if not live or max(int(key.split('/')[-1]) for key in live)<FLOOR:
+                  raise RuntimeError('Channel history unavailable or stale')
+              if channel.already_linked(row,posted,live) or repeated_announcement(row, posted, live, row['body']):
+                  return True
+              for item in [*posted.values(),*live.values()]:
+                  if channel.url_key(item.get('url',''))==channel.url_key(row['url']):
+                      return True
+                  text=' '.join(str(item.get(k,'') or '') for k in ('title','summary','url')).replace('#','').replace('·',' ')
+                  if story_hash(item.get('title','')) == story_hash(row['title']):
+                      return True
+                  if all(re.search(p,text,re.I) for p in MATCH[row['id']]):
+                      return True
+              return False
+
+          def prepare(row):
+              assert row in POSTS and row['id'] in MATCH
+              assert not excluded_story(row) and not excluded_publisher(row['photo'])
+              from news_publisher_images import placeholder_url, placeholder_bytes
+              from news_images import outside_coin_art, _BLOCKED_COVERS
+              assert not outside_coin_art(row['photo']) and row['sha'] not in _BLOCKED_COVERS
+              assert not placeholder_url(row['photo'])
+              assert not freshness_reason(row)
+              from news_images import publication_scope_reason
+              assert not publication_scope_reason(row,row['body'])
+              body=row['body']
+              assert not re.search(r'#(?:BTC|비트코인)|\w#|[#]\s',body,re.I)
+              tags=re.findall(r'#\w+',body)
+              assert not re.search(r'#\w+(?:에서|에게|으로|에는|부터|까지|과|와|를|을|의|는)(?=[\s,])',body)
+              assert 3 <= len(tags) == len(set(tags)) <= 6
+              assert not re.search(r'\w[·•]#?|[·•]#|#\w+[·•]',body)
+              assert all(re.search(p, body.replace('#',''), re.I) for p in MATCH[row['id']])
+              caption='\n\n'.join((body,'🌐 <a href="https://t.me/Doorinews">공식 글로벌 실시간 도리뉴스</a>',
+                                   '<a href="'+row['url']+'">출처</a>'+row.get('credit',''),' '.join([*row['tags'].split(),*FIXED_FOOTER_TAGS])))
+              assert not excluded_publisher(caption)
+              all_tags=re.findall(r'#\w+',caption)
+              assert len(all_tags)==len(set(t.casefold() for t in all_tags))
+              assert valid_caption(caption) and caption.endswith('#BTC #비트코인 #dooridoori #도리도리 #doorinati #도리나티')
+              for attempt in range(3):
+                  try:
+                      raw=fetch_bytes(row['photo'])
+                      break
+                  except (TimeoutError, ConnectionError):
+                      if attempt==2:
+                          raise
+                      time.sleep(2)
+              assert not placeholder_bytes(raw) and hashlib.sha256(raw).hexdigest()==row['sha'], ('IMAGE_CHECK',row['id'],len(raw),hashlib.sha256(raw).hexdigest()[:16])
+              data,mime,w,h=prepare_image_bytes(raw)
+              return caption, ReviewedImage(row['photo'],data,mime,w,h,'Checked against the approved news story')
+
+          def read_channel():
+              for attempt in range(3):
+                  try:
+                      live=channel.channel_history()
+                      if live and max(int(k.split('/')[-1]) for k in live)>=FLOOR:
+                          return live
+                  except Exception as exc:
+                      print('Channel read unavailable',type(exc).__name__)
+                  time.sleep(3)
+              raise RuntimeError('Cannot confirm channel history')
+
+          def final_channel():
+              live=read_channel()
+              newest=max(int(key.split('/')[-1]) for key in live)
+              page=channel.ChannelPage()
+              page.feed(channel.fetch_bytes(channel.CHANNEL+'?before='+str(newest+21),2*1024*1024).decode('utf8'))
+              if not page.rows or not any(int(item['id'])==newest for item in page.rows):
+                  raise RuntimeError('Public channel views disagree, hold publication')
+              for item in page.rows:
+                  body=''.join(item['text']).split('🌐')[0].strip()
+                  if not body:
+                      continue
+                  current=live.get('channel/'+item['id'])
+                  link=next((u for u in item['urls'] if channel.post_url(u)),None)
+                  link=link or (item['urls'][-1] if item['urls'] else 'https://t.me/Doorinews/'+item['id'])
+                  if not current or body[:600]!=current['summary'] or link!=current['url']:
+                      raise RuntimeError('New or edited channel post, review before proceeding')
+              return live
+
+          def main():
+              check_time()
+              root=Path.cwd()
+              run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
+              group=os.environ['REVIEWED_GROUP']
+              assert attempt=='1' and 1<=len(POSTS)<=2
+              assert group=='jan02-follow17'
+              assert os.environ.get('GITHUB_REPOSITORY')=='yaming080/tg_ns'
+              if guard.read_json(guard.MARKER)['status']!='complete':
+                  raise RuntimeError('Pending run')
+              state=guard.read_json(guard.STATE)
+              if cooling_down(state):
+                  raise SystemExit('Channel on cooldown')
+              posted=state['posted']
+              live=read_channel()
+              if EARLIEST-time.time()>110:
+                  raise SystemExit('Too early for this pair')
+              items=POSTS
+              queue=[]
+              for row in items:
+                  if duplicate(row,posted,live):
+                      print('SKIP_DUPLICATE',row['id'])
+                      continue
+                  try:
+                      caption,image=prepare(row)
+                  except Exception as exc:
+                      print('SKIP_VALIDATION',row['id'],type(exc).__name__,exc.__traceback__.tb_next.tb_lineno)
+                      continue
+                  queue.append((row,caption,image))
+              if not queue:
+                  print('NO_MORE_ELIGIBLE')
+                  return
+              check_time()
+              guard.begin(root,run,attempt)
+              state=guard.read_json(guard.STATE)
+              posted=state['posted']
+              try:
+                  for row,caption,image in queue:
+                      check_time()
+                      assert not freshness_reason(row)
+                      sig=build_story_signature(row)
+                      keys=delivery_keys(row,sig)
+                      if held(state,keys) or cooling_down(state):
+                          raise SystemExit('Delivery hold or cooldown')
+                      time.sleep(max(0, EARLIEST-time.time()))
+                      check_time()
+                      last=final_channel()
+                      if duplicate(row,posted,last) or channel.channel_changed(row,posted,live,last):
+                          print('SKIP_DUPLICATE_OR_CHANGED',row['id'])
+                          continue
+                      delivery=DeliveryGuard(row,keys,state,posted,last,final_channel,
+                                             lambda:guard.write_json(guard.STATE,state),print)
+                      ok=send_reviewed_photo(os.environ['TELEGRAM_BOT_TOKEN'],'@Doorinews',image,caption,print,delivery)
+                      if not ok:
+                          guard.write_json(guard.STATE,state)
+                          raise RuntimeError('No confirmed send. Reconcile before retrying.')
+                      ts=datetime.now(timezone.utc).isoformat()
+                      print('CONFIRMED',row['id'],ts,flush=True)
+                      last_sent=int(time.time())+1
+                      posted[story_hash(row['title'])]=dict(title=row['title'],url=url_key(row['url']),signature=sig,canonical_key=sig,ts=ts)
+                      remember_context(posted,row,caption)
+                      guard.write_json(guard.STATE,state)
+                      live=last
+                  if 'last_sent' in locals():
+                      with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+                          print('last='+str(last_sent),file=output)
+
+              finally:
+                  guard.finish(root,run,attempt)
+
+          if __name__=='__main__':
+              main()
+          PY
+      - name: Save recovery data on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-send-recovery-${{ github.job }}-${{ github.run_id }}
+          path: |
+            news_state.json
+            news_publication_guard.json
+          retention-days: 3
+  wait2:
+    needs: item1
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item1.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798880467, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798894867:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item2:
+    needs: wait2
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait2.outputs.due }}
+    steps: *review_steps
+  wait3:
+    needs: item2
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item2.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798882267, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798894867:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item3:
+    needs: wait3
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait3.outputs.due }}
+    steps: *review_steps
+  wait4:
+    needs: item3
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item3.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798884067, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798894867:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item4:
+    needs: wait4
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait4.outputs.due }}
+    steps: *review_steps
+  wait5:
+    needs: item4
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item4.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798885867, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798894867:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item5:
+    needs: wait5
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait5.outputs.due }}
+    steps: *review_steps
+  wait6:
+    needs: item5
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item5.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798887667, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798894867:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item6:
+    needs: wait6
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait6.outputs.due }}
+    steps: *review_steps
+  wait7:
+    needs: item6
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    permissions: {}
+    outputs:
+      due: ${{ steps.timer.outputs.due }}
+    steps:
+      - id: timer
+        env:
+          PREVIOUS: ${{ needs.item6.outputs.last }}
+        run: |
+          python - <<'PY'
+          import os,time
+          now=time.time()
+          due=max(1798889467, int(os.environ.get('PREVIOUS') or int(now))+1800)
+          if due-now>1830 or now>due+880 or due>=1798894867:
+              raise SystemExit('Outside approved timer')
+          time.sleep(max(0,due-50-now))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('due='+str(due),file=output)
+          PY
+  item7:
+    needs: wait7
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/reviewed-0102-follow17' && github.repository == 'yaming080/tg_ns' && github.actor == 'yaming080' && github.event.created == true
+    concurrency:
+      group: telegram-news-bot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    outputs:
+      last: ${{ steps.send.outputs.last }}
+    env:
+      DUE: ${{ needs.wait7.outputs.due }}
+    steps: *review_steps
